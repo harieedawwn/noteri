@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T23:19Z
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/editor/objects/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/select/**, app/src/test/**
 Model: Sonnet 5.5 · high — many interacting gestures (select, transform handles, snapping) with edge cases
