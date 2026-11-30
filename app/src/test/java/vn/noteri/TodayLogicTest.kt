@@ -20,7 +20,9 @@ import vn.noteri.core.data.today.weekOf
 import vn.noteri.feature.reminders.ReminderMath
 import vn.noteri.feature.today.addableTypes
 import vn.noteri.feature.today.layoutRows
+import vn.noteri.feature.today.dragSteps
 import vn.noteri.feature.today.moveCard
+import vn.noteri.feature.today.moveCardBy
 import vn.noteri.feature.today.todosFor
 import java.time.LocalDate
 import java.time.YearMonth
@@ -117,6 +119,23 @@ class TodayLogicTest {
         assertEquals(listOf("t", "a", "m"), moveCard(l, "t", -1).map { it.id })
         assertEquals(listOf("a", "t", "m"), moveCard(l, "a", -1).map { it.id })
         assertEquals(listOf("a", "t", "m"), moveCard(l, "m", 1).map { it.id })
+    }
+
+    @Test fun moveCardByJumpsAndClamps() {
+        val l = listOf(card("a", CardType.AGENDA), card("t", CardType.TODO), card("m", CardType.MONTH))
+        assertEquals(listOf("t", "m", "a"), moveCardBy(l, "a", 2).map { it.id })
+        assertEquals(listOf("m", "a", "t"), moveCardBy(l, "m", -9).map { it.id })
+        assertEquals(l, moveCardBy(l, "t", 0))
+        assertEquals(2, dragSteps(190f, 100)); assertEquals(-1, dragSteps(-60f, 100)); assertEquals(0, dragSteps(40f, 100)); assertEquals(0, dragSteps(50f, 0))
+    }
+
+    @Test fun snoozeSurvivesRescheduleAndReplacesOwnAlarm() {
+        val a = Todo(1, "2027-03-02", 600, 0, "a"); val b = Todo(2, "2027-03-02", 700, 0, "b", done = true); val c = Todo(3, "2027-03-02", 800, 0, "c")
+        val now = 1_000L
+        val pending = listOf(c to 5_000L)
+        val r = ReminderMath.withSnoozes(pending, listOf(a, b, c), mapOf(1L to 3_000L, 2L to 3_000L, 3L to 2_000L, 9L to 3_000L, 1L to 3_000L), now)
+        assertEquals(listOf(3L to 2_000L, 1L to 3_000L), r.map { it.first.id to it.second }) // done/unknown ignored; c's snooze replaces 5_000
+        assertTrue(ReminderMath.withSnoozes(pending, listOf(c), mapOf(3L to 500L), now).map { it.second } == listOf(5_000L)) // expired snooze dropped
     }
 
     @Test fun uniqueCardsCannotBeAddedTwice() {

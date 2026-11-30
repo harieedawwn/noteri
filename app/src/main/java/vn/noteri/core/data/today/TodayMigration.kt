@@ -17,3 +17,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/** v2 → v3: quick note can point at a handwritten NOTE doc. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `today_cards` ADD COLUMN `docId` TEXT")
+    }
+}

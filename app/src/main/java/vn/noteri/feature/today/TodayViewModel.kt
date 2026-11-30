@@ -21,6 +21,9 @@ import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.data.today.TodayCard
 import vn.noteri.core.data.today.Todo
 import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocKind
+import vn.noteri.core.model.Paper
+import vn.noteri.core.model.PaperSize
 import java.time.LocalDate
 
 /** Deleted to-do the user can still bring back. */
@@ -71,6 +74,15 @@ class TodayViewModel(private val c: AppContainer) : ViewModel() {
     fun updateCard(card: TodayCard) = viewModelScope.launch { repo.updateCard(card) }
     fun removeCard(id: String) = viewModelScope.launch { repo.removeCard(id) }
     fun moveCard(id: String, dir: Int) = viewModelScope.launch { repo.saveOrder(moveCard(cards.value, id, dir)) }
+    fun moveCardBy(id: String, steps: Int) { if (steps != 0) viewModelScope.launch { repo.saveOrder(moveCardBy(cards.value, id, steps)) } }
+
+    /** Opens (creating on first use) the handwritten NOTE doc behind a quick-note card. */
+    fun openHandwriting(card: TodayCard, open: (String) -> Unit) = viewModelScope.launch {
+        val existing = card.docId?.let { c.library.getDoc(it) }
+        val id = existing?.id ?: c.library.createDoc(DocKind.NOTE, "", Paper(size = PaperSize.SQUARE, colorIndex = NOTE_COLOR)).id
+        if (existing == null) repo.updateCard(card.copy(docId = id))
+        open(id)
+    }
 
     suspend fun calendars(): List<CalendarInfo> = c.calendar.writableCalendars()
     fun addEvent(cal: Long, title: String, d: LocalDate, start: Int?, duration: Int) = viewModelScope.launch {
@@ -79,6 +91,7 @@ class TodayViewModel(private val c: AppContainer) : ViewModel() {
     fun eventUri(id: Long) = c.calendar.eventUri(id)
 
     companion object {
+        private const val NOTE_COLOR = 5 // same pale-yellow paper as notes made from the library
         private const val STOP_MS = 5_000L
         private const val RANGE_DAYS = 800L
         private const val DEFAULT_COUNTDOWN_DAYS = 30L

@@ -29,7 +29,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     ACTION_DONE -> { nm.cancel(id.toInt()); container.today.setDone(id, true) }
                     ACTION_SNOOZE -> {
                         nm.cancel(id.toInt())
-                        (container.alarms as? AlarmManagerScheduler)?.schedule(id, ReminderMath.snoozeAt(System.currentTimeMillis()))
+                        (container.alarms as? AlarmManagerScheduler)?.snooze(id, ReminderMath.snoozeAt(System.currentTimeMillis()))
                     }
                 }
             } finally { pending.finish() }

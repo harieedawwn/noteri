@@ -121,34 +121,3 @@ fun TodayScreen(vm: TodayViewModel, onSettings: () -> Unit) {
     if (addEvent) AddEventSheet(selected, vm) { addEvent = false }
     if (addCard) AddCardSheet(addableTypes(cards), { vm.addCard(it); addCard = false }) { addCard = false }
 }
-
-/** A card, plus reorder/remove controls and an interaction shield while editing the layout. */
-@Composable
-private fun CardSlot(card: TodayCard, all: List<TodayCard>, editing: Boolean, env: CardEnv) {
-    val spec = card.cardType()?.let { CardRegistry[it] } ?: return
-    Box {
-        spec.content(card, env)
-        if (editing) {
-            Box(Modifier.matchParentSize().pointerInput(Unit) {
-                awaitEachGesture { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-            })
-            val i = all.indexOfFirst { it.id == card.id }
-            Row(Modifier.align(Alignment.TopEnd).padding(Space.s), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Handle(NoteriIcons.Chevron, R.string.today_card_move_up, -90f, i > 0) { env.vm.moveCard(card.id, -1) }
-                Handle(NoteriIcons.Chevron, R.string.today_card_move_down, 90f, i < all.lastIndex) { env.vm.moveCard(card.id, 1) }
-                Handle(NoteriIcons.Close, R.string.today_card_remove, 0f, true) { env.vm.removeCard(card.id) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Handle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, rotate: Float, enabled: Boolean, onClick: () -> Unit) {
-    val c = NoteriTheme.colors
-    val cd = stringResource(label)
-    Box(
-        Modifier.size(Sizes.touchMin).graphicsLayer { alpha = if (enabled) 1f else 0.3f }.background(c.materialOpaque, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick).semantics { role = Role.Button; contentDescription = cd },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = c.ink, modifier = Modifier.size(Sizes.iconSmall).graphicsLayer { rotationZ = rotate }) }
-}

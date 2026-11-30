@@ -24,12 +24,14 @@ object NoAlarmScheduler : AlarmScheduler {
 class AlarmManagerScheduler(private val context: Context, private val db: AppDatabase, private val scope: CoroutineScope) : AlarmScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val planned = HashSet<Long>()
+    private val snoozes = context.getSharedPreferences("reminder_snoozes", Context.MODE_PRIVATE)
 
     override fun rescheduleAll() {
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val todos = db.todos().all()
             val now = System.currentTimeMillis()
-            val pending = ReminderMath.pending(todos, now, ZoneId.systemDefault())
+            val pending = ReminderMath.withSnoozes(ReminderMath.pending(todos, now, ZoneId.systemDefault()), todos, snoozeMap(), now)
+            pruneSnoozes(pending.map { it.first.id }.toSet())
             val keep = pending.map { it.first.id }.toSet()
             for (id in planned - keep) cancel(id)
             planned.clear(); planned.addAll(keep)
@@ -46,6 +48,19 @@ class AlarmManagerScheduler(private val context: Context, private val db: AppDat
     }
 
     fun cancel(id: Long) = alarms.cancel(intent(id))
+
+    /** Snooze: remembered on disk so a reboot before it fires does not lose it. */
+    fun snooze(id: Long, at: Long) {
+        snoozes.edit().putLong(id.toString(), at).apply()
+        schedule(id, at)
+    }
+
+    private fun snoozeMap(): Map<Long, Long> = snoozes.all.mapNotNull { (k, v) -> k.toLongOrNull()?.let { id -> (v as? Long)?.let { id to it } } }.toMap()
+
+    private fun pruneSnoozes(live: Set<Long>) {
+        val stale = snoozeMap().keys.filter { it !in live }
+        if (stale.isNotEmpty()) snoozes.edit().apply { stale.forEach { remove(it.toString()) } }.apply()
+    }
 
     private fun intent(id: Long): PendingIntent =
         PendingIntent.getBroadcast(

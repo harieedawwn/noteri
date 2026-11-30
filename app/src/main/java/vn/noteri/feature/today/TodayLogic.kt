@@ -34,6 +34,14 @@ fun moveCard(cards: List<TodayCard>, id: String, dir: Int): List<TodayCard> {
     return cards.toMutableList().also { val t = it[i]; it[i] = it[j]; it[j] = t }
 }
 
+/** Moves card [id] by [steps] places (negative = up), clamped to the ends. */
+fun moveCardBy(cards: List<TodayCard>, id: String, steps: Int): List<TodayCard> {
+    val i = cards.indexOfFirst { it.id == id }
+    if (i < 0 || steps == 0) return cards
+    val j = (i + steps).coerceIn(0, cards.lastIndex)
+    return cards.toMutableList().also { val c = it.removeAt(i); it.add(j, c) }
+}
+
 /** Types still addable: unique ones only when not already on the page. */
 fun addableTypes(cards: List<TodayCard>): List<CardType> =
     CardType.entries.filter { t -> !t.unique || cards.none { it.type == t.name } }

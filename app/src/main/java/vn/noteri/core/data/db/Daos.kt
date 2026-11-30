@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.data.today.DayMarkDao
 import vn.noteri.core.data.today.MIGRATION_1_2
+import vn.noteri.core.data.today.MIGRATION_2_3
 import vn.noteri.core.data.today.TodayCard
 import vn.noteri.core.data.today.TodayCardDao
 import vn.noteri.core.data.today.Todo
@@ -91,7 +92,7 @@ interface PageDao {
 
 @Database(
     entities = [FolderEntity::class, DocEntity::class, PageEntity::class, DayMark::class, Todo::class, TodayCard::class],
-    version = 2, exportSchema = true,
+    version = 3, exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun folders(): FolderDao
@@ -105,7 +106,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "noteri.db")
                 // Migrations go in core/data/db/migrations as the schema grows; never destructive.
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

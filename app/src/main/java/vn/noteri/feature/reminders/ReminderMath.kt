@@ -22,5 +22,13 @@ object ReminderMath {
     fun pending(todos: List<Todo>, now: Long, zone: ZoneId): List<Pair<Todo, Long>> =
         todos.mapNotNull { t -> triggerAt(t, zone)?.takeIf { it > now }?.let { t to it } }.sortedBy { it.second }
 
+    /** [pending] plus still-future snoozes of unfinished to-dos (a snooze replaces that to-do's own alarm), soonest first. */
+    fun withSnoozes(pending: List<Pair<Todo, Long>>, todos: List<Todo>, snoozes: Map<Long, Long>, now: Long): List<Pair<Todo, Long>> {
+        val byId = todos.associateBy { it.id }
+        val snoozed = snoozes.mapNotNull { (id, at) -> byId[id]?.takeIf { !it.done && at > now }?.let { it to at } }
+        val ids = snoozed.map { it.first.id }.toSet()
+        return (pending.filter { it.first.id !in ids } + snoozed).sortedBy { it.second }
+    }
+
     fun snoozeAt(now: Long) = now + SNOOZE_MINUTES * 60_000L
 }

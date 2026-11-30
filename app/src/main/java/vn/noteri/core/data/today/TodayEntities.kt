@@ -27,6 +27,8 @@ data class TodayCard(
     val sort: Long,
     val text: String = "",
     val date: String? = null,
+    /** Handwritten quick note: id of the NOTE doc holding the ink (null until first opened). */
+    val docId: String? = null,
 )
 
 enum class CardType(val fullWidth: Boolean, val unique: Boolean) {
