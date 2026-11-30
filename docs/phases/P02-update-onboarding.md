@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T21:41Z
 Needs: P01
 Touches: app/src/main/java/vn/noteri/feature/{update,onboarding,settings,reminders}/**, app/src/main/AndroidManifest.xml, app/src/main/res/xml/**, app/src/main/res/values/strings.xml, app/src/test/**, release/**
 Model: Sonnet 5.5 · medium — a fixed three-state dialog, a permission list and a settings skeleton, all specified
