@@ -1,0 +1,60 @@
+# Builds Noteri on every push to main. "[deploy]" in the commit message (or a manual run) also publishes
+# the signed APK at a fixed link: https://github.com/harieedawwn/noteri/releases/download/app/Noteri.apk
+name: Android
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'legacy-web/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NOTERI_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project present?
+        id: has
+        run: if [ -f settings.gradle.kts ]; then echo "ok=1" >> $GITHUB_OUTPUT; else echo "::notice::No Gradle project yet"; fi
+      - uses: actions/setup-java@v4
+        if: steps.has.outputs.ok
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.has.outputs.ok
+      - name: Build, unit tests, screenshots
+        if: steps.has.outputs.ok
+        run: ./gradlew --no-configuration-cache -q assembleDebug testDebugUnitTest recordRoborazziDebug
+      - name: Upload screenshots
+        if: always() && steps.has.outputs.ok
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload test reports
+        if: failure() && steps.has.outputs.ok
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: app/build/reports/
+          retention-days: 7
+      - name: Release APK
+        if: steps.has.outputs.ok && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./gradlew -q assembleRelease
+          mkdir -p out
+          cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" out/Noteri.apk
+          gh release delete app -y --cleanup-tag || true
+          gh release create app out/Noteri.apk --title "Noteri bản mới nhất" \
+            --notes "Bản dựng số ${{ github.run_number }} từ ${GITHUB_SHA::7}. Tải Noteri.apk rồi mở để cài đè lên bản cũ."

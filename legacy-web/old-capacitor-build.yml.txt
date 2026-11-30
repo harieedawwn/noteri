@@ -1,0 +1,348 @@
+# NOTERI: đóng gói thành APK bằng Capacitor trên máy chủ GitHub (không cần cài gì vào máy tính).
+# Đặt tệp này ở .github/workflows/build.yml trong repo (xem hướng dẫn). Không sửa mã ứng dụng: mọi thứ thêm vào chỉ nằm trong bản dựng.
+name: Build NOTERI
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS_PASS: noteri-khoa-2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Khóa ký ứng dụng: chỉ tạo lần đầu rồi lưu vào repo, các lần sau dùng lại (đổi khóa thì không cài đè lên bản cũ được)
+      - name: Tạo khóa ký (chỉ lần đầu)
+        run: |
+          if [ ! -f noteri.keystore ]; then
+            keytool -genkeypair -keystore noteri.keystore -storepass "$KS_PASS" -keypass "$KS_PASS" -alias noteri -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=NOTERI, O=NOTERI, C=VN"
+            git config user.name "noteri-bot"
+            git config user.email "noteri-bot@users.noreply.github.com"
+            git add noteri.keystore
+            git commit -m "Khoa ky ung dung"
+            git push origin HEAD
+          fi
+
+      - name: Gom ứng dụng vào www
+        run: |
+          mkdir -p www
+          cp -r index.html css js fonts icon-192.png icon-512.png manifest.webmanifest sw.js www/
+          cat > www/capshim.js <<'EOF'
+          /* Cầu nối lưu tệp cho bản APK: thẻ a[download] với blob không chạy trong WebView, nên ghi tệp rồi mở bảng chia sẻ của Android */
+          (function(){var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
+          /* Báo màu nền giao diện cho vỏ Android để tô vùng cạnh tai thỏ/camera khi xoay ngang và thanh điều hướng cùng màu app */
+          window.noteriNative={bg:function(c,d){try{var a={color:c,dark:!!d};if(C.Plugins&&C.Plugins.Noteri)C.Plugins.Noteri.setBg(a);else if(C.nativePromise)C.nativePromise('Noteri','setBg',a)}catch(e){}}};
+          /* Nhận khoảng cách tai thỏ/camera từ vỏ Android: nền phủ sát mép màn hình, nút vẫn tránh camera; không nhận được thì vỏ giữ dải như cũ */
+          var R=document.documentElement,dn=0;window.noteriIns=function(t,l,r){R.style.setProperty('--sat',t+'px');R.style.setProperty('--sal',l+'px');R.style.setProperty('--sar',r+'px')};
+          function pl(){if(dn)return;try{var P=C.Plugins&&C.Plugins.Noteri,g=P?P.getInsets():C.nativePromise?C.nativePromise('Noteri','getInsets',{}):0;if(g)g.then(function(r){if(dn||!r||!r.ok)return;window.noteriIns(r.t,r.l,r.r);dn=1;if(P)return P.insetsOn({});return C.nativePromise('Noteri','insetsOn',{})}).catch(function(){dn=0;R.style.removeProperty('--sat');R.style.removeProperty('--sal');R.style.removeProperty('--sar')})}catch(e){}}
+          pl();window.addEventListener('resize',pl);
+          var o=HTMLAnchorElement.prototype.click;
+          HTMLAnchorElement.prototype.click=function(){var a=this,u=a.href;if(!a.hasAttribute('download')||u.indexOf('blob:')!==0)return o.call(a);
+          var n=a.getAttribute('download')||'noteri.bin';
+          fetch(u).then(function(r){return r.blob()}).then(function(b){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(String(f.result).split(',')[1]||'')};f.onerror=no;f.readAsDataURL(b)})}).then(function(d){var P=C.Plugins;return P.Filesystem.writeFile({path:n,data:d,directory:'CACHE'}).then(function(r){return P.Share.share({title:n,url:r.uri,dialogTitle:'Lưu hoặc gửi tệp'})})}).catch(function(e){console.warn('Lưu tệp lỗi',e)})}})();
+          EOF
+          python3 - <<'PY'
+          p='www/index.html'
+          s=open(p,encoding='utf-8').read()
+          i=s.index('<script')
+          open(p,'w',encoding='utf-8').write(s[:i]+'<script src="capshim.js"></script>\n'+s[i:])
+          PY
+
+      - name: Dựng dự án Android (Capacitor 6)
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          npm install --save-dev @capacitor/cli@6
+          cat > capacitor.config.json <<'EOF'
+          {"appId":"vn.noteri.app","appName":"NOTERI","webDir":"www","backgroundColor":"#F6F0E6"}
+          EOF
+          npx cap add android
+
+      - name: Quyền, biểu tượng, màn hình khởi động, số phiên bản
+        run: |
+          sudo apt-get install -y imagemagick
+          R=android/app/src/main/res
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.VIBRATE" />#' $M
+          for d in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
+            set -- $d
+            convert icon-512.png -resize ${2}x${2} $R/mipmap-$1/ic_launcher.png
+            cp $R/mipmap-$1/ic_launcher.png $R/mipmap-$1/ic_launcher_round.png
+            convert icon-512.png -resize $((${3}*2/3))x$((${3}*2/3)) -background none -gravity center -extent ${3}x${3} $R/mipmap-$1/ic_launcher_foreground.png
+          done
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F6F0E6</color>\n</resources>\n' > $R/values/ic_launcher_background.xml
+          sed -i 's#@drawable/splash#@color/ic_launcher_background#' $R/values/styles.xml
+          VER=$(grep -o "VER='[^']*'" js/01-core.js | cut -d"'" -f2)
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VER\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      # Vỏ Android (không đụng mã ứng dụng):
+      # - ẩn thanh trạng thái (vuốt từ mép trên để hiện tạm), giữ nguyên thanh điều hướng
+      # - nút quay lại của điện thoại: hỏi ứng dụng (window.noteriBack) xem có cần lùi một cấp không; chỉ khi ở màn hình chính mới thoát hẳn
+      # - xoay ngang: vùng cạnh tai thỏ/camera được tô đúng màu giao diện thay vì màu trắng; thanh điều hướng cũng cùng màu
+      # - tần số quét cao nhất (90/120Hz nếu máy hỗ trợ); lỗi gì thì bỏ qua
+      - name: Vỏ Android (thanh trạng thái, nút quay lại, xoay ngang, tần số quét)
+        run: |
+          D=android/app/src/main/java/vn/noteri/app
+          cat > $D/NoteriPlugin.java <<'EOF'
+          package vn.noteri.app;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.graphics.drawable.ColorDrawable;
+          import android.view.View;
+          import android.view.Window;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "Noteri")
+          public class NoteriPlugin extends Plugin {
+              static volatile boolean ok, got, on;
+              static volatile float cT, cL, cR;
+
+              @PluginMethod
+              public void getInsets(final PluginCall call) {
+                  JSObject r = new JSObject();
+                  try {
+                      r.put("ok", ok && got);
+                      r.put("t", (double) cT);
+                      r.put("l", (double) cL);
+                      r.put("r", (double) cR);
+                  } catch (Throwable t) {
+                  }
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void insetsOn(final PluginCall call) {
+                  try {
+                      if (ok && got) {
+                          on = true;
+                          final Activity a = getActivity();
+                          a.runOnUiThread(new Runnable() {
+                              @Override
+                              public void run() {
+                                  try {
+                                      View v = a.findViewById(android.R.id.content);
+                                      if (v != null) {
+                                          ViewCompat.requestApplyInsets(v);
+                                      }
+                                  } catch (Throwable t) {
+                                  }
+                              }
+                          });
+                      }
+                  } catch (Throwable t) {
+                  }
+                  call.resolve();
+              }
+              static void paint(Activity a, int col, boolean dark) {
+                  try {
+                      Window w = a.getWindow();
+                      w.getDecorView().setBackgroundColor(col);
+                      w.setBackgroundDrawable(new ColorDrawable(col));
+                      w.setNavigationBarColor(col);
+                      WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
+                      if (c != null) {
+                          c.setAppearanceLightNavigationBars(!dark);
+                      }
+                  } catch (Throwable t) {
+                  }
+              }
+
+              @PluginMethod
+              public void setBg(final PluginCall call) {
+                  try {
+                      final String s = call.getString("color");
+                      final boolean dark = Boolean.TRUE.equals(call.getBoolean("dark"));
+                      final int col = Color.parseColor(s);
+                      final Activity a = getActivity();
+                      a.getSharedPreferences("noteri", Activity.MODE_PRIVATE).edit().putInt("bg", col).putBoolean("dark", dark).apply();
+                      a.runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              paint(a, col, dark);
+                          }
+                      });
+                  } catch (Throwable t) {
+                  }
+                  call.resolve();
+              }
+          }
+          EOF
+          cat > $D/MainActivity.java <<'EOF'
+          package vn.noteri.app;
+
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Display;
+          import android.view.View;
+          import android.view.Window;
+          import android.view.WindowManager;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebView;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.OnApplyWindowInsetsListener;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(NoteriPlugin.class);
+                  super.onCreate(savedInstanceState);
+                  try {
+                      SharedPreferences sp = getSharedPreferences("noteri", MODE_PRIVATE);
+                      NoteriPlugin.paint(this, sp.getInt("bg", 0xFFF6F0E6), sp.getBoolean("dark", false));
+                  } catch (Throwable t) {
+                  }
+                  hideStatusBar();
+                  setupInsets();
+                  try {
+                      if (Build.VERSION.SDK_INT >= 23) {
+                          Window w = getWindow();
+                          Display d = w.getWindowManager().getDefaultDisplay();
+                          Display.Mode cur = d.getMode();
+                          Display.Mode best = cur;
+                          for (Display.Mode m : d.getSupportedModes()) {
+                              if (m.getPhysicalWidth() == cur.getPhysicalWidth() && m.getPhysicalHeight() == cur.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+                          }
+                          WindowManager.LayoutParams p = w.getAttributes();
+                          p.preferredDisplayModeId = best.getModeId();
+                          w.setAttributes(p);
+                      }
+                  } catch (Throwable t) {
+                  }
+              }
+
+              /* Cửa sổ vẽ sát mép: nền/canvas phủ tới mép thật. Thanh điều hướng và bàn phím luôn được chừa ở đây; vùng tai thỏ chỉ được nhả cho trang khi trang đã nhận số đo (insetsOn), chưa thì giữ dải như cũ */
+              private void setupInsets() {
+                  try {
+                      if (Build.VERSION.SDK_INT < 28) {
+                          return;
+                      }
+                      final View v = findViewById(android.R.id.content);
+                      if (v == null) {
+                          return;
+                      }
+                      WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                      NoteriPlugin.ok = true;
+                      ViewCompat.setOnApplyWindowInsetsListener(v, new OnApplyWindowInsetsListener() {
+                          @Override
+                          public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat wi) {
+                              try {
+                                  Insets nav = wi.getInsets(WindowInsetsCompat.Type.navigationBars());
+                                  Insets ime = wi.getInsets(WindowInsetsCompat.Type.ime());
+                                  Insets cut = wi.getInsets(WindowInsetsCompat.Type.displayCutout());
+                                  boolean on = NoteriPlugin.on;
+                                  int l = Math.max(nav.left, on ? 0 : cut.left);
+                                  int t = on ? 0 : cut.top;
+                                  int r = Math.max(nav.right, on ? 0 : cut.right);
+                                  int b = Math.max(Math.max(nav.bottom, ime.bottom), Math.max(cut.bottom, wi.getSystemWindowInsetBottom()));
+                                  view.setPadding(l, t, r, b);
+                                  float d = getResources().getDisplayMetrics().density;
+                                  NoteriPlugin.cT = Math.round(cut.top * 10f / d) / 10f;
+                                  NoteriPlugin.cL = Math.round(cut.left * 10f / d) / 10f;
+                                  NoteriPlugin.cR = Math.round(cut.right * 10f / d) / 10f;
+                                  NoteriPlugin.got = true;
+                                  if (on && getBridge() != null && getBridge().getWebView() != null) {
+                                      getBridge().getWebView().evaluateJavascript("window.noteriIns&&window.noteriIns(" + NoteriPlugin.cT + "," + NoteriPlugin.cL + "," + NoteriPlugin.cR + ")", null);
+                                  }
+                              } catch (Throwable e) {
+                              }
+                              return WindowInsetsCompat.CONSUMED;
+                          }
+                      });
+                      ViewCompat.requestApplyInsets(v);
+                  } catch (Throwable t) {
+                  }
+              }
+              private void hideStatusBar() {
+                  try {
+                      Window w = getWindow();
+                      if (Build.VERSION.SDK_INT >= 28) {
+                          WindowManager.LayoutParams lp = w.getAttributes();
+                          lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                          w.setAttributes(lp);
+                      }
+                      WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
+                      if (c != null) {
+                          c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                          c.hide(WindowInsetsCompat.Type.statusBars());
+                      }
+                  } catch (Throwable t) {
+                  }
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      hideStatusBar();
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  try {
+                      WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                      if (wv != null) {
+                          wv.evaluateJavascript("(function(){try{return window.noteriBack?window.noteriBack():false}catch(e){return false}})()", new ValueCallback<String>() {
+                              @Override
+                              public void onReceiveValue(String v) {
+                                  if (!"true".equals(v)) {
+                                      finish();
+                                  }
+                              }
+                          });
+                          return;
+                      }
+                  } catch (Throwable t) {
+                  }
+                  finish();
+              }
+          }
+          EOF
+
+      - name: Build bản phát hành
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Ký APK
+        run: |
+          BT=$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          AP=$ANDROID_HOME/build-tools/$BT
+          mkdir -p out
+          UN=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          $AP/zipalign -p -f 4 "$UN" out/aligned.apk
+          $AP/apksigner sign --ks noteri.keystore --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias noteri --out out/NOTERI.apk out/aligned.apk
+          rm out/aligned.apk
+          $AP/apksigner verify out/NOTERI.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOTERI-APK
+          path: out/NOTERI.apk

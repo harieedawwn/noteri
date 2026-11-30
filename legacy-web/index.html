@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#F6F0E6"><link rel="preload" href="fonts/GoogleSans-var.woff" as="font" type="font/woff" crossorigin><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>NOTERI</title>
+<link rel="stylesheet" href="css/app.css">
+</head><body><div id="bgi"></div>
+<div id="splash" class="v2" aria-hidden="true"><div class="s-box"><svg class="s-art" viewBox="0 0 512 512"><circle class="s-bd" cx="256" cy="256" r="183"/><g class="s-pa"><g transform="translate(165 101) rotate(-7.9)"><rect width="161" height="150" rx="5" fill="#FFFDF8" stroke="#DCD2BF" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="s-gl" pathLength="1" d="M22 18H118" stroke="#D9CDB8" stroke-width="4"/><path class="s-sq" pathLength="1" d="M26 40C32 24 40 24 44 37S54 48 60 36S72 24 76 37S88 46 94 34S106 26 112 36S124 44 130 34S140 29 146 32" stroke="#2E2822" stroke-width="5"/><path class="s-gl" pathLength="1" d="M22 58H78" stroke="#D9CDB8" stroke-width="4"/><path class="s-or" pathLength="1" d="M31 71L56 66L65 70L85 63" stroke="#C4673F" stroke-width="4"/></g></g></g><g class="s-fx"><g class="s-fy"><g class="s-bag"><rect class="s-body" x="147" y="173" width="217" height="236" rx="58" fill="#C4673F"/><path class="s-flap" d="M147 268V231A58 58 0 0 1 205 173H306A58 58 0 0 1 364 231V268Q256 346 147 268Z" fill="#AE5733"/><rect class="s-sl" x="126" y="302" width="35" height="82" rx="17" fill="#AE5733"/><rect class="s-sr" x="350" y="302" width="35" height="82" rx="17" fill="#AE5733"/><g class="s-tab"><rect x="243" y="288" width="29" height="32" rx="9" fill="#E2A93B"/><circle cx="257" cy="303" r="4.5" fill="#C4673F"/></g><rect class="s-pk" x="177" y="321" width="157" height="77" rx="38" fill="#6E8F76"/><path class="s-zl" pathLength="1" d="M194 344H298" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round"/><rect class="s-zp" x="302" y="337" width="24" height="23" rx="6" fill="#E2A93B"/></g></g></g></svg><div class="s-wd"><b class="s-l" style="--i:0"><span>N</span></b><b class="s-l" style="--i:1"><span>O</span></b><b class="s-l" style="--i:2"><span>T</span></b><b class="s-l" style="--i:3"><span>E</span></b><b class="s-l" style="--i:4"><span>R</span></b><b class="s-l" style="--i:5"><span>I</span></b></div><i class="s-ul"></i></div></div>
+<script>(function(){var s=document.getElementById('splash');if(!s)return;
+function bye(){if(s.__d)return;s.__d=1;s.classList.add('hide');setTimeout(function(){s.remove()},600)}
+function go(){if(s.__g)return;s.__g=1;s.classList.add('go');setTimeout(bye,2800)}
+s.addEventListener('click',bye);
+try{Promise.race([document.fonts.load('700 1em "Google Sans"'),new Promise(function(r){setTimeout(r,700)})]).then(go,go)}catch(e){go()}})()</script>
+<div id="home"></div>
+<div id="ed" hidden>
+ <div id="top"><button class="ib" id="bk" aria-label="Quay lại"></button><button id="ttl"></button><button class="ib" id="un" aria-label="Hoàn tác"></button><button class="ib" id="re" aria-label="Làm lại"></button><button class="ib" id="lk" aria-label="Khóa trang vào giữa"></button><button class="ib" id="ft" aria-label="Vừa khung"></button></div>
+ <div id="stage"><canvas id="c0"></canvas><canvas id="chl"></canvas><div id="world"></div><canvas id="c1"></canvas><div id="ring"></div></div><div id="pgi"></div>
+ <div id="bar"></div><div id="pop"></div><div id="tools"></div><button id="tsn" hidden aria-label="Hít chữ vào dòng kẻ ngang" title="Hít chữ vào dòng kẻ ngang"></button>
+</div>
+<div id="modal"></div><div id="snack"></div>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="imgin" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif,.webp,.gif,.svg,.ico" hidden><input type="file" id="pdfin" accept="application/pdf" hidden><input type="file" id="audin" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.webm,.amr,.3gp,.aif,.aiff,.wma,.mid,.midi" multiple hidden>
+<script src="js/01-core.js"></script>
+<script src="js/02-home.js"></script>
+<script src="js/03-drag.js"></script>
+<script src="js/04-audio.js"></script>
+<script src="js/05-export.js"></script>
+<script src="js/06-backup.js"></script>
+<script src="js/07-editor.js"></script>
+<script src="js/08-tools-mindmap.js"></script>
+<script src="js/09-strokes-objects.js"></script>
+<script src="js/10-gestures-draw.js"></script>
+<script src="js/11-pdf.js"></script>
+<script src="js/12-boot.js"></script>
+</body></html>

@@ -1,0 +1,57 @@
+# Noteri (Android, Kotlin + Jetpack Compose)
+
+Handwriting notebook app for phones/tablets: notebooks with ink, PDF annotation, sticky notes, mind maps,
+audio, plus a "Hôm nay" page (Google Calendar via the device calendar, to-dos, quick notes, widgets).
+A rewrite of the old web/Capacitor app kept in `legacy-web/` (reference only, never built or shipped).
+UI language: Vietnamese. Code, comments, docs for AIs: English.
+
+## Builds happen on GitHub Actions
+- The user does NOT build locally and has no Android Studio. Never tell them to install tools or run Gradle.
+- Every push to `main` runs `.github/workflows/android.yml`: build, unit tests, screenshot tests (artifact `screenshots`).
+- A commit message containing `[deploy]` (or a manual run) also publishes the signed APK to the fixed link
+  https://github.com/harieedawwn/noteri/releases/download/app/Noteri.apk (installs over the previous build).
+- Signing uses `ci/noteri-dev.keystore` (dev key, password `noteri-dev`, alias `noteri`). A real release key
+  is a pending user task (see HANDOFF.md); do not change the key, or installed builds stop updating.
+
+## Building inside a Claude Code session
+1. `bash tools/setup-android.sh` (installs the Android SDK into ~/android-sdk if missing; needs network to
+   dl.google.com, maven.google.com, repo.maven.apache.org, plugins.gradle.org, services.gradle.org).
+2. `./gradlew -q assembleDebug testDebugUnitTest` ; screenshots: `./gradlew -q recordRoborazziDebug`
+   then view PNGs under `app/build/outputs/roborazzi/` (this is how you "look at" the UI).
+3. If the network is blocked: push, then `gh run list -L 3` / `gh run view <id> --log-failed` and
+   `gh run download <id> -n screenshots`. Never leave main red: fix or revert before finishing.
+
+## Stack (pinned in gradle/libs.versions.toml)
+AGP 9.2.x (built-in Kotlin, no kotlin-android plugin) · Gradle 9.4.1 · compileSdk 37 · minSdk 28 ·
+Compose BOM 2026.08+ · androidx.ink 1.0.0 · androidx.pdf (beta) with PdfRenderer fallback · Room (KSP) ·
+DataStore · Glance widgets · Roborazzi screenshot tests. No DI framework: `AppContainer` holds singletons.
+No Rust/NDK of our own (Ink already has a native core). No network/API keys: calendar = CalendarContract.
+
+## Code map (package `vn.noteri`, app/src/main/java/vn/noteri/)
+- `App.kt`, `MainActivity.kt`, `AppContainer.kt`, `nav/` routes + transitions
+- `core/design/` tokens (Color, Type, Dimens, Motion), `components/` shared UI. Never hardcode colors/dp/durations elsewhere.
+- `core/model/` plain immutable data (Doc, Folder, Page, Stroke refs, PageObject sealed types)
+- `core/data/` Room db, DAOs, `files/` doc storage, `settings/` DataStore
+- `feature/library/` home grid, folders, search, drag
+- `feature/today/` Hôm nay page; `cards/` = one file per card type + `CardRegistry.kt`
+- `feature/editor/` `canvas/` render, `input/` pointer pipeline + pen offset, `tools/`, `objects/`
+- `feature/pdf/` PDF render, tiles, cache · `feature/calibrate/` pen offset screen
+- `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri) · `feature/export/`
+- `feature/settings/` · `widget/` Glance home-screen widgets
+
+## Hard rules
+- Files ≤ ~300 lines, one purpose each. New card/tool/object type = 1 file + 1 registry line.
+- All user-facing strings in `res/values/strings.xml` (Vietnamese). Dates/numbers in vi-VN format.
+- Draw loop and pointer handlers allocate nothing per frame; heavy work off the main thread.
+- Animations: only transform/alpha/clip; durations and easings from `core/design/Motion.kt`; respect
+  the "Giảm chuyển động" setting and system animator scale.
+- Data writes are atomic (temp file + rename). Never lose ink: autosave debounced 1s + on pause.
+- No glassmorphism/blur, no gradients except the ones listed in docs/DESIGN.md, no emoji in UI.
+
+## Docs
+- Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
+- Look and motion: `docs/DESIGN.md` (locked). Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
+- Design preview the user approved: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy
+
+## Compact instructions
+Keep: current phase id + its Done-when, files touched, failing build/test output, user decisions. Drop: file dumps, old logs.
