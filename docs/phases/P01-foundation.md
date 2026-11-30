@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 21:20Z 2026-11-30
 Needs: -
 Touches: settings.gradle.kts, build.gradle.kts, gradle/**, app/build.gradle.kts, app/proguard-rules.pro, app/src/main/AndroidManifest.xml, app/src/main/res/**, app/src/main/java/vn/noteri/{App,MainActivity,AppContainer}.kt, app/src/main/java/vn/noteri/nav/**, app/src/main/java/vn/noteri/core/design/**, app/src/test/**, .github/workflows/**, tools/**
 Model: Sonnet 5.5 · medium — build setup + shell from a precise spec; failures are mechanical and CI shows them
