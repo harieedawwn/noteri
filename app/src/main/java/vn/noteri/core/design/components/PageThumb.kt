@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -67,13 +68,15 @@ fun PageThumb(
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Text(title, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = type.caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = type.caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val more = stringResource(R.string.more)
             Box(
-                Modifier.size(Sizes.touchMin).clickable(onClick = onMore).semantics { role = Role.Button; contentDescription = more },
+                Modifier.width(MORE_W).height(Sizes.touchMin).clickable(onClick = onMore).semantics { role = Role.Button; contentDescription = more },
                 contentAlignment = Alignment.Center,
             ) { Icon(NoteriIcons.More, null, tint = c.ink2, modifier = Modifier.size(Sizes.iconSmall)) }
         }
     }
 }
+
+private val MORE_W = 28.dp
