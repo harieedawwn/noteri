@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T22:13Z
 Needs: P03
 Touches: app/src/main/java/vn/noteri/feature/today/**, app/src/main/java/vn/noteri/feature/reminders/**, app/src/main/java/vn/noteri/core/data/today/**, app/src/main/java/vn/noteri/core/data/db/AppDatabase.kt, app/src/main/AndroidManifest.xml (receivers only), app/src/test/**
 Model: Sonnet 5.5 · medium — content provider, Room and cards from a precise spec and preview
