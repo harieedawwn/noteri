@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +48,8 @@ class LibraryActions(
     val onOpenDoc: (String) -> Unit,
     val onOpenFolder: (String?) -> Unit,
     val onMenu: (Target) -> Unit,
+    val onReorder: (List<String>) -> Unit = {},
+    val onMoveDoc: (String, String) -> Unit = { _, _ -> },
 )
 
 /** Thư viện tab: search field, "Thư mục ›" shelf, "Gần đây" chips + staggered grid (DESIGN.md "Screens"). */
@@ -60,6 +65,7 @@ fun LibraryScreen(
     onSearch: () -> Unit,
     actions: LibraryActions,
     bottomPadding: Dp,
+    drag: DragState = remember { DragState() },
 ) {
     val c = NoteriTheme.colors
     val pockets = folderUis(data, null)
@@ -67,9 +73,13 @@ fun LibraryScreen(
         DocFilter.ALL to stringResource(R.string.filter_all), DocFilter.NOTEBOOK to stringResource(R.string.filter_pages),
         DocFilter.PDF to stringResource(R.string.filter_pdf), DocFilter.NOTE to stringResource(R.string.filter_notes),
     )
+    val grid = rememberLazyStaggeredGridState()
+    val shown = drag.order(recent)
     LargeTitleGridScaffold(
         title = stringResource(R.string.tab_library), columns = columns, onGear = onSettings, bottomPadding = bottomPadding,
-        gridModifier = Modifier.pinchColumns(columns, onColumns),
+        state = grid,
+        gridModifier = Modifier.pinchColumns(columns, onColumns)
+            .dragReorder(drag, grid, recent.map { it.id }, actions.onReorder, actions.onMoveDoc) { id -> recent.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
     ) {
         full("search") {
             Row(
@@ -88,7 +98,7 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(horizontal = Space.screen)) {
                     items(pockets, key = { it.folder.id }) { f ->
                         FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                            Modifier.width(Sizes.folderPocketWidth), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                            Modifier.width(Sizes.folderPocketWidth).dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
                     }
                 }
             }
@@ -102,16 +112,17 @@ fun LibraryScreen(
                 Text(stringResource(R.string.library_empty), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(vertical = Space.l))
             }
         }
-        docItems(recent, actions)
+        docItems(shown, actions, drag, grid)
     }
 }
 
 internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () -> Unit) =
     item(key = key, span = StaggeredGridItemSpan.FullLine) { content() }
 
-internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions) {
+internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, grid: LazyStaggeredGridState? = null) {
     items(docs, key = { it.id }) { d ->
-        DocCell(d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) })
+        val mod = if (drag != null && grid != null) Modifier.draggedCell(drag, grid, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
+        DocCell(d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod)
     }
 }
 

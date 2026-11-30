@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: DONE
 Needs: P02
 Touches: app/src/main/java/vn/noteri/core/{model,data}/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/design/components/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · medium — CRUD + lists from a precise spec and preview; P11 (Opus) does the final taste pass
@@ -22,8 +22,7 @@ Opening a thumb → Editor(docId) with sharedBounds("doc-<id>") (editor stub sho
   soft delete + undo, purge, reorderDocs), diacritic-insensitive search, Library/Folder/Search screens, create sheet,
   ⋯ menus (rename, paper, duplicate, move, delete+undo; pin = "Sắp có"), pinch 2↔3 columns, ThumbnailProvider
   (LocalThumbnails), sharedBounds doc-<id> to EditorStub. Tests: LibraryRepositoryTest, LibraryLogicTest. CI green.
-- REMAINING: drag-to-reorder in grid (repo.reorderDocs + SortMode.MANUAL ready, no gesture/UI) and drop onto a
-  FolderPocket to move (repo.moveDoc ready). Sort option UI lives in Settings → Thư viện (P10).
+- Drag (DragReorder.kt): long-press+drag reorders (switches sort to Tự sắp xếp), drop on a pocket moves the doc, long-press without moving opens the menu, edge auto-scroll.
 - Gotchas: Maven Central returned 429 locally, so tests/screenshots were verified via CI only. Added icons to Icons.kt,
   Sizes.ring/ringBold/sheetMaxWidth to Dimens.kt, LargeTitleGridScaffold (extracted LargeTitleChrome), HomeScreen takes
   a `library` slot. Search matches titles/folder names only (typed note text after P04/P07). PDF/Ảnh/Ghi âm tiles show "Sắp có".

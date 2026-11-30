@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
@@ -30,26 +32,30 @@ fun FolderScreen(
     onBack: () -> Unit,
     actions: LibraryActions,
     bottomPadding: Dp,
+    drag: DragState = remember { DragState() },
 ) {
     val folder = data.folder(folderId)
     LaunchedEffect(data.loaded, folder, folderId) { if (data.loaded && folderId != null && folder == null) onBack() }
     val pockets = folderUis(data, folderId)
     val docs = if (folderId == null) emptyList() else data.docs.filter { it.folderId == folderId }.sortedBy(sort)
     val title = folder?.name ?: stringResource(R.string.lib_folders)
+    val grid = rememberLazyStaggeredGridState()
+    val shown = drag.order(docs)
     LargeTitleGridScaffold(
-        title = title, columns = columns, onBack = onBack, bottomPadding = bottomPadding,
-        gridModifier = Modifier.pinchColumns(columns, onColumns),
+        title = title, columns = columns, onBack = onBack, bottomPadding = bottomPadding, state = grid,
+        gridModifier = Modifier.pinchColumns(columns, onColumns)
+            .dragReorder(drag, grid, docs.map { it.id }, actions.onReorder, actions.onMoveDoc) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
     ) {
         if (pockets.isNotEmpty()) {
             if (docs.isNotEmpty()) full("pockets-heading") { SectionHeading(stringResource(R.string.lib_folders), null) }
             items(pockets, key = { "f-" + it.folder.id }) { f ->
                 FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                    onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
             }
         }
         if (docs.isNotEmpty()) {
             if (pockets.isNotEmpty()) full("docs-heading") { SectionHeading(stringResource(R.string.lib_recent), null) }
-            docItems(docs, actions)
+            docItems(shown, actions, drag, grid)
         }
         if (data.loaded && docs.isEmpty() && pockets.isEmpty()) {
             full("empty") {

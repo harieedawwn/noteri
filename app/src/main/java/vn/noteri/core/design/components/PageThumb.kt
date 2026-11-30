@@ -45,11 +45,12 @@ fun PageThumb(
     onClick: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = onMore,
     page: @Composable () -> Unit = { PaperPreview(paper, Modifier.fillMaxWidth()) },
 ) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
-    Column(modifier.fillMaxWidth().pressScale(onClick, onMore, Role.Button)) {
+    Column(modifier.fillMaxWidth().pressScale(onClick, onLongPress, Role.Button)) {
         Box(
             Modifier.fillMaxWidth()
                 .then(if (c.isDark) Modifier else Modifier.shadow(Sizes.shadow / 2, Shapes.pageThumb, clip = false, ambientColor = c.ink, spotColor = c.ink))

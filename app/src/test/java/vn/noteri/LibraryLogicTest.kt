@@ -44,4 +44,10 @@ class LibraryLogicTest {
         assertEquals(3, columnsForZoom(3, 0.5f))
         assertEquals(2, columnsForZoom(2, 1f))
     }
+
+    @Test fun dragStateAppliesLiveOrder() {
+        val d = vn.noteri.feature.library.DragState()
+        val docs = listOf(doc("a", "a"), doc("b", "b"), doc("c", "c"))
+        assertEquals(listOf("a", "b", "c"), d.order(docs).map { it.id })
+    }
 }

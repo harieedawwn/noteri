@@ -36,7 +36,7 @@ fun DocCell(doc: Doc, onOpen: () -> Unit, onMore: () -> Unit, modifier: Modifier
     val thumbs = LocalThumbnails.current
     PageThumb(
         paper = doc.paper, title = displayTitle(doc), subtitle = docSubtitle(doc), isPdf = doc.kind == DocKind.PDF,
-        onClick = onOpen, onMore = onMore, modifier = modifier,
+        onClick = onOpen, onMore = onMore, modifier = modifier, onLongPress = null,
         page = { thumbs.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth()) },
     )
 }

@@ -34,7 +34,7 @@ fun LibraryHome(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val recent = remember(data, filter, sort) { vm.recent(data, filter, sort) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
@@ -65,7 +65,7 @@ fun FolderHost(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)
@@ -80,7 +80,7 @@ fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> 
     val data by vm.data.collectAsState()
     val columns by vm.columns.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     SearchScreen(data, columns, onBack, actions)
     LibraryOverlays(overlays, vm, data, parentId = null, onOpen = onOpenDoc, snackPadding = PaddingValues(bottom = Space.xxl))
 }
