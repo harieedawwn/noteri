@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T23:20Z
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/backup/**, app/src/test/**, app/src/main/AndroidManifest.xml (RECORD_AUDIO only)
 Model: Sonnet 5.5 · medium — file formats and a recorder from an exact spec; golden tests check them
