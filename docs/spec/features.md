@@ -1,17 +1,21 @@
 # Feature list (parity with the old app + new). Phase in brackets.
 
-## Library [P02]
-- Grid of covers (2 columns phone, adaptive on tablets: `GridCells.Adaptive(150.dp)`), "Đang viết dở" card on top.
-- Create sheet "Tạo mới": Vở mới (pick paper style/size/cover colour, defaults remembered), Nhập PDF, Giấy note,
-  Ảnh (draw on a photo), Ghi âm, Thư mục mới. Name can be empty ("Vở không tên" + date).
-- Folders: nested, colour + icon (small set), open as a screen with breadcrumb; move in/out by drag or "Chuyển tới…".
-- Long-press: context sheet (Đổi tên, Đổi màu bìa, Nhân bản, Chuyển tới…, Sao lưu thư mục, Xóa). Delete = undo snackbar.
-- Drag to reorder (long-press then drag, haptic tick, other items animate aside with `animateItem`); drop on a folder
-  to move in. Sort: Mới sửa, Mới tạo, Tên A–Z, Tự sắp xếp.
-- Search "Tìm vở, PDF, thư mục": title + folder name, diacritic-insensitive ("giai tich" finds "Giải tích").
-- Pinch on the grid switches 2 ↔ 3 columns (old app had pinchHome).
+## Library [P03] (DESIGN.md "Screens" is the layout source)
+- Large title, gear, search field, "Thư mục ›" shelf of FolderPocket (real thumbnails peeking), "Gần đây" staggered grid
+  of PageThumb (real page render: paper colour/pattern + ink) with filter chips Tất cả / Trang / PDF / Giấy note.
+  "Thư mục ›" and folder screens show folders as a 2-column grid of pockets with the same look.
+- Tablets: `StaggeredGridCells.Adaptive(160.dp)`.
+- Create sheet from the floating "+": Trang mới (paper colour + pattern + size, defaults remembered), Giấy note,
+  Nhập PDF, Ảnh, Ghi âm, Thư mục mới — equal tiles, 2 columns.
+- ⋯ on a thumb / long-press: Đổi tên, Đổi màu giấy, Nhân bản, Chuyển tới…, Ghim ra màn hình chính (adds a Page widget,
+  via AppWidgetManager.requestPinAppWidget), Sao lưu, Xóa. Delete = undo snackbar.
+- Drag to reorder and drop onto a folder pocket to move. Sort and view options live in Settings → Thư viện
+  (Mới sửa, Mới tạo, Tên A–Z, Tự sắp xếp).
+- Search screen "Tìm trong ghi chú": titles, folder names, typed text in notes (diacritic-insensitive).
+- Pinch on the grid: 2 ↔ 3 columns.
+- Thumbnails come from `ThumbnailProvider` (P03 draws paper only; P04 plugs in real ink rendering; P06 PDFs).
 
-## Editor [P03, P06]
+## Editor [P04, P07]
 Pens, highlighter, eraser, lasso (move/scale/rotate/duplicate/delete/recolour/copy as image), text boxes (font size,
 colour, bold), images (insert from gallery/camera, move/rotate/scale/flip/crop/lock), shapes + hold-to-shape,
 arrows (straight/curve/polyline, head styles, width, colour: old "Mũi tên" options), mind map (nodes, auto layout
@@ -20,27 +24,30 @@ paper types (Trắng, Kẻ ngang, Ô vuông, Chấm) and sizes, page add/duplica
 editing (setting), palm rejection, pen offset, hover cursor, two-finger undo.
 Giấy note (NOTE kind): small square page, opens in typing mode, text 1.5× larger (old behaviour), handwriting allowed.
 
-## PDF [P04] (docs/spec/pdf.md)
+## PDF [P06] (docs/spec/pdf.md)
 
-## Hôm nay + widgets [P05] (docs/spec/today.md)
+## Hôm nay [P05] (docs/spec/today.md)
 
-## Audio [P07]
+## Audio [P08]
 Record (hold the mic button in the create sheet = quick record; or a recorder sheet with waveform, pause, resume),
 import audio files, playback with scrubbable waveform, rename. Audio can be attached to a notebook page as an
 AudioMark (tap to play from that time). MIDI→WAV from the old app is dropped (rarely used, heavy); listed in INBOX as optional.
 
-## Backup / restore / legacy import [P07] (docs/spec/data.md)
+## Backup / restore / legacy import [P08] (docs/spec/data.md)
 
-## Export [P08]
+## Export [P10]
 "Xuất PDF" and "Xuất ảnh PNG": scope Trang này / Từ trang–đến trang / Tất cả; option to include content drawn
 outside the page edge ("Toàn bộ vùng vẽ"); share sheet or save via SAF.
 
-## Settings [P08]
-Giao diện: Sáng / Tối / Theo hệ thống; accent from 6 ink colours or custom colour picker (auto-derives a palette
-with contrast ≥ 4.5:1, old "Chọn một màu, ứng dụng tự phối…"); "Màu theo hình nền" (Android 12+ dynamic colour);
-ảnh nền cho Thư viện (with dim slider so text stays readable). Viết và vẽ: palm rejection, vẽ bằng ngón tay,
-độ mượt nét, hiệu chỉnh bút, giữ màn hình sáng, giấy note mở sẵn chế độ gõ chữ. Chuyển động: "Giảm chuyển động".
-Sao lưu: Sao lưu tất cả, Khôi phục, Nhập từ bản cũ. Phiên bản + "Gửi báo lỗi" (copies a diagnostics text).
+## Settings [P02 skeleton, P10 full] (grouped list, iOS Settings style; everything removed from the main screens lives here)
+Giao diện: Sáng / Tối / Theo hệ thống, màu nhấn (6 + tự chọn, palette auto-derived with contrast ≥ 4.5:1), "Giảm hiệu ứng"
+(no blur, crossfades only). Thư viện: sắp xếp, số cột, hiện "Gần đây". Viết và vẽ: chống chạm tay, vẽ bằng ngón tay, độ
+mượt nét, hiệu chỉnh bút, giữ màn hình sáng, giấy note mở sẵn chế độ gõ. Hôm nay và thông báo: lịch hiển thị, nhắc
+mặc định, ngày bắt đầu tuần. Widget: danh sách widget đang đặt → chỉnh. Sao lưu: sao lưu tất cả, khôi phục, nhập từ
+bản cũ. Ứng dụng: kiểm tra cập nhật, quyền, phiên bản, "Gửi báo lỗi" (copies diagnostics).
+
+## Update notice + first-run permissions [P02] (docs/spec/update-and-permissions.md)
+## Widgets [P09] (docs/spec/widgets.md)
 
 ## Old-app UI bugs not to repeat
 Uneven tile sizes/icon positions in the create sheet; clipped wordmark on splash; translucent UI making text

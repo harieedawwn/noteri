@@ -31,12 +31,12 @@
 
 ## Tools (`feature/editor/tools/`, one file per tool + ToolRegistry)
 Bút (pressure pen), Bút dạ (marker, uniform), Bút đánh dấu (highlighter, multiply, drawn under ink), Tẩy
-(stroke eraser via ink-geometry intersection; size slider), Chọn vùng (lasso, P06), Chữ (P06), Ảnh (P06), Hình (P06).
+(stroke eraser via ink-geometry intersection; size slider), Chọn vùng (lasso, P07), Chữ (P07), Ảnh (P07), Hình (P07).
 Per tool: colour (5 defaults + custom + 6 recent), size (5 presets + slider). Dock = floating bottom bar
 (DESIGN.md), collapses to a pill showing the current tool while drawing; draggable to the left/right edge on tablets.
 "Độ mượt nét" setting maps to brush epsilon / smoothing; keep the default crisp.
 Hold-to-shape (new): pen held still 500ms at the end of a stroke → replace with a straight line / circle /
-rectangle / arrow if the fit error is small (P06 owns recognition; P03 leaves a hook).
+rectangle / arrow if the fit error is small (P07 owns recognition; P04 leaves a hook).
 
 ## Pages and view
 Notebook = vertical list of pages (LazyColumn) with 16dp gaps on the desk colour; zoom 0.5×–6× with pinch,

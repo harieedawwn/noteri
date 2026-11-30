@@ -4,7 +4,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'legacy-web/**']
+    paths-ignore: ['docs/**', 'legacy-web/**', '*.md']
   workflow_dispatch:
 permissions:
   contents: write
@@ -51,10 +51,23 @@ jobs:
         if: steps.has.outputs.ok && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]'))
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           ./gradlew -q assembleRelease
           mkdir -p out
           cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" out/Noteri.apk
+          BASE="https://github.com/$REPO/releases/download/app"
+          HERO=""; if [ -f release/hero.png ]; then cp release/hero.png out/hero.png; HERO="$BASE/hero.png"; fi
+          python3 - "$NOTERI_VERSION_CODE" "$HERO" "$BASE" <<'PY2'
+          import json, sys
+          code, hero, base = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          try: notes = [l.strip() for l in open('release/notes.md', encoding='utf-8') if l.strip()][:5]
+          except FileNotFoundError: notes = []
+          json.dump({"versionCode": code, "versionName": f"2.0.{code}", "title": "Có gì mới", "notes": notes,
+                     "image": hero, "apk": base + "/Noteri.apk", "minSdk": 28},
+                    open('out/update.json', 'w', encoding='utf-8'), ensure_ascii=False)
+          open('out/notes.txt', 'w', encoding='utf-8').write("\n".join("- " + n for n in notes) or "Bản dựng mới")
+          PY2
           gh release delete app -y --cleanup-tag || true
-          gh release create app out/Noteri.apk --title "Noteri bản mới nhất" \
-            --notes "Bản dựng số ${{ github.run_number }} từ ${GITHUB_SHA::7}. Tải Noteri.apk rồi mở để cài đè lên bản cũ."
+          gh release create app out/Noteri.apk out/update.json $( [ -f out/hero.png ] && echo out/hero.png ) \
+            --title "Noteri 2.0.$NOTERI_VERSION_CODE" --notes-file out/notes.txt

@@ -16,7 +16,7 @@ same ink engine as notebooks.
   (PdfRenderer on a single-thread dispatcher). Pick at runtime; both must pass the same tests.
 - Annotations: each PDF page is a Page with background PdfPage(n); strokes/objects stored like notebooks.
   Insert blank page after any PDF page ("Thêm trang trống").
-- Text: if the engine exposes page text, offer search (P09 polish, optional). Highlighter snaps to text lines when
+- Text: if the engine exposes page text, offer search (P11, optional). Highlighter snaps to text lines when
   text boxes are available (optional, later).
-- Export (P08): rebuild a PDF with android.graphics.pdf.PdfDocument, drawing each page background at 2x render plus
+- Export (P10): rebuild a PDF with android.graphics.pdf.PdfDocument, drawing each page background at 2x render plus
   vector ink; option "Chỉ trang có ghi chú".

@@ -10,13 +10,19 @@ Design preview (approved direction, iterate there first for UI questions): https
   but no cheap-looking result; code easy for AIs to extend later.
 - Uses GitHub Actions for builds (never ask them to build locally). Lazy about keystores: remind, don't block.
 - New features asked: pen touch offset calibration; swipe right from home to a calendar + notes page with Google
-  Calendar and pretty widgets (in-app and home screen).
+  Calendar; many adjustable home-screen widgets (page on home screen with opacity/border, tap = popup zoom, week/month
+  with per-day colours, reminders); in-app update dialog like their music app (download → install states);
+  ask all permissions on first launch.
+- 2026-12-01 feedback on preview v1: wants Apple-Music-like "expensive", clean UI; extra header buttons into Settings;
+  library items must show real page previews (not covers); folders like their old pocket design with pages peeking.
+  Their current usage: subject folders (Toán, Hoá, Lý, Sinh, Sử, Văn) full of formula pages and quick notes.
 
 ## Decisions
 - No Rust: Ink (androidx.ink) already has a native core; Rust adds NDK/JNI cost for no gain here.
 - Google Calendar through CalendarContract (no OAuth/API key). Glance for widgets.
 - New app id `vn.noteri.android` so it installs next to the old app; user moves data via old app's .noteri backup → "Nhập từ bản cũ".
-- Glass UI dropped (perf + dated look). MIDI→WAV dropped (INBOX optional).
+- Blur allowed only on floating chrome (tab bar, +, dock, dialogs) with opaque fallback. MIDI→WAV dropped (INBOX optional).
+- Network used only for the update check (GitHub release update.json).
 - Signing: committed dev keystore ci/noteri-dev.keystore. Fine for sideloading.
 
 ## Pending user tasks (remind them)
@@ -25,4 +31,4 @@ Design preview (approved direction, iterate there first for UI questions): https
 2. Allow Claude Code network domains (see CLAUDE.md) so executors can build and screenshot locally.
 
 ## Next
-Run phases in order: P01 → P02 → (P03 ∥ P04) → (P05 ∥ P06 ∥ P07, at most 2 at once) → P08 → P09.
+P01 → P02 → P03 → (P04 ∥ P05) → (P06 ∥ P07 ∥ P08, at most 2 at once) → (P09 ∥ P10) → P11. No phase has run yet (2026-12-01).

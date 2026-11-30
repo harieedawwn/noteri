@@ -14,21 +14,21 @@ object Space {
     val xxl = 32.dp
     val xxxl = 48.dp
     val gridH = 14.dp
-    val gridV = 20.dp
+    val gridV = 18.dp
+    val sectionTop = 26.dp
 }
 
 object Shapes {
-    /** Notebook cover: tight on the spine side, rounder on the open side. */
-    val cover = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 12.dp, bottomEnd = 12.dp)
     val card = RoundedCornerShape(20.dp)
-    val smallCard = RoundedCornerShape(16.dp)
-    val button = RoundedCornerShape(16.dp)
-    val tool = RoundedCornerShape(16.dp)
-    val dock = RoundedCornerShape(22.dp)
-    val chip = RoundedCornerShape(12.dp)
-    val fab = RoundedCornerShape(22.dp)
+    val pageThumb = RoundedCornerShape(12.dp)
+    val folder = RoundedCornerShape(18.dp)
+    val folderTab = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+    val button = RoundedCornerShape(14.dp)
+    val field = RoundedCornerShape(12.dp)
+    val chip = RoundedCornerShape(16.dp)
+    val capsule = RoundedCornerShape(percent = 50)
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val sticky = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 4.dp, bottomEnd = 16.dp)
+    val dialog = RoundedCornerShape(28.dp)
 }
 
 object Sizes {
@@ -36,7 +36,11 @@ object Sizes {
     val touchMin = 44.dp
     val icon = 24.dp
     val iconSmall = 20.dp
-    val fab = 64.dp
+    val tabBarHeight = 62.dp
+    val tabItemWidth = 100.dp
+    val addButton = 62.dp
+    val folderPocketWidth = 148.dp
+    val blurRadius = 28.dp
     val toolTile = 46.dp
     val iconStroke = 1.8.dp
 }

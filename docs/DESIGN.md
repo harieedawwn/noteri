@@ -1,64 +1,70 @@
-# Noteri design (locked)
+# Noteri design v2 (locked 2026-12-01, supersedes v1 "Góc bàn học")
 
-Preview the user reviews: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy (canvas "Noteri — hướng thiết kế").
-Code tokens: `app/src/main/java/vn/noteri/core/design/` (Color.kt, Type.kt, Dimens.kt, Motion.kt). If this file and
-the code disagree, this file wins; fix the code.
+Preview: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — artboards Main (Thư viện ↔ Hôm nay ↔ editor),
+Widgets, WidgetConfig, Update, Calibrate. Match them; when this file and the preview disagree, this file wins.
+Code tokens: `app/src/main/java/vn/noteri/core/design/`.
 
-## Concept: "Góc bàn học" (a study desk)
-Real objects from a Vietnamese student's desk: notebooks with cloth spines and an elastic band, lined paper,
-blue ballpoint ink ("mực xanh"), a yellow highlighter, washi tape, sticky notes. Used everywhere:
-- Library items ARE notebook covers (spine strip on the left, elastic band near the right edge, a paper label
-  with the title in the user's chosen cover colour). PDFs show their first page with a "PDF" corner mark.
-  Folders are a coloured pocket with two covers peeking out behind it.
-- The "Hôm nay" page is a planner: big date, week strip, cards pinned with a strip of washi tape.
-- The only accent colour is the ink blue, spent on what the user taps: FAB, selected tool, today's date,
-  primary buttons, progress. The highlighter yellow appears only as highlight/tape/sticky note.
+## Direction: "expensive and quiet", in the spirit of Apple Music
+The user's words: giống app xịn như Apple Music, nhìn expensive, gọn, bỏ phần không cần thiết vào cài đặt.
+- Content is the hero: real page previews (the user's own handwriting), folder pockets showing the pages inside.
+  Chrome is minimal: one large title per screen, one gear button, one floating tab bar, one floating "+".
+- Large bold titles (34sp, 800, −0.025em) that collapse into a small centred title when scrolled (Apple style).
+- Sections are horizontal shelves or grids under a 21sp bold heading with a chevron ("Thư mục ›" opens all folders).
+- Colour comes from content (paper colours, folder colours, ink). UI chrome stays neutral; ink blue accent only for
+  the selected tab, primary actions and today's date.
+- Floating chrome (tab bar, "+", editor tool dock, update dialog, sheets' handles) uses a translucent material:
+  RenderEffect blur 28dp + 74% surface tint on Android 12+; opaque surface2 fallback below 12 or with
+  "Giảm hiệu ứng". Blur is ONLY on floating chrome, never on content or cards.
 
-## Signature moments (spend motion budget here, keep the rest quiet)
-1. Opening a notebook: shared-element container transform from the cover to the editor (cover bounds grow
-   into the page; 420ms, `Motion.emphasized`). Predictive back plays it in reverse, following the finger.
-2. Library ↔ Hôm nay: HorizontalPager; the hand-drawn underline under the tab labels follows the pager offset
-   continuously (not a tween after release). Labels: active alpha 1, inactive 0.45.
-3. Tool dock: the selected tool rises 4dp and its tile tints; switching is 200ms `Motion.standard`.
-Everything else: press = scale 0.97 over 120ms; lists appear without entrance animations.
+## Screens
+- Home = HorizontalPager(Thư viện, Hôm nay). Floating tab bar bottom-left (2 tabs, icon + label, selected capsule
+  slides with the pager offset continuously), floating circular "+" bottom-right. Swipe anywhere to switch.
+- Thư viện: gear (top right) → large title → search field (tap opens search screen) → "Thư mục ›" horizontal shelf of
+  FolderPocket → "Gần đây" heading with filter chips (Tất cả / Trang / PDF / Giấy note) → 2-column staggered grid
+  of PageThumb. Nothing else: sort, view options, theme, backup, calibration all live in Settings or the ⋯ menus.
+- FolderPocket (148dp wide): back panel (darker shade) with a tab, two real page thumbnails of its newest docs peeking
+  out tilted −6° / +5°, front pocket (folder colour) with name (16sp bold, 1 line) + count. No icon badges.
+- PageThumb: the doc's first (or last opened) page rendered with its real paper colour/pattern and ink, radius 12, soft
+  shadow, height follows the page aspect (staggered grid). Title 15sp semibold 1 line + date/page count, ⋯ button.
+  PDF: small black "PDF" tag bottom-left. No coloured pills, no folded corners.
+- Hôm nay: gear → large title "Hôm nay" + date line → week strip (days the user coloured show that colour; today
+  accent) → cards (Lịch, Ghi nhanh, Đếm ngược, Việc cần làm…), radius 20, no tape, no rotation.
+- Editor: content edge to edge; top bar = back, title, page counter; floating material tool dock at the bottom.
+- Settings: grouped list like iOS Settings (rows with a leading tinted icon tile, chevron), sections:
+  Giao diện, Viết và vẽ, Hôm nay và thông báo, Widget, Sao lưu, Ứng dụng (cập nhật, phiên bản, quyền).
 
 ## Tokens
-Light: bg #FBF7F0 · surface #FFFFFF · surface2 #F2ECE2 · ink #1E2433 · ink2 #5B6170 · line ink@10% ·
-accent #2F4FD0 (on-accent #FFFFFF, 6.4:1) · highlighter #FFE066 · tape #FFE066@55% · paperLine #2F4FD0@13% ·
-marginLine #C2412D@35% · danger #C2412D.
-Dark: bg #14161B · surface #1C1F26 · surface2 #252933 · ink #ECE7DF · ink2 #A5A9B4 · line white@10% ·
-accent #8EA4FF (on-accent #10162E) · highlighter #E7C74A · tape #E7C74A@35%. Dark depth = lighter surfaces, no shadows.
-Cover colours (user picks per notebook/folder): #3E5BA9 navy · #E07A5F terracotta · #7FA889 sage · #E9C46A mustard ·
-#9C89C9 lilac · #5FA8A0 teal · #D98BA0 rose · #2E3440 charcoal. Label paper on covers is always #FBF7F0 with ink text.
-Ink colours default set: #24389C blue ink · #1E2433 black · #C2412D red · #2E7D5B green · #7A4BC2 purple.
+Light: bg #F7F5F0 · surface #FFFFFF · surface2 #EDEAE4 · ink #16181D · ink2 #6B6F78 · line ink@8% ·
+accent #2F4FD0 / on #FFFFFF · material rgba(255,255,255,.74) · danger #C2412D.
+Dark (first-class, Apple Music-like): bg #0D0E11 · surface #17191E · surface2 #22242A · ink #F2F0EC · ink2 #9A9DA6 ·
+line white@8% · accent #8EA4FF / on #0E1430 · material rgba(30,32,38,.72). Dark: no shadows; page thumbnails keep
+their paper colours (pages are paper, not UI).
+Paper colours: Trắng #FFFFFF · Kem #FBF3DC · Hồng #FBE3DA · Xanh #E3ECF8 · Bạc hà #E2F1E6 · Vàng #FFF4C2.
+Patterns: Trơn, Kẻ ngang (line every 8mm), Ô vuông (5mm), Chấm. Pattern ink = #2F4FD0 @16% (lines), #16181D @9% (grid).
+Folder colours (front / back): Cam đất #C8643F/#9A4A2C · Xanh két #3E8E8A/#2B6A67 · Tím #6B5BB5/#4E4291 ·
+Ô liu #7C9A4A/#5F7234 · Nâu #8A5A3C/#6A4329 · Cát #C49A55/#9C7838 · Than #4A5568/#323A48 · Hồng #C2577A/#97405D.
+Day colours (calendar marks): the 8 folder fronts + soft tints #E8B4B8, #D9CCF2, #CDE6D3, #F6DFA4.
+Ink defaults: #1E2433 · #24389C · #C2412D · #2E7D5B · #7A4BC2 · highlighter #FFD640 @55% multiply.
+Type: Google Sans Flex (variable). largeTitle 34/800/−0.025em · title 21/700/−0.015em · headline 17/600 ·
+body 15/400 · label 13/500 · caption 12/400 · tab 11/600 · bigNumber 46–56/800/−0.03em tabular.
+Spacing 4·8·12·14·16·20·24·32. Screen padding 20. Radius: card 20, page thumb 12, folder 18, widget 24–28 (user
+adjustable), tab bar/“+” fully round (they are floating capsules), buttons 14, chips 16 (pill ok for chips).
+Shadow (light only): 0 1 2 ink@6% + 0 8 24 ink@8%. Targets ≥ 44dp.
+Icons: one family (Lucide-like), 24dp grid, 1.8–1.9 stroke, round caps; ImageVectors in core/design/Icons.kt.
 
-Type: Google Sans Flex (OFL, bundle the variable TTF from github.com/google/fonts; verify Vietnamese glyphs, else
-Be Vietnam Pro). Scale (sp): display 30/700 −0.02em · title 20/600 · headline 17/600 · body 15/400 · label 13/500 ·
-caption 12/400. Line height ≥ 1.3 for Vietnamese. Tabular numbers for times, counts, page numbers.
-Spacing (dp): 4, 8, 12, 16, 20, 24, 32, 48. Screen padding 20. Grid gap 14 horizontal / 20 vertical.
-Radius (dp): cover 6 (spine side) / 12 (open side) · card 20 · small card 16 · button 16 · tool tile 16 · dock 22 · chip 12.
-Elevation (light only): soft = 0 1 2 ink@6% + 0 6 16 ink@7%; floating (FAB, dock) = 0 2 4 ink@10% + 0 12 28 ink@16%.
-Touch targets ≥ 44dp (48dp preferred) even when the icon is 20–24dp.
-Icons: one family, 24dp grid, 1.8dp stroke, round caps (Lucide-style, drawn as ImageVectors in `core/design/Icons.kt`).
+## Motion
+Spring-first, interruptible. Opening a page: shared-element container transform from PageThumb to the editor page
+(400ms emphasized), predictive back reverses it under the finger. Tab capsule follows the pager offset. Large title
+collapses with scroll (no animation of its own). Sheets: spring, no overshoot. Press scale 0.97.
+Curves/durations: Motion.kt. Reduced motion → crossfades only.
 
-## Motion (Motion.kt)
-standard = cubic(0.2, 0, 0, 1) 200–300ms · emphasized = cubic(0.32, 0.72, 0, 1) 380–450ms (pager, container
-transform) · exit = 80% of enter · press 120ms · springs for drag/fling: dampingRatio 0.85, stiffness Medium,
-no overshoot on everyday UI. Interruptible always (Animatable / animate*AsState, never fixed keyframes).
-Reduced motion (setting or animator scale 0): keep alpha/colour, drop movement, container transform becomes crossfade.
+## Bans
+Eyebrow/ALL-CAPS section labels (the old "THƯ MỤC", "TỆP"), coloured pill badges on thumbnails ("Note"), folded corners,
+washi tape, rotated cards in the UI (tilt only for pages peeking from a folder), gradients except the widget/update
+hero art and paper patterns, emoji, hint boxes, filler copy. Every extra button on a main screen needs a reason.
 
-## Allowed gradients / textures
-Only real materials: lined paper (paperLine every 32dp + margin line), grid/dot paper, the subtle cloth shading on a
-cover spine (≤ 8% black). Nothing else.
-
-## Bans (all screens)
-Glass/blur (the old "Giao diện kính" is dropped: costly and dated), glow, purple-blue gradients, eyebrow labels,
-pill buttons (pills only for chips/toggles), emoji, coloured left-border cards, hint boxes and onboarding tours,
-entrance animations on every list, hype words (tối ưu, thông minh, trải nghiệm, liền mạch). Headings have no period.
-Empty states: one illustration-free line + one action ("Tạo cuốn vở đầu tiên").
-
-## Copy (Vietnamese, sentence case)
-Thư viện · Hôm nay · Tạo mới · Vở mới · Nhập PDF · Giấy note · Thư mục mới · Ghi âm · Hoàn tác · Làm lại ·
-Bút · Bút dạ · Bút đánh dấu · Tẩy · Chọn vùng · Chữ · Ảnh · Hình · Hiệu chỉnh bút · Lưu độ lệch · Đo lại ·
-Kết nối Google Lịch · Việc cần làm · Ghi nhanh · Đếm ngược · Sao lưu · Khôi phục · Xuất PDF · Xuất ảnh.
-Errors say what happened + what to do: "Không mở được PDF này. Tệp có thể bị hỏng hoặc có mật khẩu".
+## Copy
+Thư viện · Hôm nay · Tạo mới · Trang mới · Nhập PDF · Giấy note · Thư mục mới · Ghi âm · Gần đây · Thư mục ·
+Tìm trong ghi chú · Cài đặt · Có bản cập nhật · Cập nhật ngay · Để sau · Có gì mới · Hiệu chỉnh bút ·
+Kết nối Google Lịch · Ghi nhanh · Đếm ngược · Việc cần làm · Độ đục nền · Viền · Bo góc · Chạm để xem lớn.
+Errors: what happened + what to do, no apology.
