@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.data.today.weekOf
 import vn.noteri.core.design.DayColors
@@ -74,10 +73,10 @@ private fun DayCell(
     ) {
         Text(label, style = NoteriTheme.type.caption, color = c.ink2, maxLines = 1)
         Box(
-            Modifier.padding(top = Space.xs).size(Sizes.touch - 6.dp).background(fill ?: Color.Transparent, CircleShape)
+            Modifier.padding(top = Space.xs).size(Sizes.dayCircle).background(fill ?: Color.Transparent, CircleShape)
                 .then(if (isSelected) Modifier.border(Sizes.ringBold, c.accent, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) { Text(day.dayOfMonth.toString(), style = NoteriTheme.type.body, color = textColor, maxLines = 1) }
-        Box(Modifier.padding(top = Space.xs).size(5.dp).background(if (dot || mark?.note != null) c.ink2 else Color.Transparent, CircleShape))
+        Box(Modifier.padding(top = Space.xs).size(Sizes.dayDot).background(if (dot || mark?.note != null) c.ink2 else Color.Transparent, CircleShape))
     }
 }

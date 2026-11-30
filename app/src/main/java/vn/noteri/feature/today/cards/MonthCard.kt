@@ -69,9 +69,9 @@ private fun Cell(d: LocalDate, inMonth: Boolean, isSel: Boolean, isToday: Boolea
     val c = NoteriTheme.colors
     val fill = color?.let { DayColors.all.getOrNull(it) } ?: if (isToday) c.accent else null
     val text = when { fill == null -> if (inMonth) c.ink else c.ink2; color != null -> onDayColor(fill!!); else -> c.onAccent }
-    Column(modifier.padding(horizontal = 1.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.padding(horizontal = Sizes.hairline).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.height(CELL).fillMaxWidth().then(if (fill != null) Modifier.background(fill, Shapes.field) else Modifier)
+            Modifier.height(Sizes.monthCell).fillMaxWidth().then(if (fill != null) Modifier.background(fill, Shapes.field) else Modifier)
                 .then(if (isSel) Modifier.border(Sizes.ring, c.accent, Shapes.field) else Modifier),
             contentAlignment = Alignment.Center,
         ) { Text(d.dayOfMonth.toString(), style = NoteriTheme.type.label, color = text, maxLines = 1) }
@@ -82,5 +82,4 @@ private fun Cell(d: LocalDate, inMonth: Boolean, isSel: Boolean, isToday: Boolea
     }
 }
 
-private val CELL = 34.dp
 private const val LABEL_SP = 9

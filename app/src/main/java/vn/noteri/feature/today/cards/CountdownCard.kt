@@ -15,11 +15,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import vn.noteri.R
 import vn.noteri.core.data.today.TodayCard
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.feature.library.NoteriSheet
 import vn.noteri.feature.today.DateDialog
@@ -37,7 +37,7 @@ fun CountdownCard(card: TodayCard, env: CardEnv) {
     val days = ChronoUnit.DAYS.between(LocalDate.now(), target)
     var editing by remember { mutableStateOf(false) }
     val title = card.text.ifBlank { stringResource(R.string.today_countdown_default) }
-    Column(Modifier.fillMaxWidth().heightIn(min = MIN_HEIGHT).background(c.surface, Shapes.card).clickable { editing = true }.padding(Space.l)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = Sizes.cardMinHeight).background(c.surface, Shapes.card).clickable { editing = true }.padding(Space.l)) {
         Text(title, style = NoteriTheme.type.headline, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             if (days == 0L) stringResource(R.string.today_countdown_today) else kotlin.math.abs(days).toString(),
@@ -62,4 +62,3 @@ private fun CountdownEditor(card: TodayCard, target: LocalDate, env: CardEnv, on
     }
     if (pickDate) DateDialog(date, { date = it; pickDate = false }, { pickDate = false })
 }
-private val MIN_HEIGHT = 132.dp

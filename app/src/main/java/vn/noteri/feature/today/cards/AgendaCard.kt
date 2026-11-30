@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import vn.noteri.R
 import vn.noteri.core.data.today.AgendaItem
 import vn.noteri.core.design.NoteriIcons
@@ -97,8 +96,8 @@ private fun AgendaRow(item: AgendaItem, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = Sizes.touch).clickable(onClick = onClick).padding(vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(time, style = NoteriTheme.type.label, color = c.ink2, maxLines = 1, modifier = Modifier.width(52.dp))
-        Row(Modifier.size(10.dp).background(Color(item.color or ALPHA), CircleShape)) {}
+        Text(time, style = NoteriTheme.type.label, color = c.ink2, maxLines = 1, modifier = Modifier.width(Sizes.agendaTime))
+        Row(Modifier.size(Sizes.agendaDot).background(Color(item.color or ALPHA), CircleShape)) {}
         Column(Modifier.padding(start = Space.m).weight(1f)) {
             Text(item.title.ifBlank { "—" }, style = NoteriTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, style = NoteriTheme.type.caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)

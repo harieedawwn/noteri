@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import vn.noteri.R
 import vn.noteri.core.data.today.Todo
 import vn.noteri.core.design.Motion
@@ -95,8 +94,8 @@ private fun Check(done: Boolean, onToggle: () -> Unit) {
     val fill by animateColorAsState(if (done) c.accent else androidx.compose.ui.graphics.Color.Transparent, if (reduced) snap() else Motion.standard(Motion.CHECK_MS), label = "check")
     val label = stringResource(R.string.today_todo_done_cd)
     Box(Modifier.size(Sizes.touch).clickable(onClick = onToggle).semantics { role = Role.Checkbox; contentDescription = label }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(22.dp).background(fill, RoundedCornerShape(11.dp)).border(Sizes.ring, if (done) c.accent else c.ink2, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-            if (done) Icon(NoteriIcons.Check, null, tint = c.onAccent, modifier = Modifier.size(14.dp))
+        Box(Modifier.size(Sizes.checkCircle).background(fill, CircleShape).border(Sizes.ring, if (done) c.accent else c.ink2, CircleShape), contentAlignment = Alignment.Center) {
+            if (done) Icon(NoteriIcons.Check, null, tint = c.onAccent, modifier = Modifier.size(Sizes.checkIcon))
         }
     }
 }

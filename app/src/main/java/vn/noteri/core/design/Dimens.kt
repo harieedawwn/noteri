@@ -59,4 +59,13 @@ object Sizes {
     val ring = 2.dp
     val ringBold = 3.dp
     val sheetMaxWidth = 560.dp
+    val checkCircle = 22.dp
+    val checkIcon = 14.dp
+    val cardMinHeight = 132.dp
+    val recentThumb = 44.dp
+    val monthCell = 34.dp
+    val agendaTime = 52.dp
+    val agendaDot = 10.dp
+    val dayCircle = 42.dp
+    val dayDot = 5.dp
 }

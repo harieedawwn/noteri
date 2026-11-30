@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import vn.noteri.R
 import vn.noteri.core.data.today.TodayCard
@@ -40,7 +39,7 @@ fun QuickNoteCard(card: TodayCard, env: CardEnv) {
     val style = NoteriTheme.type.body.copy(color = ink)
     val lineH = with(androidx.compose.ui.platform.LocalDensity.current) { style.lineHeight.toDp() }
     Box(
-        Modifier.fillMaxWidth().heightIn(min = MIN_HEIGHT).clip(Shapes.card).clickable { editing = true },
+        Modifier.fillMaxWidth().heightIn(min = Sizes.cardMinHeight).clip(Shapes.card).clickable { editing = true },
     ) {
         Canvas(Modifier.matchParentSize()) {
             drawRect(PaperColors.yellow)
@@ -54,5 +53,4 @@ fun QuickNoteCard(card: TodayCard, env: CardEnv) {
     }
 }
 
-private val MIN_HEIGHT = 132.dp
 private const val SAVE_DELAY_MS = 600L
