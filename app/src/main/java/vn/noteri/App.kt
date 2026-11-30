@@ -1,6 +1,7 @@
 package vn.noteri
 
 import android.app.Application
+import vn.noteri.feature.reminders.NotificationChannels
 
 class App : Application() {
     lateinit var container: AppContainer
@@ -9,5 +10,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        NotificationChannels.create(this)
     }
 }

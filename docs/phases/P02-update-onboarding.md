@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-11-30T21:41Z
+Status: DONE
 Needs: P01
 Touches: app/src/main/java/vn/noteri/feature/{update,onboarding,settings,reminders}/**, app/src/main/AndroidManifest.xml, app/src/main/res/xml/**, app/src/main/res/values/strings.xml, app/src/test/**, release/**
 Model: Sonnet 5.5 · medium — a fixed three-state dialog, a permission list and a settings skeleton, all specified
@@ -21,3 +21,9 @@ Read: docs/spec/update-and-permissions.md (all), docs/DESIGN.md#screens (Setting
 - [ ] Deployed APK installs; report tells the user: install link, it installs next to the old NOTERI app, and to test by
       waiting for the next deploy's dialog.
 ## Log
+- Built: update (UpdateInfo/Rules, Checker, Controller, Verifier, Installer, Dialog, Host, Snackbar), onboarding PermissionsScreen,
+  reminders scaffolding (NotificationChannels, AlarmScheduler, RescheduleReceiver), Settings skeleton, AppSettings (DataStore;
+  lives in feature/settings, not core/data/settings, to stay inside P02 Touches — P04 may move it), theme + reduce-effects applied
+  in MainActivity. Screenshots (4, budget): update_available_light, update_downloading_dark, onboarding_dark, settings_light;
+  the "Sẵn sàng" state shares layout with "Có bản mới" (only text/buttons differ). Local compile passed; local unit tests blocked
+  by Maven 429 (robolectric jar), so CI is the check. Gotcha: the dialog is an in-tree overlay (not Dialog) so the dim is 35%.

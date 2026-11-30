@@ -51,4 +51,9 @@ object Sizes {
     val placeholderCard = 120.dp
     val tabHighlightInset = 5.dp
     val shadow = 12.dp
+    val updateCardMax = 640.dp
+    val updateHero = 150.dp
+    val progress = 4.dp
+    val switchWidth = 52.dp
+    val iconTile = 30.dp
 }

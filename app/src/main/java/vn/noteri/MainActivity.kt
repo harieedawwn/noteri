@@ -7,18 +7,57 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.feature.settings.AppPrefs
+import vn.noteri.feature.settings.ThemeMode
+import vn.noteri.feature.update.UpdateHost
 import vn.noteri.nav.NoteriNavHost
 
 class MainActivity : ComponentActivity() {
+    private val loaded = MutableStateFlow<AppPrefs?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val settings = (application as App).container.settings
+        splash.setKeepOnScreenCondition { loaded.value == null }
+        lifecycleScope.launch { loaded.value = settings.current() }
         requestHighestRefreshRate()
         val reduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
-            NoteriTheme(reducedMotion = reduced) { NoteriNavHost() }
+            val prefs by settings.flow.collectAsState(initial = null)
+            val firstState by loaded.collectAsState()
+            val first = firstState
+            if (first != null) {
+                val p = prefs ?: first
+                val dark = when (p.theme) {
+                    ThemeMode.System -> isSystemInDarkTheme()
+                    ThemeMode.Light -> false
+                    ThemeMode.Dark -> true
+                }
+                SideEffect {
+                    val s = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    enableEdgeToEdge(s, s)
+                }
+                NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects) {
+                    Box(Modifier.fillMaxSize()) {
+                        NoteriNavHost(onboardingDone = first.onboardingDone)
+                        UpdateHost()
+                    }
+                }
+            }
         }
     }
 

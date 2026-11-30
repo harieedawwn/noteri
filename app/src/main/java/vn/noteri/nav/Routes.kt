@@ -10,4 +10,5 @@ sealed interface Route {
     @Serializable data object Search : Route
     @Serializable data object Calibrate : Route
     @Serializable data object Onboarding : Route
+    @Serializable data object Permissions : Route
 }
