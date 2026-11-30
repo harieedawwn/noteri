@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T22:19Z
 Needs: P03
 Touches: app/src/main/java/vn/noteri/feature/editor/**, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/core/model/**, app/src/main/java/vn/noteri/core/data/files/**, app/src/main/java/vn/noteri/core/data/settings/**, app/src/main/java/vn/noteri/feature/library/thumbs/**, app/src/test/**
 Model: Opus 5.5 · medium — the product's core: low-latency ink, gesture feel and render caching need judgment no spec pins down
