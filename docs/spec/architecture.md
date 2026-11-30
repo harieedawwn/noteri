@@ -43,4 +43,4 @@ Main: compose + wet ink only. `Dispatchers.Default.limitedParallelism(2)`: strok
 - LazyColumn of pages with stable keys; only visible ±1 pages hold bitmaps. LRU bitmap pool sized to 1/6 of memoryClass.
 - No allocation in `onDraw`/pointer loops; reuse `MutableVec`, `Matrix`, `Path`.
 - Max refresh rate: request the highest display mode at the same resolution in MainActivity (as the old app did).
-- Release build: R8 full mode, resource shrinking. Baseline profile later (P09) if an emulator job is affordable.
+- Release build: R8 full mode, resource shrinking. Baseline profile later (P11) if an emulator job is affordable.
