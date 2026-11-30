@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T21:52Z
 Needs: P02
 Touches: app/src/main/java/vn/noteri/core/{model,data}/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/design/components/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · medium — CRUD + lists from a precise spec and preview; P11 (Opus) does the final taste pass
