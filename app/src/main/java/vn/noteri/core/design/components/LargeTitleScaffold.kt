@@ -71,29 +71,26 @@ fun LargeTitleScaffold(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + barHeight, bottom = bottomPadding),
         ) {
-            item(key = "large-title") {
-                Column(Modifier.fillMaxWidth().padding(bottom = Space.s)) {
-                    Text(
-                        title,
-                        style = type.largeTitle,
-                        color = c.ink,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = 1f - collapse },
-                    )
-                    if (subtitle != null) {
-                        Text(subtitle, style = type.body, color = c.ink2, modifier = Modifier.padding(top = Space.xs))
-                    }
-                }
-            }
+            item(key = "large-title") { LargeTitleText(title, subtitle) { collapse } }
             content()
         }
-        // Top bar: collapsed title + hairline fade in with scroll.
+        LargeTitleChrome(title, { collapse }, onBack, onGear)
+    }
+}
+
+/** Top bar overlay shared by list and grid scaffolds: collapsed title + hairline fade in as [collapse] goes 0→1. */
+@Composable
+internal fun LargeTitleChrome(title: String, collapse: () -> Float, onBack: (() -> Unit)?, onGear: (() -> Unit)?) {
+    val c = NoteriTheme.colors
+    val type = NoteriTheme.type
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val barHeight = Sizes.topBar
+    run {
         Box(Modifier.fillMaxWidth().height(top + barHeight)) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = collapse }.background(c.bg))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = collapse() }.background(c.bg))
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight)
-                    .padding(horizontal = Sizes.touch + Space.l).graphicsLayer { alpha = collapse },
+                    .padding(horizontal = Sizes.touch + Space.l).graphicsLayer { alpha = collapse() },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(title, style = type.headline, color = c.ink, maxLines = 1,
@@ -101,7 +98,7 @@ fun LargeTitleScaffold(
             }
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Sizes.hairline)
-                    .graphicsLayer { alpha = collapse }.background(c.line),
+                    .graphicsLayer { alpha = collapse() }.background(c.line),
             )
             if (onBack != null) {
                 IconTap(NoteriIcons.Back, stringResource(R.string.back), onBack,
@@ -116,7 +113,18 @@ fun LargeTitleScaffold(
 }
 
 @Composable
-private fun IconTap(
+internal fun LargeTitleText(title: String, subtitle: String?, collapse: () -> Float) {
+    val c = NoteriTheme.colors
+    val type = NoteriTheme.type
+    Column(Modifier.fillMaxWidth().padding(bottom = Space.s)) {
+        Text(title, style = type.largeTitle, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = 1f - collapse() })
+        if (subtitle != null) Text(subtitle, style = type.body, color = c.ink2, modifier = Modifier.padding(top = Space.xs))
+    }
+}
+
+@Composable
+internal fun IconTap(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
     onClick: () -> Unit,
@@ -132,4 +140,9 @@ private fun IconTap(
 }
 
 /** Scroll distance (px) over which the large title fades into the collapsed one. */
-private const val TITLE_COLLAPSE_PX = 90f
+internal const val TITLE_COLLAPSE_PX = 90f
+
+/** Standalone back button (editor stub, full-bleed screens). */
+@Composable
+fun IconTapBack(onBack: () -> Unit, modifier: Modifier = Modifier) =
+    IconTap(NoteriIcons.Back, stringResource(R.string.back), onBack, modifier)

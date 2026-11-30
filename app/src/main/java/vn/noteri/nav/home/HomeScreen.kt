@@ -31,7 +31,7 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.material
+import vn.noteri.core.design.components.AddButton
 
 private const val TAB_COUNT = 2
 
@@ -41,6 +41,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     onAdd: () -> Unit = {},
+    library: @Composable () -> Unit = { LibraryPlaceholder(onSettings, onSearch) },
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {
     val scope = rememberCoroutineScope()
@@ -52,7 +53,7 @@ fun HomeScreen(
     val nav = WindowInsets.navigationBars.asPaddingValues()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
-            if (page == 0) LibraryPlaceholder(onSettings, onSearch) else TodayPlaceholder(onSettings)
+            if (page == 0) library() else TodayPlaceholder(onSettings)
         }
         val chromePad = Modifier.align(Alignment.BottomStart)
             .padding(start = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)
@@ -66,15 +67,9 @@ fun HomeScreen(
             },
             modifier = chromePad,
         )
-        val add = stringResource(R.string.add_new)
-        Box(
-            Modifier.align(Alignment.BottomEnd)
-                .padding(end = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)
-                .size(Sizes.addButton).material(Shapes.capsule).clickable(onClick = onAdd)
-                .semantics { role = Role.Button; contentDescription = add },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(NoteriIcons.Plus, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.icon))
-        }
+        AddButton(
+            onAdd,
+            Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap),
+        )
     }
 }

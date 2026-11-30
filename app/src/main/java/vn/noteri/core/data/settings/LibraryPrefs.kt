@@ -1,0 +1,44 @@
+package vn.noteri.core.data.settings
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import vn.noteri.core.data.library.SortMode
+import vn.noteri.core.model.Paper
+import vn.noteri.core.model.PaperSize
+import vn.noteri.core.model.PaperStyle
+
+private val Context.libStore by preferencesDataStore("library")
+
+/** Library view options + the paper the "Trang mới" sheet remembers. */
+class LibraryPrefs(private val context: Context) {
+    val paper: Flow<Paper> = context.libStore.data.map { p ->
+        Paper(
+            PaperStyle.entries.firstOrNull { it.name == p[STYLE] } ?: PaperStyle.BLANK,
+            PaperSize.entries.firstOrNull { it.name == p[SIZE] } ?: PaperSize.A4,
+            p[COLOR] ?: 0,
+        )
+    }
+    val sort: Flow<SortMode> = context.libStore.data.map { p ->
+        SortMode.entries.firstOrNull { it.name == p[SORT] } ?: SortMode.RECENT_EDIT
+    }
+    val columns: Flow<Int> = context.libStore.data.map { (it[COLUMNS] ?: 2).coerceIn(2, 3) }
+
+    suspend fun setPaper(v: Paper) = context.libStore.edit {
+        it[STYLE] = v.style.name; it[SIZE] = v.size.name; it[COLOR] = v.colorIndex
+    }
+    suspend fun setSort(v: SortMode) = context.libStore.edit { it[SORT] = v.name }
+    suspend fun setColumns(v: Int) = context.libStore.edit { it[COLUMNS] = v.coerceIn(2, 3) }
+
+    private companion object {
+        val STYLE = stringPreferencesKey("paper_style")
+        val SIZE = stringPreferencesKey("paper_size")
+        val COLOR = intPreferencesKey("paper_color")
+        val SORT = stringPreferencesKey("sort")
+        val COLUMNS = intPreferencesKey("columns")
+    }
+}

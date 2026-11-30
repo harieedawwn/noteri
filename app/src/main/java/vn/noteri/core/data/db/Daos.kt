@@ -1,0 +1,97 @@
+package vn.noteri.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import android.content.Context
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface FolderDao {
+    @Query("SELECT * FROM folders WHERE deletedAt IS NULL ORDER BY sort ASC")
+    fun observeAll(): Flow<List<FolderEntity>>
+
+    @Query("SELECT * FROM folders WHERE deletedAt IS NULL")
+    suspend fun live(): List<FolderEntity>
+
+    @Query("UPDATE folders SET deletedAt = :at WHERE id IN (:ids) AND deletedAt IS NULL")
+    suspend fun trash(ids: List<String>, at: Long)
+
+    @Query("UPDATE folders SET deletedAt = NULL WHERE deletedAt = :at")
+    suspend fun restore(at: Long)
+
+    @Query("SELECT * FROM folders WHERE id = :id")
+    suspend fun get(id: String): FolderEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(f: FolderEntity)
+
+    @Query("DELETE FROM folders WHERE deletedAt IS NOT NULL AND deletedAt < :before")
+    suspend fun purge(before: Long)
+
+    @Query("SELECT COALESCE(MAX(sort), 0) FROM folders")
+    suspend fun maxSort(): Long
+}
+
+@Dao
+interface DocDao {
+    @Query("SELECT * FROM docs WHERE deletedAt IS NULL ORDER BY sort ASC")
+    fun observeAll(): Flow<List<DocEntity>>
+
+    @Query("SELECT * FROM docs WHERE id = :id")
+    suspend fun get(id: String): DocEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(d: DocEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(d: List<DocEntity>)
+
+    @Query("UPDATE docs SET deletedAt = :at WHERE id = :id AND deletedAt IS NULL")
+    suspend fun trash(id: String, at: Long)
+
+    @Query("UPDATE docs SET deletedAt = :at WHERE folderId IN (:folderIds) AND deletedAt IS NULL")
+    suspend fun trashInFolders(folderIds: List<String>, at: Long)
+
+    @Query("UPDATE docs SET deletedAt = NULL WHERE deletedAt = :at")
+    suspend fun restore(at: Long)
+
+    @Query("SELECT id FROM docs WHERE deletedAt IS NOT NULL AND deletedAt < :before")
+    suspend fun purgeable(before: Long): List<String>
+
+    @Query("DELETE FROM docs WHERE deletedAt IS NOT NULL AND deletedAt < :before")
+    suspend fun purge(before: Long)
+
+    @Query("SELECT COALESCE(MAX(sort), 0) FROM docs")
+    suspend fun maxSort(): Long
+}
+
+@Dao
+interface PageDao {
+    @Query("SELECT * FROM pages WHERE docId = :docId ORDER BY `index`")
+    suspend fun forDoc(docId: String): List<PageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(p: List<PageEntity>)
+
+    @Query("DELETE FROM pages WHERE docId = :docId")
+    suspend fun deleteForDoc(docId: String)
+}
+
+@Database(entities = [FolderEntity::class, DocEntity::class, PageEntity::class], version = 1, exportSchema = true)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun folders(): FolderDao
+    abstract fun docs(): DocDao
+    abstract fun pages(): PageDao
+
+    companion object {
+        fun open(context: Context): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, "noteri.db")
+                // Migrations go in core/data/db/migrations as the schema grows; never destructive.
+                .build()
+    }
+}

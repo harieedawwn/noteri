@@ -1,0 +1,86 @@
+package vn.noteri.feature.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Sizes
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.components.AddButton
+import vn.noteri.nav.home.HomeScreen
+
+/** Library tab inside Home: wires [LibraryViewModel] to the stateless screen, the "+" create sheet and overlays. */
+@Composable
+fun LibraryHome(
+    vm: LibraryViewModel,
+    onSettings: () -> Unit,
+    onSearch: () -> Unit,
+    onOpenDoc: (String) -> Unit,
+    onOpenFolder: (String?) -> Unit,
+) {
+    val data by vm.data.collectAsState()
+    val filter by vm.filter.collectAsState()
+    val columns by vm.columns.collectAsState()
+    val sort by vm.sort.collectAsState()
+    val overlays = remember { OverlayState() }
+    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    val recent = remember(data, filter, sort) { vm.recent(data, filter, sort) }
+    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize()) {
+        HomeScreen(
+            onSettings = onSettings, onSearch = onSearch, onAdd = { overlays.open(Overlay.Create) },
+            library = {
+                LibraryScreen(
+                    data, recent, filter, columns, vm::setFilter, { vm.setColumns(it) }, onSettings, onSearch, actions,
+                    bottomPadding = Sizes.tabBarHeight + Space.xxxl + nav,
+                )
+            },
+        )
+        LibraryOverlays(overlays, vm, data, parentId = null, onOpen = onOpenDoc,
+            snackPadding = PaddingValues(bottom = Sizes.tabBarHeight + Space.xxl + nav, start = Space.screen, end = Space.screen))
+    }
+}
+
+/** A folder (or the all-folders list when [folderId] is null) with its own floating "+" that creates inside it. */
+@Composable
+fun FolderHost(
+    vm: LibraryViewModel,
+    folderId: String?,
+    onBack: () -> Unit,
+    onOpenDoc: (String) -> Unit,
+    onOpenFolder: (String?) -> Unit,
+) {
+    val data by vm.data.collectAsState()
+    val columns by vm.columns.collectAsState()
+    val sort by vm.sort.collectAsState()
+    val overlays = remember { OverlayState() }
+    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
+        FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)
+        AddButton({ overlays.open(Overlay.Create) }, Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav + Sizes.tabBarGap))
+        LibraryOverlays(overlays, vm, data, parentId = folderId, onOpen = onOpenDoc,
+            snackPadding = PaddingValues(bottom = Sizes.addButton + Space.xxl + nav, start = Space.screen, end = Space.screen))
+    }
+}
+
+@Composable
+fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> Unit, onOpenFolder: (String?) -> Unit) {
+    val data by vm.data.collectAsState()
+    val columns by vm.columns.collectAsState()
+    val overlays = remember { OverlayState() }
+    val actions = remember(onOpenDoc, onOpenFolder) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }) }
+    SearchScreen(data, columns, onBack, actions)
+    LibraryOverlays(overlays, vm, data, parentId = null, onOpen = onOpenDoc, snackPadding = PaddingValues(bottom = Space.xxl))
+}

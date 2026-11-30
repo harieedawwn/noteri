@@ -70,6 +70,15 @@ object NoteriIcons {
         "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z",
         "M19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
     )
+    val Folder = icon("folder", "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z")
+    val File = icon("file", "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z", "M14 2v4a2 2 0 0 0 2 2h4")
+    val Note = icon("note", "M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z", "M15 3v6h6")
+    val Copy = icon("copy", "M8 8h12v12H8z", "M4 16V4h12")
+    val Move = icon("move", "M5 12h14M13 6l6 6-6 6")
+    val Trash = icon("trash", "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2")
+    val Palette = icon("palette", "M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-2a2 2 0 0 0-1 3.7c.6.5.4 2.3-3 2.3z")
+    val Pin = icon("pin", "M12 17v5M9 10.8V6l-1-2h8l-1 2v4.8l3 3.2H6z")
+    val Archive = icon("archive", "M3 4h18v4H3zM5 8v12h14V8M10 12h4")
     val Check = icon("check", "M20 6 9 17l-5-5")
     val Bell = icon("bell", "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
 }

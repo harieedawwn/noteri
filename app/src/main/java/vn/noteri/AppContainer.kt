@@ -4,6 +4,10 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import vn.noteri.core.data.db.AppDatabase
+import vn.noteri.core.data.files.DocFiles
+import vn.noteri.core.data.library.LibraryRepository
+import vn.noteri.core.data.settings.LibraryPrefs
 import vn.noteri.feature.settings.AppSettings
 import vn.noteri.feature.update.UpdateController
 
@@ -11,5 +15,9 @@ import vn.noteri.feature.update.UpdateController
 class AppContainer(val context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = AppSettings(context)
+    val db by lazy { AppDatabase.open(context) }
+    val docFiles = DocFiles(context.filesDir)
+    val library by lazy { LibraryRepository(db, docFiles) }
+    val libraryPrefs = LibraryPrefs(context)
     val updates = UpdateController(context, settings, appScope)
 }

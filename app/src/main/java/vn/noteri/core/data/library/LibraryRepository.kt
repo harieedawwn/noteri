@@ -1,0 +1,124 @@
+package vn.noteri.core.data.library
+
+import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import vn.noteri.core.data.db.AppDatabase
+import vn.noteri.core.data.db.PageEntity
+import vn.noteri.core.data.db.toEntity
+import vn.noteri.core.data.db.toModel
+import vn.noteri.core.data.files.DocFiles
+import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocKind
+import vn.noteri.core.model.Folder
+import vn.noteri.core.model.Paper
+import java.util.UUID
+
+/** Library CRUD. Deletes are soft (`deletedAt`) so the undo snackbar can restore; [purgeOlderThan] removes for good. */
+class LibraryRepository(
+    private val db: AppDatabase,
+    private val files: DocFiles,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    val folders: Flow<List<Folder>> = db.folders().observeAll().map { l -> l.map { it.toModel() } }
+    val docs: Flow<List<Doc>> = db.docs().observeAll().map { l -> l.map { it.toModel() } }
+
+    suspend fun getDoc(id: String): Doc? = db.docs().get(id)?.toModel()
+
+    suspend fun createDoc(kind: DocKind, title: String, paper: Paper, folderId: String? = null): Doc = io {
+        val now = clock()
+        val doc = Doc(newId(), folderId, kind, title, paper, pageCount = 1, lastPage = 0,
+            sort = db.docs().maxSort() + 1, createdAt = now, updatedAt = now, openedAt = now)
+        db.withTransaction {
+            db.docs().upsert(doc.toEntity())
+            db.pages().upsertAll(listOf(PageEntity(doc.id, 0, PAGE_W, PAGE_W / paper.aspect, "paper")))
+        }
+        files.writeMeta(doc)
+        doc
+    }
+
+    suspend fun createFolder(name: String, parentId: String?, colorIndex: Int): Folder = io {
+        val now = clock()
+        val f = Folder(newId(), parentId, name, colorIndex, db.folders().maxSort() + 1, now, now)
+        db.folders().upsert(f.toEntity())
+        f
+    }
+
+    suspend fun renameDoc(id: String, title: String) = updateDoc(id) { it.copy(title = title) }
+    suspend fun setPaper(id: String, paper: Paper) = updateDoc(id) { it.copy(paper = paper) }
+    suspend fun moveDoc(id: String, folderId: String?) = updateDoc(id) { it.copy(folderId = folderId) }
+    suspend fun markOpened(id: String, page: Int) =
+        updateDoc(id, touch = false) { it.copy(openedAt = clock(), lastPage = page) }
+
+    suspend fun renameFolder(id: String, name: String) = io {
+        db.folders().get(id)?.let { db.folders().upsert(it.copy(name = name, updatedAt = clock())) }
+    }
+
+    suspend fun recolorFolder(id: String, colorIndex: Int) = io {
+        db.folders().get(id)?.let { db.folders().upsert(it.copy(colorIndex = colorIndex, updatedAt = clock())) }
+    }
+
+    /** Moves [id] under [parentId] (null = top level). Refuses cycles. */
+    suspend fun moveFolder(id: String, parentId: String?): Boolean = io {
+        val all = db.folders().live().map { it.toModel() }
+        if (parentId != null && parentId in descendantIds(all, id)) return@io false
+        db.folders().get(id)?.let { db.folders().upsert(it.copy(parentId = parentId, updatedAt = clock())) }
+        true
+    }
+
+    suspend fun duplicate(id: String): Doc? = io {
+        val src = db.docs().get(id)?.toModel() ?: return@io null
+        val now = clock()
+        val copy = src.copy(id = newId(), title = src.title + COPY_SUFFIX, sort = db.docs().maxSort() + 1,
+            createdAt = now, updatedAt = now, openedAt = now, deletedAt = null)
+        db.withTransaction {
+            db.docs().upsert(copy.toEntity())
+            db.pages().upsertAll(db.pages().forDoc(id).map { it.copy(docId = copy.id) })
+        }
+        files.copyDoc(id, copy.id)
+        files.writeMeta(copy)
+        copy
+    }
+
+    /** Returns the deletion stamp to pass to [restore] (undo). */
+    suspend fun trashDoc(id: String): Long = io { clock().also { db.docs().trash(id, it) } }
+
+    suspend fun trashFolder(id: String): Long = io {
+        val at = clock()
+        val ids = descendantIds(db.folders().live().map { it.toModel() }, id)
+        db.withTransaction { db.folders().trash(ids, at); db.docs().trashInFolders(ids, at) }
+        at
+    }
+
+    suspend fun restore(at: Long) = io { db.withTransaction { db.folders().restore(at); db.docs().restore(at) } }
+
+    /** Removes items trashed before [before] together with their files. */
+    suspend fun purgeOlderThan(before: Long) = io {
+        db.docs().purgeable(before).forEach { files.deleteDoc(it); db.pages().deleteForDoc(it) }
+        db.docs().purge(before)
+        db.folders().purge(before)
+    }
+
+    /** Manual order ("Tự sắp xếp"): [ids] get consecutive sort values in the given order. */
+    suspend fun reorderDocs(ids: List<String>) = io {
+        val rows = ids.mapIndexedNotNull { i, id -> db.docs().get(id)?.copy(sort = i.toLong()) }
+        db.docs().upsertAll(rows)
+    }
+
+    private suspend fun updateDoc(id: String, touch: Boolean = true, f: (Doc) -> Doc) = io {
+        val cur = db.docs().get(id)?.toModel() ?: return@io
+        val next = f(cur).let { if (touch) it.copy(updatedAt = clock()) else it }
+        db.docs().upsert(next.toEntity())
+        files.writeMeta(next)
+    }
+
+    private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    private companion object {
+        const val PAGE_W = 595f
+        const val COPY_SUFFIX = " (bản sao)"
+    }
+}

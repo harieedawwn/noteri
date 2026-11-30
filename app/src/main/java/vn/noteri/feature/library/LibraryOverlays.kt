@@ -1,0 +1,180 @@
+package vn.noteri.feature.library
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import vn.noteri.R
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.components.PaperPreview
+import vn.noteri.core.design.components.UndoSnack
+import vn.noteri.core.data.library.descendantIds
+import vn.noteri.core.model.Doc
+import vn.noteri.core.model.Folder
+import vn.noteri.core.model.Paper
+
+/** What a ⋯ menu or long-press is about. */
+sealed interface Target {
+    data class OfDoc(val doc: Doc) : Target
+    data class OfFolder(val folder: Folder) : Target
+}
+
+/** The single overlay that is open at a time (sheet or dialog). */
+sealed interface Overlay {
+    data object Create : Overlay
+    data object NewPage : Overlay
+    data object NewFolder : Overlay
+    data class Menu(val target: Target) : Overlay
+    data class Rename(val target: Target) : Overlay
+    data class PaperOf(val doc: Doc) : Overlay
+    data class ColorOf(val folder: Folder) : Overlay
+    data class MoveOf(val target: Target) : Overlay
+}
+
+@Stable
+class OverlayState {
+    var current by mutableStateOf<Overlay?>(null)
+    var message by mutableStateOf<String?>(null)
+    fun open(o: Overlay) { current = o }
+    fun close() { current = null }
+}
+
+/**
+ * All library sheets, dialogs and the undo snackbar. [parentId] is where new items land (null = library root).
+ * [onOpen] opens a doc in the editor.
+ */
+@Composable
+fun LibraryOverlays(
+    state: OverlayState,
+    vm: LibraryViewModel,
+    data: LibraryData,
+    parentId: String?,
+    onOpen: (String) -> Unit,
+    snackPadding: PaddingValues,
+) {
+    val soon = stringResource(R.string.soon)
+    val ov = state.current
+    when (ov) {
+        null -> Unit
+        Overlay.Create -> NoteriSheet(state::close) {
+            CreateTiles(
+                onPage = { state.open(Overlay.NewPage) },
+                onNote = { state.close(); vm.createNote(parentId, onOpen) },
+                onPdf = { state.close(); state.message = soon },
+                onImage = { state.close(); state.message = soon },
+                onAudio = { state.close(); state.message = soon },
+                onFolder = { state.open(Overlay.NewFolder) },
+            )
+        }
+        Overlay.NewPage -> {
+            val remembered = vm.paperDefault.collectAsState().value
+            var paper by remember(remembered) { mutableStateOf(remembered) }
+            NoteriSheet(state::close, stringResource(R.string.create_page)) {
+                PaperPicker(paper, { paper = it }, showSize = true)
+                androidx.compose.material3.Button(
+                    onClick = { state.close(); vm.createPage(paper, parentId, onOpen) },
+                    shape = Shapes.button, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
+                ) { Text(stringResource(R.string.create_confirm), style = NoteriTheme.type.headline) }
+            }
+        }
+        Overlay.NewFolder -> NameDialog(
+            stringResource(R.string.create_folder), "", stringResource(R.string.create_confirm),
+            { vm.createFolder(it, parentId); state.close() }, state::close,
+        )
+        is Overlay.Menu -> NoteriSheet(state::close, targetName(ov.target)) { MenuRows(ov.target, targetName(ov.target), state, vm, onOpen, soon) }
+        is Overlay.Rename -> {
+            val t = ov.target
+            NameDialog(stringResource(R.string.action_rename), targetName(t), stringResource(R.string.save), { name ->
+                when (t) { is Target.OfDoc -> vm.rename(t.doc, name); is Target.OfFolder -> vm.rename(t.folder, name) }
+                state.close()
+            }, state::close)
+        }
+        is Overlay.PaperOf -> {
+            var paper by remember(ov.doc.id) { mutableStateOf(ov.doc.paper) }
+            NoteriSheet(state::close, stringResource(R.string.action_paper)) {
+                PaperPicker(paper, { paper = it }, showSize = false)
+                androidx.compose.material3.Button(
+                    onClick = { vm.setPaper(ov.doc, paper); state.close() },
+                    shape = Shapes.button, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
+                ) { Text(stringResource(R.string.save), style = NoteriTheme.type.headline) }
+            }
+        }
+        is Overlay.ColorOf -> NoteriSheet(state::close, stringResource(R.string.action_folder_color)) {
+            FolderColorPicker(ov.folder.colorIndex, { vm.recolor(ov.folder, it); state.close() })
+        }
+        is Overlay.MoveOf -> {
+            val t = ov.target
+            val exclude = if (t is Target.OfFolder) descendantIds(data.folders, t.folder.id).toSet() else emptySet()
+            NoteriSheet(state::close, stringResource(R.string.action_move)) {
+                MoveList(data, exclude) { dest ->
+                    when (t) { is Target.OfDoc -> vm.move(t.doc, dest); is Target.OfFolder -> vm.move(t.folder, dest) }
+                    state.close()
+                }
+            }
+        }
+    }
+    SnackLayer(state, vm, snackPadding)
+}
+
+@Composable
+private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryViewModel, onOpen: (String) -> Unit, soon: String) {
+    when (t) {
+        is Target.OfDoc -> Column {
+            ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
+            ActionRow(NoteriIcons.Palette, stringResource(R.string.action_paper), { state.open(Overlay.PaperOf(t.doc)) })
+            ActionRow(NoteriIcons.Copy, stringResource(R.string.action_duplicate), { state.close(); vm.duplicate(t.doc) })
+            ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
+            ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), { state.close(); state.message = soon })
+            ActionRow(NoteriIcons.Trash, stringResource(R.string.action_delete), { state.close(); vm.delete(t.doc, name) }, danger = true)
+        }
+        is Target.OfFolder -> Column {
+            ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
+            ActionRow(NoteriIcons.Palette, stringResource(R.string.action_folder_color), { state.open(Overlay.ColorOf(t.folder)) })
+            ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
+            ActionRow(NoteriIcons.Trash, stringResource(R.string.action_delete), { state.close(); vm.delete(t.folder) }, danger = true)
+        }
+    }
+}
+
+@Composable
+private fun targetName(t: Target): String = when (t) {
+    is Target.OfDoc -> displayTitle(t.doc)
+    is Target.OfFolder -> t.folder.name
+}
+
+/** Undo snackbar (delete) or a plain message ("Sắp có"), floating above the tab bar. */
+@Composable
+private fun SnackLayer(state: OverlayState, vm: LibraryViewModel, pad: PaddingValues) {
+    val undo = vm.undo.collectAsState().value
+    val msg = state.message
+    Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.BottomCenter) {
+        when {
+            undo != null -> UndoSnack(
+                stringResource(if (undo.isFolder) R.string.deleted_folder else R.string.deleted_doc, undo.name),
+                stringResource(R.string.undo), vm::undoDelete, vm::dismissUndo, Modifier.widthIn(max = Sizes.sheetMaxWidth),
+            )
+            msg != null -> UndoSnack(msg, null, {}, { state.message = null }, Modifier.widthIn(max = Sizes.sheetMaxWidth))
+        }
+    }
+}

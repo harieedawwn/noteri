@@ -1,38 +1,78 @@
 package vn.noteri.nav
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import vn.noteri.App
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.feature.library.EditorStub
+import vn.noteri.feature.library.FolderHost
+import vn.noteri.feature.library.LibraryHome
+import vn.noteri.feature.library.LibraryViewModel
+import vn.noteri.feature.library.LocalAnimatedScope
+import vn.noteri.feature.library.LocalSharedScope
+import vn.noteri.feature.library.SearchHost
 import vn.noteri.feature.onboarding.PermissionsScreen
 import vn.noteri.feature.settings.SettingsScreen
-import vn.noteri.nav.home.HomeScreen
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun NoteriNavHost(onboardingDone: Boolean = true) {
     val nav = rememberNavController()
     val r = NoteriTheme.reducedMotion
-    NavHost(
-        navController = nav,
-        startDestination = if (onboardingDone) Route.Home else Route.Onboarding,
-        enterTransition = Transitions.enter(r),
-        exitTransition = Transitions.exit(r),
-        popEnterTransition = Transitions.popEnter(r),
-        popExitTransition = Transitions.popExit(r),
-    ) {
-        composable<Route.Home> {
-            HomeScreen(onSettings = { nav.navigate(Route.Settings) }, onSearch = { nav.navigate(Route.Search) })
-        }
-        composable<Route.Settings> { SettingsScreen(onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Route.Permissions) }) }
-        composable<Route.Permissions> { PermissionsScreen(firstRun = false, onDone = { nav.popBackStack() }) }
-        composable<Route.Search> { StubScreen(vn.noteri.R.string.stub_search) { nav.popBackStack() } }
-        composable<Route.Editor> { StubScreen(vn.noteri.R.string.stub_editor) { nav.popBackStack() } }
-        composable<Route.Calibrate> { StubScreen(vn.noteri.R.string.stub_calibrate) { nav.popBackStack() } }
-        composable<Route.Onboarding> {
-            PermissionsScreen(firstRun = true, onDone = {
-                nav.navigate(Route.Home) { popUpTo<Route.Onboarding> { inclusive = true } }
-            })
+    val container = (LocalContext.current.applicationContext as App).container
+    // One instance for the whole graph: undo state and filters are shared by the library, folder and search screens.
+    val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
+    val openDoc: (String) -> Unit = { nav.navigate(Route.Editor(it)) }
+    val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
+    SharedTransitionLayout {
+        NavHost(
+            navController = nav,
+            startDestination = if (onboardingDone) Route.Home else Route.Onboarding,
+            enterTransition = Transitions.enter(r),
+            exitTransition = Transitions.exit(r),
+            popEnterTransition = Transitions.popEnter(r),
+            popExitTransition = Transitions.popExit(r),
+        ) {
+            composable<Route.Home> {
+                Scoped(this@SharedTransitionLayout, this) {
+                    LibraryHome(vm, { nav.navigate(Route.Settings) }, { nav.navigate(Route.Search) }, openDoc, openFolder)
+                }
+            }
+            composable<Route.FolderView> { e ->
+                val args = e.toRoute<Route.FolderView>()
+                Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, { nav.popBackStack() }, openDoc, openFolder) }
+            }
+            composable<Route.Search> {
+                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, { nav.popBackStack() }, openDoc, openFolder) }
+            }
+            composable<Route.Editor> { e ->
+                val args = e.toRoute<Route.Editor>()
+                Scoped(this@SharedTransitionLayout, this) { EditorStub(vm, args.docId) { nav.popBackStack() } }
+            }
+            composable<Route.Settings> { SettingsScreen(onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Route.Permissions) }) }
+            composable<Route.Permissions> { PermissionsScreen(firstRun = false, onDone = { nav.popBackStack() }) }
+            composable<Route.Calibrate> { StubScreen(vn.noteri.R.string.stub_calibrate) { nav.popBackStack() } }
+            composable<Route.Onboarding> {
+                PermissionsScreen(firstRun = true, onDone = {
+                    nav.navigate(Route.Home) { popUpTo<Route.Onboarding> { inclusive = true } }
+                })
+            }
         }
     }
 }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Scoped(
+    shared: androidx.compose.animation.SharedTransitionScope,
+    anim: androidx.compose.animation.AnimatedVisibilityScope,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(LocalSharedScope provides shared, LocalAnimatedScope provides anim, content = content)

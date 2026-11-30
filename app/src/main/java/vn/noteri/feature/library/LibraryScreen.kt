@@ -1,0 +1,130 @@
+package vn.noteri.feature.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import vn.noteri.R
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.components.FilterChips
+import vn.noteri.core.design.components.FolderPocket
+import vn.noteri.core.design.components.LargeTitleGridScaffold
+import vn.noteri.core.design.components.bleed
+import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocFilter
+
+/** Callbacks shared by the library, folder and search screens. */
+class LibraryActions(
+    val onOpenDoc: (String) -> Unit,
+    val onOpenFolder: (String?) -> Unit,
+    val onMenu: (Target) -> Unit,
+)
+
+/** Thư viện tab: search field, "Thư mục ›" shelf, "Gần đây" chips + staggered grid (DESIGN.md "Screens"). */
+@Composable
+fun LibraryScreen(
+    data: LibraryData,
+    recent: List<Doc>,
+    filter: DocFilter,
+    columns: Int,
+    onFilter: (DocFilter) -> Unit,
+    onColumns: (Int) -> Unit,
+    onSettings: () -> Unit,
+    onSearch: () -> Unit,
+    actions: LibraryActions,
+    bottomPadding: Dp,
+) {
+    val c = NoteriTheme.colors
+    val pockets = folderUis(data, null)
+    val chips = listOf(
+        DocFilter.ALL to stringResource(R.string.filter_all), DocFilter.NOTEBOOK to stringResource(R.string.filter_pages),
+        DocFilter.PDF to stringResource(R.string.filter_pdf), DocFilter.NOTE to stringResource(R.string.filter_notes),
+    )
+    LargeTitleGridScaffold(
+        title = stringResource(R.string.tab_library), columns = columns, onGear = onSettings, bottomPadding = bottomPadding,
+        gridModifier = Modifier.pinchColumns(columns, onColumns),
+    ) {
+        full("search") {
+            Row(
+                Modifier.fillMaxWidth().height(Sizes.searchField).background(c.surface2, Shapes.field).clickable(onClick = onSearch)
+                    .padding(horizontal = Space.m).semantics { role = Role.Button },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(NoteriIcons.Search, null, tint = c.ink2, modifier = Modifier.size(Sizes.iconSmall))
+                Text(stringResource(R.string.search_hint), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(start = Space.s))
+            }
+        }
+        if (pockets.isNotEmpty()) {
+            full("folders-heading") { SectionHeading(stringResource(R.string.lib_folders), onClick = { actions.onOpenFolder(null) }) }
+            full("folders") {
+                LazyRow(Modifier.bleed(Space.screen), horizontalArrangement = Arrangement.spacedBy(Space.gridH),
+                    contentPadding = PaddingValues(horizontal = Space.screen)) {
+                    items(pockets, key = { it.folder.id }) { f ->
+                        FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
+                            Modifier.width(Sizes.folderPocketWidth), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                    }
+                }
+            }
+        }
+        if (data.docs.isNotEmpty()) {
+            full("recent-heading") { SectionHeading(stringResource(R.string.lib_recent), onClick = null) }
+            full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }
+        }
+        if (data.loaded && data.docs.isEmpty() && pockets.isEmpty()) {
+            full("empty") {
+                Text(stringResource(R.string.library_empty), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(vertical = Space.l))
+            }
+        }
+        docItems(recent, actions)
+    }
+}
+
+internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () -> Unit) =
+    item(key = key, span = StaggeredGridItemSpan.FullLine) { content() }
+
+internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions) {
+    items(docs, key = { it.id }) { d ->
+        DocCell(d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) })
+    }
+}
+
+/** 21sp bold heading; with [onClick] it gets a chevron ("Thư mục ›"). */
+@Composable
+internal fun SectionHeading(text: String, onClick: (() -> Unit)?) {
+    val c = NoteriTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = Space.s).heightIn(min = Sizes.touchMin)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = NoteriTheme.type.title, color = c.ink)
+        if (onClick != null) Icon(NoteriIcons.Chevron, null, tint = c.ink2, modifier = Modifier.padding(start = Space.xs).size(Sizes.iconSmall))
+    }
+}

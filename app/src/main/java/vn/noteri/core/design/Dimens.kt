@@ -56,4 +56,7 @@ object Sizes {
     val progress = 4.dp
     val switchWidth = 52.dp
     val iconTile = 30.dp
+    val ring = 2.dp
+    val ringBold = 3.dp
+    val sheetMaxWidth = 560.dp
 }

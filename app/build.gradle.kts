@@ -45,6 +45,8 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
@@ -62,6 +64,9 @@ dependencies {
     implementation(libs.collections.immutable)
     implementation(libs.core.splashscreen)
     implementation(libs.datastore.preferences)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
