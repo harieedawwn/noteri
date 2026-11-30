@@ -64,7 +64,7 @@ object Sizes {
     val cardMinHeight = 132.dp
     val recentThumb = 44.dp
     val monthCell = 34.dp
-    val agendaTime = 52.dp
+    val agendaTime = 68.dp
     val agendaDot = 10.dp
     val dayCircle = 42.dp
     val dayDot = 5.dp

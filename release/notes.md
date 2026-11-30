@@ -1,4 +1,5 @@
-Noteri có hộp thoại báo bản cập nhật mới, tải và cài ngay trong app
-Màn hình xin quyền lần đầu mở app (thông báo, lịch, micro, máy ảnh)
-Cài đặt: chọn giao diện Sáng, Tối hoặc theo hệ thống
-Cài đặt: bật Giảm hiệu ứng nếu máy bị chậm
+Trang Hôm nay đã hoạt động: xem lịch Google, việc cần làm, ghi nhanh, đếm ngược
+Chạm giữ một ngày để tô màu, ghi chú hoặc thêm việc có giờ
+Nhắc việc bằng thông báo, có nút Xong và Nhắc lại 10 phút
+Thêm sự kiện vào Google Lịch ngay trong app
+Sắp xếp lại các thẻ bằng Sửa bố cục
