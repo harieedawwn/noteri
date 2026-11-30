@@ -11,6 +11,6 @@ if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
   mv "$tmp/cmdline-tools" "$SDK/cmdline-tools/latest"
 fi
 yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
-"$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-37" "build-tools;36.0.0" >/dev/null
+"$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-37.1" "build-tools;37.0.0" >/dev/null
 echo "sdk.dir=$SDK" > local.properties
 echo "Android SDK ready at $SDK (local.properties written)"

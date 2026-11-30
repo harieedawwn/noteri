@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 fun NoteriTheme(
     dark: Boolean = isSystemInDarkTheme(),
     reducedMotion: Boolean = false,
-    family: FontFamily = FontFamily.SansSerif,
+    family: FontFamily = GoogleSansFlex,
     content: @Composable () -> Unit,
 ) {
     val c = if (dark) DarkColors else LightColors

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Noteri</string>
+    <string name="tab_library">Thư viện</string>
+    <string name="tab_today">Hôm nay</string>
+    <string name="add_new">Tạo mới</string>
+    <string name="settings">Cài đặt</string>
+    <string name="back">Quay lại</string>
+    <string name="search_hint">Tìm trong ghi chú</string>
+    <string name="library_empty">Chưa có ghi chú nào. Chạm Tạo mới để bắt đầu.</string>
+    <string name="today_empty">Lịch và việc cần làm của hôm nay sẽ hiện ở đây.</string>
+    <string name="stub_editor">Trình soạn thảo</string>
+    <string name="stub_search">Tìm kiếm</string>
+    <string name="stub_calibrate">Hiệu chỉnh bút</string>
+    <string name="stub_onboarding">Chào mừng đến Noteri</string>
+</resources>

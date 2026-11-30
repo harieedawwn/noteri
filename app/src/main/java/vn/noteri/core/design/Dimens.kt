@@ -43,4 +43,12 @@ object Sizes {
     val blurRadius = 28.dp
     val toolTile = 46.dp
     val iconStroke = 1.8.dp
+    val hairline = 1.dp
+    val tabBarGap = 16.dp
+    val tabIconGap = 2.dp
+    val topBar = 56.dp
+    val searchField = 44.dp
+    val placeholderCard = 120.dp
+    val tabHighlightInset = 5.dp
+    val shadow = 12.dp
 }

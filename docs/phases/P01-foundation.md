@@ -1,4 +1,4 @@
-Status: CLAIMED 21:20Z 2026-11-30
+Status: DONE
 Needs: -
 Touches: settings.gradle.kts, build.gradle.kts, gradle/**, app/build.gradle.kts, app/proguard-rules.pro, app/src/main/AndroidManifest.xml, app/src/main/res/**, app/src/main/java/vn/noteri/{App,MainActivity,AppContainer}.kt, app/src/main/java/vn/noteri/nav/**, app/src/main/java/vn/noteri/core/design/**, app/src/test/**, .github/workflows/**, tools/**
 Model: Sonnet 5.5 · medium — build setup + shell from a precise spec; failures are mechanical and CI shows them
@@ -29,7 +29,14 @@ Read: CLAUDE.md, docs/DESIGN.md, docs/spec/architecture.md, docs/spec/notes.md, 
 6. Roborazzi: Home light/dark at 360x800dp and 412x915dp, plus font scale 1.3.
 7. CI (.github/workflows/android.yml exists): match task names; get main green. Fix tools/setup-android.sh URL if needed.
 ## Done when
-- [ ] CI green; artifact `screenshots` shows Home close to preview artboard Main (light + dark).
-- [ ] Tab capsule tracks the swipe continuously; tapping a tab animates the pager (Motion.emphasized).
-- [ ] grep: no hex colours / raw dp / durations outside core/design (tests excluded).
+- [x] CI green; artifact `screenshots` shows Home close to preview artboard Main (light + dark).
+- [x] Tab capsule tracks the swipe continuously; tapping a tab animates the pager (Motion.emphasized).
+- [x] grep: no hex colours / raw dp / durations outside core/design (tests excluded).
 ## Log
+
+- Gradle: AGP 9.2.1, Kotlin 2.4.21, KSP 2.3.14, BOM 2026.11.01, nav-compose 2.10.2 (type-safe), Roborazzi 1.80.0, Robolectric 4.18.1 (sdk 36).
+- compileSdk must be 37.1 (Compose 1.13 needs it): `release(37) { minorApiLevel = 1 }`; setup-android.sh now installs platforms;android-37.1.
+- Font: google_sans_flex.ttf (variable, from jsDelivr google/fonts; github.com is blocked in sandbox). Vietnamese glyphs verified in screenshots.
+- Material(): no real backdrop blur (documented in Material.kt): translucent tint + hairline border, shadow in light only.
+- Home pager/tab bar live in nav/home/ (Touches only allowed nav/**); P03/P05 replace the placeholders.
+- Tests: TabMathTest, DesignRulesTest (greps hex/raw dp/tween), HomeScreenshotTest (5 shots in app/build/outputs/roborazzi).
