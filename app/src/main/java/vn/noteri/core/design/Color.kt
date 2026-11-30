@@ -3,6 +3,7 @@ package vn.noteri.core.design
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** Semantic colours from docs/DESIGN.md. Read through NoteriTheme.colors, never use hex in features. */
 @Immutable
@@ -93,6 +94,9 @@ object DayColors {
     val all = FolderColors.all.map { it.front } +
         listOf(Color(0xFFE8B4B8), Color(0xFFD9CCF2), Color(0xFFCDE6D3), Color(0xFFF6DFA4))
 }
+
+/** Readable text colour on a [DayColors] fill (fixed: the fill does not change with the theme). */
+fun onDayColor(fill: Color): Color = if (fill.luminance() > 0.55f) Color(0xFF16181D) else Color.White
 
 /** Default ink colours for pens; highlighter is drawn with multiply at 55%. */
 object InkColors {

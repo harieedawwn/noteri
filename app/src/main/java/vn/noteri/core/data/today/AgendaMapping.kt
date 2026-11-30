@@ -1,0 +1,59 @@
+package vn.noteri.core.data.today
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+/** One calendar event instance as shown in the agenda card. */
+data class AgendaItem(
+    val eventId: Long,
+    val title: String,
+    val begin: Long,
+    val end: Long,
+    val allDay: Boolean,
+    val location: String?,
+    val color: Int,
+    val recurring: Boolean,
+)
+
+/** A raw CalendarContract.Instances row (only the columns we read). */
+data class InstanceRow(
+    val eventId: Long, val title: String?, val begin: Long, val end: Long, val allDay: Boolean,
+    val location: String?, val color: Int, val rrule: String?,
+)
+
+fun InstanceRow.toItem() = AgendaItem(eventId, title.orEmpty(), begin, end, allDay, location?.takeIf { it.isNotBlank() }, color, !rrule.isNullOrBlank())
+
+/** First/last (inclusive) local date of an item. All-day events are stored as UTC midnights with an exclusive end. */
+fun AgendaItem.firstDate(zone: ZoneId): LocalDate =
+    if (allDay) Instant.ofEpochMilli(begin).atZone(ZoneOffset.UTC).toLocalDate() else Instant.ofEpochMilli(begin).atZone(zone).toLocalDate()
+
+fun AgendaItem.lastDate(zone: ZoneId): LocalDate {
+    if (allDay) return Instant.ofEpochMilli(end).atZone(ZoneOffset.UTC).toLocalDate().minusDays(1).let { if (it < firstDate(zone)) firstDate(zone) else it }
+    // A timed event ending exactly at midnight does not spill into the next day.
+    val e = Instant.ofEpochMilli(maxOf(end - 1, begin)).atZone(zone).toLocalDate()
+    return e
+}
+
+fun AgendaItem.occursOn(day: LocalDate, zone: ZoneId): Boolean = day >= firstDate(zone) && day <= lastDate(zone)
+
+/** Start of [day] in [zone], minus/plus one day of slack so the provider returns all-day instances stored in UTC. */
+fun queryWindow(day: LocalDate, zone: ZoneId): Pair<Long, Long> =
+    day.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() to day.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** Agenda order: all-day first, then by start time, then title. */
+fun List<AgendaItem>.agendaOrder(): List<AgendaItem> = sortedWith(compareByDescending<AgendaItem> { it.allDay }.thenBy { it.begin }.thenBy { it.title })
+
+/** Month grid for [month], Monday-first: leading/trailing days from adjacent months fill whole weeks. */
+fun monthGrid(month: java.time.YearMonth): List<LocalDate> {
+    val first = month.atDay(1)
+    val start = first.minusDays((first.dayOfWeek.value - 1).toLong())
+    val weeks = Math.ceil((first.dayOfWeek.value - 1 + month.lengthOfMonth()) / 7.0).toInt()
+    return List(weeks * 7) { start.plusDays(it.toLong()) }
+}
+
+fun weekOf(day: LocalDate): List<LocalDate> {
+    val start = day.minusDays((day.dayOfWeek.value - 1).toLong())
+    return List(7) { start.plusDays(it.toLong()) }
+}

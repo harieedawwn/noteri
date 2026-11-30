@@ -11,5 +11,6 @@ class App : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationChannels.create(this)
+        container.alarms.rescheduleAll()
     }
 }

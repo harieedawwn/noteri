@@ -80,5 +80,6 @@ object NoteriIcons {
     val Pin = icon("pin", "M12 17v5M9 10.8V6l-1-2h8l-1 2v4.8l3 3.2H6z")
     val Archive = icon("archive", "M3 4h18v4H3zM5 8v12h14V8M10 12h4")
     val Check = icon("check", "M20 6 9 17l-5-5")
+    val Close = icon("close", "M18 6 6 18M6 6l12 12")
     val Bell = icon("bell", "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
 }

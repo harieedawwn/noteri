@@ -9,6 +9,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
+import vn.noteri.core.data.today.DayMark
+import vn.noteri.core.data.today.DayMarkDao
+import vn.noteri.core.data.today.MIGRATION_1_2
+import vn.noteri.core.data.today.TodayCard
+import vn.noteri.core.data.today.TodayCardDao
+import vn.noteri.core.data.today.Todo
+import vn.noteri.core.data.today.TodoDao
 
 @Dao
 interface FolderDao {
@@ -82,16 +89,23 @@ interface PageDao {
     suspend fun deleteForDoc(docId: String)
 }
 
-@Database(entities = [FolderEntity::class, DocEntity::class, PageEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [FolderEntity::class, DocEntity::class, PageEntity::class, DayMark::class, Todo::class, TodayCard::class],
+    version = 2, exportSchema = true,
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun folders(): FolderDao
     abstract fun docs(): DocDao
     abstract fun pages(): PageDao
+    abstract fun dayMarks(): DayMarkDao
+    abstract fun todos(): TodoDao
+    abstract fun todayCards(): TodayCardDao
 
     companion object {
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "noteri.db")
                 // Migrations go in core/data/db/migrations as the schema grows; never destructive.
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

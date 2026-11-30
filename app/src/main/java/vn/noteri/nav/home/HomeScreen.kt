@@ -42,6 +42,10 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onAdd: () -> Unit = {},
     library: @Composable () -> Unit = { LibraryPlaceholder(onSettings, onSearch) },
+    today: @Composable () -> Unit = {
+        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? vn.noteri.App
+        if (app != null) vn.noteri.feature.today.TodayHost(app.container, onSettings) else TodayPlaceholder(onSettings)
+    },
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {
     val scope = rememberCoroutineScope()
@@ -53,7 +57,7 @@ fun HomeScreen(
     val nav = WindowInsets.navigationBars.asPaddingValues()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
-            if (page == 0) library() else TodayPlaceholder(onSettings)
+            if (page == 0) library() else today()
         }
         val chromePad = Modifier.align(Alignment.BottomStart)
             .padding(start = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)

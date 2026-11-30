@@ -8,6 +8,10 @@ import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.files.DocFiles
 import vn.noteri.core.data.library.LibraryRepository
 import vn.noteri.core.data.settings.LibraryPrefs
+import vn.noteri.core.data.today.CalendarRepository
+import vn.noteri.core.data.today.TodayRepository
+import vn.noteri.feature.reminders.AlarmManagerScheduler
+import vn.noteri.feature.reminders.AlarmScheduler
 import vn.noteri.feature.settings.AppSettings
 import vn.noteri.feature.update.UpdateController
 
@@ -18,6 +22,9 @@ class AppContainer(val context: Context) {
     val db by lazy { AppDatabase.open(context) }
     val docFiles = DocFiles(context.filesDir)
     val library by lazy { LibraryRepository(db, docFiles) }
+    val alarms: AlarmScheduler by lazy { AlarmManagerScheduler(context, db, appScope) }
+    val today by lazy { TodayRepository(db, onTodosChanged = { alarms.rescheduleAll() }) }
+    val calendar by lazy { CalendarRepository(context) }
     val libraryPrefs = LibraryPrefs(context)
     val updates = UpdateController(context, settings, appScope)
 }

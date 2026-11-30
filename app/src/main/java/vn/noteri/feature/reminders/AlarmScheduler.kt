@@ -1,12 +1,54 @@
 package vn.noteri.feature.reminders
 
-/** Schedules reminders. P05 provides the real implementation (AlarmManager exact, inexact fallback). */
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import vn.noteri.core.data.db.AppDatabase
+import java.time.ZoneId
+
+/** Schedules reminders. */
 interface AlarmScheduler {
-    /** Re-create every pending alarm from storage (after boot, time change, timezone change). */
+    /** Re-create every pending alarm from storage (after boot, time change, timezone change, any to-do edit). */
     fun rescheduleAll()
 }
 
-/** No-op until P05. */
+/** Used by tests and previews. */
 object NoAlarmScheduler : AlarmScheduler {
     override fun rescheduleAll() = Unit
+}
+
+/** AlarmManager exact alarms; falls back to inexact when exact alarms are not permitted. One alarm per to-do id. */
+class AlarmManagerScheduler(private val context: Context, private val db: AppDatabase, private val scope: CoroutineScope) : AlarmScheduler {
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+    private val planned = HashSet<Long>()
+
+    override fun rescheduleAll() {
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val todos = db.todos().all()
+            val now = System.currentTimeMillis()
+            val pending = ReminderMath.pending(todos, now, ZoneId.systemDefault())
+            val keep = pending.map { it.first.id }.toSet()
+            for (id in planned - keep) cancel(id)
+            planned.clear(); planned.addAll(keep)
+            // Also cancel alarms of to-dos that no longer qualify (done / deleted / edited), e.g. after a process restart.
+            todos.filter { it.id !in keep }.forEach { cancel(it.id) }
+            pending.forEach { (t, at) -> schedule(t.id, at) }
+        }
+    }
+
+    fun schedule(id: Long, at: Long) {
+        val pi = intent(id)
+        val exact = android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+    }
+
+    fun cancel(id: Long) = alarms.cancel(intent(id))
+
+    private fun intent(id: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, id.toInt(), ReminderReceiver.fire(context, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 }

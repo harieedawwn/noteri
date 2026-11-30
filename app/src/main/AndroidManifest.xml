@@ -42,6 +42,7 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <receiver android:name=".feature.update.InstallResultReceiver" android:exported="false" />
+        <receiver android:name=".feature.reminders.ReminderReceiver" android:exported="false" />
         <receiver android:name=".feature.reminders.RescheduleReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

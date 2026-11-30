@@ -1,0 +1,37 @@
+package vn.noteri.core.data.today
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+/** A user-coloured day with an optional note. [date] is ISO yyyy-MM-dd. [color] indexes DayColors. */
+@Entity(tableName = "day_marks")
+data class DayMark(@PrimaryKey val date: String, val color: Int?, val note: String?)
+
+/** A to-do. [time] = minutes since midnight, [reminderMinutes] = how long before [time] to notify (0 = at time). */
+@Entity(tableName = "todos")
+data class Todo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String?,
+    val time: Int?,
+    val reminderMinutes: Int?,
+    val text: String,
+    val done: Boolean = false,
+    val sort: Long = 0,
+)
+
+/** One Hôm nay card. [type] is a [CardType] name; [text]/[date] hold per-card config (quick note, countdown). */
+@Entity(tableName = "today_cards")
+data class TodayCard(
+    @PrimaryKey val id: String,
+    val type: String,
+    val sort: Long,
+    val text: String = "",
+    val date: String? = null,
+)
+
+enum class CardType(val fullWidth: Boolean, val unique: Boolean) {
+    AGENDA(true, true), TODO(true, true), MONTH(true, true),
+    QUICK_NOTE(false, false), COUNTDOWN(false, false), RECENT(false, true),
+}
+
+fun TodayCard.cardType(): CardType? = CardType.entries.firstOrNull { it.name == type }

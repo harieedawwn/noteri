@@ -17,6 +17,8 @@ object Motion {
     const val SHORT_MS = 200
     const val MEDIUM_MS = 280
     const val LONG_MS = 420
+    /** Checkbox fill (to-do check). */
+    const val CHECK_MS = 160
     const val PRESS_SCALE = 0.97f
 
     fun <T> standard(ms: Int = SHORT_MS): FiniteAnimationSpec<T> = tween(ms, easing = standard)

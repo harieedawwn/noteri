@@ -32,6 +32,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
     val openDoc: (String) -> Unit = { nav.navigate(Route.Editor(it)) }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
+    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc) {
     SharedTransitionLayout {
         NavHost(
             navController = nav,
@@ -66,6 +67,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
                 })
             }
         }
+    }
     }
 }
 

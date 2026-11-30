@@ -1,0 +1,85 @@
+package vn.noteri.core.data.today
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CalendarContract
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TimeZone
+
+data class CalendarInfo(val id: Long, val name: String, val color: Int)
+
+/** Reads/writes the device calendar (which syncs with Google). All queries run off the main thread. */
+class CalendarRepository(private val context: Context) {
+    fun canRead() = granted(Manifest.permission.READ_CALENDAR)
+    fun canWrite() = canRead() && granted(Manifest.permission.WRITE_CALENDAR)
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+
+    suspend fun eventsOn(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<AgendaItem> = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext emptyList()
+        val (from, to) = queryWindow(day, zone)
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().let {
+            ContentUris.appendId(it, from); ContentUris.appendId(it, to); it.build()
+        }
+        val rows = ArrayList<InstanceRow>()
+        runCatching {
+            context.contentResolver.query(uri, PROJECTION, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    rows += InstanceRow(c.getLong(0), c.getString(1), c.getLong(2), c.getLong(3), c.getInt(4) == 1, c.getString(5), c.getInt(6), c.getString(7))
+                }
+            }
+        }
+        rows.map { it.toItem() }.filter { it.occursOn(day, zone) }.distinctBy { it.eventId to it.begin }.agendaOrder()
+    }
+
+    suspend fun writableCalendars(): List<CalendarInfo> = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext emptyList()
+        val out = ArrayList<CalendarInfo>()
+        runCatching {
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.CALENDAR_COLOR),
+                "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ?", arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()), null,
+            )?.use { c -> while (c.moveToNext()) out += CalendarInfo(c.getLong(0), c.getString(1).orEmpty(), c.getInt(2)) }
+        }
+        out
+    }
+
+    /** Inserts an event; [allDay] events use UTC midnight bounds as the provider requires. Returns the event id or null. */
+    suspend fun addEvent(calendarId: Long, title: String, day: LocalDate, startMinutes: Int?, durationMinutes: Int, zone: ZoneId = ZoneId.systemDefault()): Long? =
+        withContext(Dispatchers.IO) {
+            if (!canWrite()) return@withContext null
+            val v = ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, calendarId)
+                put(CalendarContract.Events.TITLE, title)
+                if (startMinutes == null) {
+                    val s = day.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+                    put(CalendarContract.Events.DTSTART, s); put(CalendarContract.Events.DTEND, s + DAY_MS)
+                    put(CalendarContract.Events.ALL_DAY, 1); put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
+                } else {
+                    val s = day.atStartOfDay(zone).plusMinutes(startMinutes.toLong()).toInstant().toEpochMilli()
+                    put(CalendarContract.Events.DTSTART, s); put(CalendarContract.Events.DTEND, s + durationMinutes * 60_000L)
+                    put(CalendarContract.Events.EVENT_TIMEZONE, zone.id.ifBlank { TimeZone.getDefault().id })
+                }
+            }
+            runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() }.getOrNull()
+        }
+
+    fun eventUri(id: Long): Uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
+        val PROJECTION = arrayOf(
+            CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
+            CalendarContract.Instances.CALENDAR_COLOR, CalendarContract.Instances.RRULE,
+        )
+    }
+}
