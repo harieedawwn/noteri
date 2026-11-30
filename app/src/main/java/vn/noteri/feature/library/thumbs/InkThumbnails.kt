@@ -1,0 +1,72 @@
+package vn.noteri.feature.library.thumbs
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vn.noteri.AppContainer
+import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocKind
+import vn.noteri.core.model.PageInk
+import vn.noteri.feature.editor.canvas.PageLayout
+import vn.noteri.feature.editor.canvas.PageRenderer
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * Real page covers: page 0 rendered by the shared [PageRenderer] into `thumbs/<docId>.webp`, re-rendered when the
+ * editor closes. Docs without a cached cover are rendered once on first show; empty pages use [PaperThumbnails].
+ */
+class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
+    @Composable
+    override fun Thumbnail(doc: Doc, modifier: Modifier) {
+        if (doc.kind != DocKind.NOTEBOOK && doc.kind != DocKind.NOTE) return PaperThumbnails.Thumbnail(doc, modifier)
+        val bmp by produceState<ImageBitmap?>(null, doc.id, doc.updatedAt) { value = load(c, doc) }
+        val b = bmp
+        if (b == null) PaperThumbnails.Thumbnail(doc, modifier)
+        else Image(b, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = modifier.aspectRatio(doc.paper.aspect))
+    }
+
+    companion object {
+        private const val WIDTH_PX = 480
+        private const val QUALITY = 88
+
+        fun file(c: AppContainer, docId: String) = File(c.context.filesDir, "thumbs/$docId.webp")
+        fun exists(c: AppContainer, docId: String) = file(c, docId).exists()
+
+        private suspend fun load(c: AppContainer, doc: Doc): ImageBitmap? = withContext(Dispatchers.IO) {
+            val f = file(c, doc.id)
+            if (f.exists() && f.lastModified() >= doc.updatedAt) {
+                BitmapFactory.decodeFile(f.path)?.let { return@withContext it.asImageBitmap() }
+            }
+            val ink = c.pages.read(doc.id, 0)
+            if (ink.isEmpty) return@withContext null
+            write(c, doc, ink)?.asImageBitmap()
+        }
+
+        /** Renders page 0 and stores it atomically. Returns the bitmap, or null for an empty page. */
+        suspend fun write(c: AppContainer, doc: Doc, page0: PageInk): Bitmap? = withContext(Dispatchers.Default) {
+            val f = file(c, doc.id)
+            if (page0.isEmpty) { f.delete(); return@withContext null }
+            val w = PageLayout.PAGE_W
+            val h = w / doc.paper.aspect
+            val bmp = PageRenderer().renderBitmap(doc.paper, w, h, page0.strokes, WIDTH_PX)
+            val out = ByteArrayOutputStream()
+            @Suppress("DEPRECATION")
+            val fmt = if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+            bmp.compress(fmt, QUALITY, out)
+            withContext(Dispatchers.IO) { c.docFiles.writeAtomic(f, out.toByteArray()) }
+            bmp
+        }
+    }
+}

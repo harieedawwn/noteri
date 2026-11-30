@@ -6,7 +6,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.files.DocFiles
+import vn.noteri.core.data.files.PageStore
 import vn.noteri.core.data.library.LibraryRepository
+import vn.noteri.core.data.settings.InkPrefs
 import vn.noteri.core.data.settings.LibraryPrefs
 import vn.noteri.core.data.today.CalendarRepository
 import vn.noteri.core.data.today.TodayRepository
@@ -26,5 +28,7 @@ class AppContainer(val context: Context) {
     val today by lazy { TodayRepository(db, onTodosChanged = { alarms.rescheduleAll() }) }
     val calendar by lazy { CalendarRepository(context) }
     val libraryPrefs = LibraryPrefs(context)
+    val pages = PageStore(docFiles)
+    val inkPrefs = InkPrefs(context)
     val updates = UpdateController(context, settings, appScope)
 }

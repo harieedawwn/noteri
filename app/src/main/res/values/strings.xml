@@ -122,4 +122,46 @@
     <string name="folder_empty">Thư mục này chưa có gì. Chạm Tạo mới để thêm.</string>
     <string name="folders_empty">Chưa có thư mục nào.</string>
     <string name="open_editor">Mở trang</string>
+    <!-- Editor (P04) -->
+    <string name="tool_pen">Bút</string>
+    <string name="tool_marker">Bút dạ</string>
+    <string name="tool_highlighter">Bút đánh dấu</string>
+    <string name="tool_eraser">Tẩy</string>
+    <string name="editor_page_counter">%1$d / %2$d</string>
+    <string name="editor_undo">Hoàn tác</string>
+    <string name="editor_redo">Làm lại</string>
+    <string name="editor_more">Thêm</string>
+    <string name="editor_pages">Các trang</string>
+    <string name="editor_new_page">Trang mới</string>
+    <string name="editor_delete_page">Xoá trang này</string>
+    <string name="editor_clear_page">Xoá hết nét trên trang này</string>
+    <string name="editor_calibrate">Hiệu chỉnh bút</string>
+    <string name="editor_draw_finger">Vẽ bằng ngón tay</string>
+    <string name="editor_palm">Chống chạm nhầm bằng tay</string>
+    <string name="editor_color">Màu</string>
+    <string name="editor_more_colors">Màu khác</string>
+    <string name="editor_recent_colors">Dùng gần đây</string>
+    <string name="editor_size">Cỡ nét</string>
+    <string name="editor_eraser_size">Cỡ tẩy</string>
+    <string name="editor_eraser_hint">Chạm vào nét nào thì xoá cả nét đó.</string>
+    <string name="editor_page_n">Trang %d</string>
+    <string name="editor_size_n">Cỡ %d</string>
+    <string name="editor_not_found">Không mở được trang này. Quay lại thư viện và thử lại.</string>
+    <!-- Calibrate (P04) -->
+    <string name="cal_stylus">Bút cảm ứng</string>
+    <string name="cal_finger">Ngón tay</string>
+    <string name="cal_hint_stylus">Chạm đầu bút vào tâm từng dấu</string>
+    <string name="cal_hint_finger">Chạm ngón tay vào tâm từng dấu</string>
+    <string name="cal_progress">%1$d trên %2$d</string>
+    <string name="cal_horizontal">Ngang</string>
+    <string name="cal_vertical">Dọc</string>
+    <string name="cal_px">%s px</string>
+    <string name="cal_try">Viết thử ở đây</string>
+    <string name="cal_redo">Đo lại</string>
+    <string name="cal_save">Lưu độ lệch</string>
+    <string name="cal_up">Dời lên</string>
+    <string name="cal_down">Dời xuống</string>
+    <string name="cal_left">Dời trái</string>
+    <string name="cal_right">Dời phải</string>
+    <string name="cal_saved">Đã lưu độ lệch</string>
 </resources>

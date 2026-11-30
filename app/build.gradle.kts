@@ -67,6 +67,12 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.ink.authoring)
+    implementation(libs.ink.brush)
+    implementation(libs.ink.geometry)
+    implementation(libs.ink.rendering)
+    implementation(libs.ink.strokes)
+    implementation(libs.motionprediction)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

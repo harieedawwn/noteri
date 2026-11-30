@@ -1,0 +1,102 @@
+package vn.noteri.feature.editor.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vn.noteri.R
+import vn.noteri.core.design.EditorTokens
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.components.PaperPreview
+import vn.noteri.core.design.components.pressScale
+import vn.noteri.core.model.Paper
+import vn.noteri.feature.editor.canvas.PageLayout
+import vn.noteri.feature.editor.canvas.PageRenderer
+import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.library.NoteriSheet
+
+/** Page thumbnails to jump between pages, "Trang mới" at the end. Thumbs render off the main thread. */
+@Composable
+fun PageStrip(doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Unit, onNewPage: () -> Unit, onDismiss: () -> Unit) {
+    val c = NoteriTheme.colors
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0))
+    NoteriSheet(onDismiss, stringResource(R.string.editor_pages)) {
+        LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            items((0 until doc.pageCount).toList(), key = { it }) { i ->
+                val label = stringResource(R.string.editor_page_n, i + 1)
+                Column(
+                    Modifier.width(EditorTokens.stripThumb).pressScale({ onPick(i) }, role = Role.Button)
+                        .semantics { contentDescription = label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val ring = if (i == current) Modifier.border(Sizes.ring, c.accent, Shapes.pageThumb) else Modifier
+                    Box(ring.clip(Shapes.pageThumb)) { PageThumbImage(doc, paper, i) }
+                    Text("${i + 1}", style = NoteriTheme.type.caption, color = if (i == current) c.accent else c.ink2,
+                        modifier = Modifier.padding(top = Space.xs))
+                }
+            }
+            item(key = "new") {
+                val label = stringResource(R.string.editor_new_page)
+                Column(
+                    Modifier.width(EditorTokens.stripThumb).pressScale(onNewPage, role = Role.Button),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.aspectRatio(paper.aspect).background(c.surface2, Shapes.pageThumb),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(NoteriIcons.Plus, null, tint = c.accent, modifier = Modifier.size(Sizes.icon)) }
+                    Text(label, style = NoteriTheme.type.caption, color = c.ink2, textAlign = TextAlign.Center,
+                        maxLines = 1, modifier = Modifier.padding(top = Space.xs))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int) {
+    val version = doc.version(page)
+    val strokes = doc.strokes(page).toList()
+    val bmp by produceState<ImageBitmap?>(null, page, version) {
+        value = withContext(Dispatchers.Default) {
+            val w = PageLayout.PAGE_W
+            PageRenderer().renderBitmap(paper, w, w / paper.aspect, strokes, THUMB_PX).asImageBitmap()
+        }
+    }
+    val b = bmp
+    if (b == null) PaperPreview(paper)
+    else Image(b, null, Modifier.aspectRatio(paper.aspect).fillMaxSize())
+}
+
+private const val THUMB_PX = 240

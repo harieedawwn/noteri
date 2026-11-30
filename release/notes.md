@@ -1,5 +1,5 @@
-Trang Hôm nay đã hoạt động: xem lịch Google, việc cần làm, ghi nhanh, đếm ngược
-Chạm giữ một ngày để tô màu, ghi chú hoặc thêm việc có giờ
+Viết tay mượt hơn: có lực nhấn, Bút, Bút dạ, Bút đánh dấu và Tẩy
+Phóng to bằng hai ngón; chạm hai ngón để hoàn tác, ba ngón để làm lại
+Mới: Hiệu chỉnh bút (trong Cài đặt) nếu nét lệch khỏi đầu bút
+Trang Hôm nay: lịch Google, việc cần làm, ghi nhanh, đếm ngược
 Nhắc việc bằng thông báo, có nút Xong và Nhắc lại 10 phút
-Thêm sự kiện vào Google Lịch ngay trong app
-Sắp xếp lại các thẻ bằng Sửa bố cục

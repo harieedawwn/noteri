@@ -82,4 +82,7 @@ object NoteriIcons {
     val Check = icon("check", "M20 6 9 17l-5-5")
     val Close = icon("close", "M18 6 6 18M6 6l12 12")
     val Bell = icon("bell", "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
+    val Marker = icon("marker", "M15 3.5 20.5 9 11 18.5H5.5V13z", "M13 5.5l5.5 5.5", "M4 21h16")
+    val Undo = icon("undo", "M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
+    val Redo = icon("redo", "m15 14 5-5-5-5", "M20 9H9.5a5.5 5.5 0 0 0 0 11H13")
 }

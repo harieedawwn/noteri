@@ -12,13 +12,17 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import vn.noteri.App
 import vn.noteri.core.design.NoteriTheme
-import vn.noteri.feature.library.EditorStub
 import vn.noteri.feature.library.FolderHost
 import vn.noteri.feature.library.LibraryHome
 import vn.noteri.feature.library.LibraryViewModel
 import vn.noteri.feature.library.LocalAnimatedScope
 import vn.noteri.feature.library.LocalSharedScope
 import vn.noteri.feature.library.SearchHost
+import vn.noteri.feature.library.thumbs.InkThumbnails
+import vn.noteri.feature.library.thumbs.LocalThumbnails
+import vn.noteri.feature.editor.EditorHost
+import vn.noteri.feature.calibrate.CalibrateHost
+import androidx.compose.runtime.remember
 import vn.noteri.feature.onboarding.PermissionsScreen
 import vn.noteri.feature.settings.SettingsScreen
 
@@ -32,7 +36,8 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
     val openDoc: (String) -> Unit = { nav.navigate(Route.Editor(it)) }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
-    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc) {
+    val thumbs = remember(container) { InkThumbnails(container) }
+    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc, LocalThumbnails provides thumbs) {
     SharedTransitionLayout {
         NavHost(
             navController = nav,
@@ -56,11 +61,16 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             }
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
-                Scoped(this@SharedTransitionLayout, this) { EditorStub(vm, args.docId) { nav.popBackStack() } }
+                Scoped(this@SharedTransitionLayout, this) {
+                    EditorHost(args.docId, args.page, onBack = { nav.popBackStack() }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                }
             }
-            composable<Route.Settings> { SettingsScreen(onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Route.Permissions) }) }
+            composable<Route.Settings> {
+                SettingsScreen(onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Route.Permissions) },
+                    onCalibrate = { nav.navigate(Route.Calibrate) })
+            }
             composable<Route.Permissions> { PermissionsScreen(firstRun = false, onDone = { nav.popBackStack() }) }
-            composable<Route.Calibrate> { StubScreen(vn.noteri.R.string.stub_calibrate) { nav.popBackStack() } }
+            composable<Route.Calibrate> { CalibrateHost { nav.popBackStack() } }
             composable<Route.Onboarding> {
                 PermissionsScreen(firstRun = true, onDone = {
                     nav.navigate(Route.Home) { popUpTo<Route.Onboarding> { inclusive = true } }

@@ -50,6 +50,8 @@ class LibraryRepository(
     suspend fun renameDoc(id: String, title: String) = updateDoc(id) { it.copy(title = title) }
     suspend fun setPaper(id: String, paper: Paper) = updateDoc(id) { it.copy(paper = paper) }
     suspend fun moveDoc(id: String, folderId: String?) = updateDoc(id) { it.copy(folderId = folderId) }
+    /** Editor saved: new page count and `updatedAt` (the library re-renders the thumbnail). */
+    suspend fun savedPages(id: String, pageCount: Int) = updateDoc(id) { it.copy(pageCount = pageCount) }
     suspend fun markOpened(id: String, page: Int) =
         updateDoc(id, touch = false) { it.copy(openedAt = clock(), lastPage = page) }
 

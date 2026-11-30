@@ -24,7 +24,7 @@ import vn.noteri.feature.update.UpdateController
 
 /** Grouped settings list (docs/DESIGN.md). Rows owned by later phases show a "Sắp có" toast for now. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: () -> Unit = {}) {
     val ctx = LocalContext.current
     val container = remember { (ctx.applicationContext as App).container }
     val prefs by container.settings.flow.collectAsState(AppPrefs())
@@ -55,7 +55,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit) {
                 trailing = { SettingsSwitch(prefs.reduceEffects) { v -> scope.launch { container.settings.setReduceEffects(v) } } })
         }
         section(R.string.settings_write) {
-            SettingsRow(NoteriIcons.Pen, stringResource(R.string.settings_calibrate), onClick = toast)
+            SettingsRow(NoteriIcons.Pen, stringResource(R.string.settings_calibrate), onClick = onCalibrate)
         }
         section(R.string.settings_today) {
             SettingsRow(NoteriIcons.Calendar, stringResource(R.string.settings_google_calendar), onClick = toast)
