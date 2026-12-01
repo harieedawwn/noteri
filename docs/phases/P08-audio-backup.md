@@ -1,4 +1,4 @@
-Status: PARTIAL — remaining: (1) creating AudioMark while recording inside the editor (needs a recorder button in the editor dock and a way to tie marks to the clip saved afterwards; AudioMark type, drawing, undo/select and tap-to-play are done)
+Status: DONE
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/backup/**, app/src/test/**, app/src/main/AndroidManifest.xml (RECORD_AUDIO only)
 Model: Sonnet 5.5 · medium — file formats and a recorder from an exact spec; golden tests check them
@@ -21,3 +21,4 @@ with result summary. Wire Settings → Sao lưu rows.
 - Local Robolectric tests blocked by Maven 429; tests verified on CI only.
 - Follow-up: legacy `text`/`note`/`img`/`node` objs + edges now map to TextBox/ImageObj/MindNode (`LegacyObjects`, written to `pages/0.json`; raw JSON still kept in `0.legacy.json`; groups stay legacy-only). Folder menu has 'Sao lưu thư mục' (BackupDialogs now also shown from LibraryOverlays).
 - AudioMark page object (`objects/AudioMarkObject.kt`, serial name `audio`) + registry; tapping one in the editor plays the clip from `posMs` (`SurfaceCallbacks.playAudioMark`).
+- AudioMark creation: `RecordMarkBar` (floating pill top-right of the editor): mic starts recording, 'Gắn mốc' remembers the time, check saves the clip as an audio doc and places one mark per time on the visible page (stacked top-left, movable). Leaving the editor mid-recording is not handled specially (marks are dropped; the recording itself is kept only if stopped).

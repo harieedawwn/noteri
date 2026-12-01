@@ -243,6 +243,8 @@
     <string name="backup_file_name">Noteri %1$s</string>
 
     <!-- P08 ghi âm -->
+    <string name="audio_rec_in_note">Ghi âm và gắn mốc</string>
+    <string name="audio_mark_add">Gắn mốc</string>
     <string name="audio_record_title">Ghi âm</string>
     <string name="audio_recording">Đang ghi…</string>
     <string name="audio_paused">Đã tạm dừng</string>

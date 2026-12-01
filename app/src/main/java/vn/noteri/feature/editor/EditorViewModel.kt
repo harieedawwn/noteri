@@ -223,6 +223,23 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         _ui.update { it.copy(textEdit = e.mindEditFor(page, parentId, x, y, b.argb)) }
     }
 
+    private val pendingMarks = ArrayList<Long>()
+    private val _marks = MutableStateFlow(0)
+    val marks: StateFlow<Int> = _marks
+
+    /** Remembers a time mark during a recording; [flushMarks] places them once the clip exists. */
+    fun addMark(posMs: Long) { pendingMarks += posMs; _marks.value = pendingMarks.size }
+
+    /** Puts one [vn.noteri.feature.editor.objects.AudioMark] per remembered time on the visible page (stacked top-left, movable). */
+    fun flushMarks(audioId: String) {
+        val d = document ?: return
+        val page = _ui.value.page
+        pendingMarks.forEachIndexed { i, ms ->
+            push(vn.noteri.feature.editor.select.SelectionActions.add(page, vn.noteri.feature.editor.objects.AudioMark.create(d.newId(), 60f, 40f + i * 34f, audioId, ms)))
+        }
+        pendingMarks.clear(); _marks.value = 0
+    }
+
     private var markPlayer: vn.noteri.feature.audio.AudioPlayer? = null
     private var markAudio: String? = null
 

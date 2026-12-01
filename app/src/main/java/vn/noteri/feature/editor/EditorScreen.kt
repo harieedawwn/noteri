@@ -112,6 +112,10 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
         onFinger = { scope.launch { container.inkPrefs.setDrawWithFinger(it) } },
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
+        recordBar = { m ->
+            val marks by vm.marks.collectAsState()
+            vn.noteri.feature.editor.ui.RecordMarkBar(marks, vm::addMark, vm::flushMarks, m)
+        },
     )
 }
 
@@ -135,6 +139,7 @@ fun EditorContent(
     selection: SelectionModel = remember { SelectionModel() },
     images: ImageStore? = null,
     actions: ObjectActions = ObjectActions.None,
+    recordBar: @Composable (Modifier) -> Unit = {},
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -171,6 +176,7 @@ fun EditorContent(
                 LaunchedEffect(ui.tick) { view?.refresh() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }
+            recordBar(Modifier.align(Alignment.TopEnd).padding(EditorTokens.pageMargin))
             val align = when (if (tablet) dockEdge else 0) { -1 -> Alignment.BottomStart; 1 -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
             val info = ui.selection
             if (info != null && tool.kind == ToolKind.LASSO && !ui.drawing) {
