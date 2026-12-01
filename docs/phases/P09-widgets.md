@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-01T05:05:32Z
 Needs: P05, P06
 Touches: app/src/main/java/vn/noteri/widget/**, app/src/main/res/xml/**, app/src/main/res/layout/** (widget previews only), app/src/main/AndroidManifest.xml (widget receivers, config + peek activities), app/src/test/**
 Model: Sonnet 5.5 · medium — Glance has hard limits but the spec fixes every decision; previews exist
