@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -49,6 +50,10 @@ class TodayViewModel(private val c: AppContainer) : ViewModel() {
     val agenda: StateFlow<List<AgendaItem>> = combine(selected, calendarGranted, refresh) { d, g, _ -> d to g }
         .flatMapLatest { (d, g) -> kotlinx.coroutines.flow.flow { emit(if (g) c.calendar.eventsOn(d) else emptyList()) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), emptyList())
+    val weekMonday: StateFlow<Boolean> = c.settings.flow.map { it.weekStartsMonday }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), true)
+    val defaultReminder: StateFlow<Int> = c.settings.flow.map { it.defaultReminderMin }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), 10)
     val docs: StateFlow<List<Doc>> = c.library.docs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), emptyList())
 
     init { viewModelScope.launch { repo.ensureDefaultCards() } }

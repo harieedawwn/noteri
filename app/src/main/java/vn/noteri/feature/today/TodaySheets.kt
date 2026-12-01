@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +77,8 @@ fun DaySheet(day: LocalDate, vm: TodayViewModel, mark: DayMark?, onClose: () -> 
             TextAction(stringResource(R.string.save), { vm.setMark(day, color, note); onClose() })
         }
     }
-    if (pickTime) TimeDialog(time ?: DEFAULT_TIME, { time = it; pickTime = false }, { pickTime = false })
+    val defaultReminder by vm.defaultReminder.collectAsState()
+    if (pickTime) TimeDialog(time ?: DEFAULT_TIME, { if (time == null) reminder = defaultReminder; time = it; pickTime = false }, { pickTime = false })
 }
 
 private const val DEFAULT_TIME = 9 * 60

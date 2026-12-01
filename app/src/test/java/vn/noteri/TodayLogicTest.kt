@@ -17,6 +17,7 @@ import vn.noteri.core.data.today.monthGrid
 import vn.noteri.core.data.today.occursOn
 import vn.noteri.core.data.today.toItem
 import vn.noteri.core.data.today.weekOf
+import vn.noteri.feature.today.weekdayLabels
 import vn.noteri.feature.reminders.ReminderMath
 import vn.noteri.feature.today.addableTypes
 import vn.noteri.feature.today.layoutRows
@@ -84,6 +85,17 @@ class TodayLogicTest {
         assertEquals(42, aug.size)
         assertEquals(LocalDate.parse("2026-07-27"), aug.first())
         assertEquals(7, weekOf(LocalDate.parse("2027-03-03")).size)
+    }
+
+    @Test fun sundayFirstWeekAndGrid() {
+        val wed = LocalDate.parse("2027-03-03")
+        assertEquals(LocalDate.parse("2027-02-28"), weekOf(wed, monday = false).first()) // a Sunday
+        assertEquals(LocalDate.parse("2027-03-01"), weekOf(wed, monday = true).first())
+        val g = monthGrid(YearMonth.of(2027, 3), monday = false) // 1 Mar is a Monday → one lead day, 31+1 → 5 weeks
+        assertEquals(35, g.size)
+        assertEquals(LocalDate.parse("2027-02-28"), g.first())
+        assertEquals(java.time.DayOfWeek.SUNDAY, monthGrid(YearMonth.of(2026, 8), monday = false).first().dayOfWeek)
+        assertEquals(listOf("CN", "T2", "T3", "T4", "T5", "T6", "T7"), weekdayLabels(false))
     }
 
     // --- reminder math ---

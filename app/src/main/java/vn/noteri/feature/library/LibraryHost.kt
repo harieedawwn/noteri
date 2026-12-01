@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,6 +34,8 @@ fun LibraryHome(
     val filter by vm.filter.collectAsState()
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
+    val settings = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.settings
+    val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(true)
     val overlays = remember { OverlayState() }
     val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
@@ -44,7 +47,7 @@ fun LibraryHome(
             library = {
                 LibraryScreen(
                     data, recent, filter, columns, vm::setFilter, { vm.setColumns(it) }, onSettings, onSearch, actions,
-                    bottomPadding = Sizes.tabBarHeight + Space.xxxl + nav,
+                    bottomPadding = Sizes.tabBarHeight + Space.xxxl + nav, showRecent = showRecent,
                 )
             },
         )

@@ -59,6 +59,7 @@ import vn.noteri.feature.today.cards.CardRegistry
 @Composable
 fun TodayScreen(vm: TodayViewModel, onSettings: () -> Unit) {
     val selected by vm.selected.collectAsState()
+    val monday by vm.weekMonday.collectAsState()
     val cards by vm.cards.collectAsState()
     val editing by vm.editing.collectAsState()
     val marks by vm.marks.collectAsState()
@@ -89,7 +90,7 @@ fun TodayScreen(vm: TodayViewModel, onSettings: () -> Unit) {
         ) {
             item(key = "week") {
                 Box(Modifier.padding(bottom = Space.s)) {
-                    WeekStrip(pager, today, selected, marks, { datedTodos.contains(it.toString()) }, vm::select, { daySheet = it })
+                    WeekStrip(pager, today, selected, marks, { datedTodos.contains(it.toString()) }, vm::select, { daySheet = it }, weekStartsMonday = monday)
                 }
             }
             if (selected != today) item(key = "back") {

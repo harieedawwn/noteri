@@ -46,14 +46,19 @@ fun queryWindow(day: LocalDate, zone: ZoneId): Pair<Long, Long> =
 fun List<AgendaItem>.agendaOrder(): List<AgendaItem> = sortedWith(compareByDescending<AgendaItem> { it.allDay }.thenBy { it.begin }.thenBy { it.title })
 
 /** Month grid for [month], Monday-first: leading/trailing days from adjacent months fill whole weeks. */
-fun monthGrid(month: java.time.YearMonth): List<LocalDate> {
+/** Days before [day] back to the first day of its week (Monday, or Sunday when [monday] is false). */
+fun weekOffset(day: LocalDate, monday: Boolean = true): Long =
+    if (monday) (day.dayOfWeek.value - 1).toLong() else (day.dayOfWeek.value % 7).toLong()
+
+fun monthGrid(month: java.time.YearMonth, monday: Boolean = true): List<LocalDate> {
     val first = month.atDay(1)
-    val start = first.minusDays((first.dayOfWeek.value - 1).toLong())
-    val weeks = Math.ceil((first.dayOfWeek.value - 1 + month.lengthOfMonth()) / 7.0).toInt()
+    val lead = weekOffset(first, monday)
+    val start = first.minusDays(lead)
+    val weeks = Math.ceil((lead + month.lengthOfMonth()) / 7.0).toInt()
     return List(weeks * 7) { start.plusDays(it.toLong()) }
 }
 
-fun weekOf(day: LocalDate): List<LocalDate> {
-    val start = day.minusDays((day.dayOfWeek.value - 1).toLong())
+fun weekOf(day: LocalDate, monday: Boolean = true): List<LocalDate> {
+    val start = day.minusDays(weekOffset(day, monday))
     return List(7) { start.plusDays(it.toLong()) }
 }

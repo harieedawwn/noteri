@@ -124,9 +124,10 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             editing = ObjectEditing({ this@EditorViewModel.document }, ::push, selection)
             HoldToShape.recognizer = ShapeRecognition
             val note = d.kind == vn.noteri.core.model.DocKind.NOTE
+            val typing = note && c.settings.current().noteTypingFirst
             _ui.update { it.copy(loading = false, title = d.title, paper = d.paper, pageCount = document.pageCount, pdf = geom != null,
                 page = it.page.coerceIn(0, document.pageCount - 1), noteKind = note,
-                toolId = if (note) "text" else it.toolId) }
+                toolId = if (typing) "text" else it.toolId) }
             c.library.markOpened(docId, _ui.value.page)
         }
         viewModelScope.launch { c.inkPrefs.flow.collect { s -> _ui.update { it.copy(ink = s) } } }

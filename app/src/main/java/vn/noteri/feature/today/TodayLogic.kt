@@ -62,3 +62,6 @@ fun LocalDate.shortVi(): String = format(DATE_SHORT)
 
 /** Weekday header letters, Monday first (T2 … CN). */
 val WEEKDAYS = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
+
+/** Column headers for a week that starts on Monday or Sunday. */
+fun weekdayLabels(monday: Boolean): List<String> = if (monday) WEEKDAYS else listOf(WEEKDAYS.last()) + WEEKDAYS.dropLast(1)

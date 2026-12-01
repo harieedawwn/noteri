@@ -30,7 +30,7 @@ data class AppPrefs(
     val accentIndex: Int = 0,
     val customAccent: Int = 0xFF2F4FD0.toInt(),
     val keepScreenOn: Boolean = false,
-    val noteTypingFirst: Boolean = false,
+    val noteTypingFirst: Boolean = true,
     val showRecent: Boolean = true,
     val weekStartsMonday: Boolean = true,
     /** Minutes before an event/task that a new reminder fires; 0 = at the time. */
@@ -52,7 +52,7 @@ class AppSettings(private val context: Context) {
             accentIndex = (p[ACCENT] ?: 0).coerceIn(0, 6),
             customAccent = p[ACCENT_CUSTOM] ?: 0xFF2F4FD0.toInt(),
             keepScreenOn = p[KEEP_ON] ?: false,
-            noteTypingFirst = p[NOTE_TYPING] ?: false,
+            noteTypingFirst = p[NOTE_TYPING] ?: true,
             showRecent = p[SHOW_RECENT] ?: true,
             weekStartsMonday = p[WEEK_MON] ?: true,
             defaultReminderMin = p[REMIND_MIN] ?: 10,

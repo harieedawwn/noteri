@@ -30,7 +30,7 @@ import vn.noteri.core.design.Space
 import vn.noteri.core.design.onDayColor
 import vn.noteri.feature.today.CardFrame
 import vn.noteri.feature.today.VI
-import vn.noteri.feature.today.WEEKDAYS
+import vn.noteri.feature.today.weekdayLabels
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -41,14 +41,15 @@ fun MonthCard(env: CardEnv) {
     val selected by env.vm.selected.collectAsState()
     val marks by env.vm.marks.collectAsState()
     val todos by env.vm.todos.collectAsState()
+    val monday by env.vm.weekMonday.collectAsState()
     val month = YearMonth.from(selected)
-    val grid = remember(month) { monthGrid(month) }
+    val grid = remember(month, monday) { monthGrid(month, monday) }
     val byDay = remember(todos) { todos.filter { it.date != null }.groupBy { it.date!! } }
     val title = month.atDay(1).format(java.time.format.DateTimeFormatter.ofPattern("'Tháng' M, yyyy", VI))
     CardFrame(title) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth()) {
-                WEEKDAYS.forEach { Text(it, style = NoteriTheme.type.caption, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+                weekdayLabels(monday).forEach { Text(it, style = NoteriTheme.type.caption, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
             }
             grid.chunked(7).forEach { week ->
                 Row(Modifier.fillMaxWidth().padding(top = Space.xs)) {

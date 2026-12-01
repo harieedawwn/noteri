@@ -34,21 +34,22 @@ import java.time.LocalDate
 const val WEEK_PAGES = 1040
 const val WEEK_CENTER = WEEK_PAGES / 2
 
-fun weekPageStart(page: Int, today: LocalDate): LocalDate = weekOf(today).first().plusWeeks((page - WEEK_CENTER).toLong())
+fun weekPageStart(page: Int, today: LocalDate, monday: Boolean = true): LocalDate = weekOf(today, monday).first().plusWeeks((page - WEEK_CENTER).toLong())
 
 /** Seven days; today is filled with the accent, coloured days show their colour, the selected day gets a ring. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WeekStrip(
     state: PagerState, today: LocalDate, selected: LocalDate, marks: Map<String, DayMark>, hasTodo: (LocalDate) -> Boolean,
-    onSelect: (LocalDate) -> Unit, onLongPress: (LocalDate) -> Unit, modifier: Modifier = Modifier,
+    onSelect: (LocalDate) -> Unit, onLongPress: (LocalDate) -> Unit, modifier: Modifier = Modifier, weekStartsMonday: Boolean = true,
 ) {
+    val labels = weekdayLabels(weekStartsMonday)
     HorizontalPager(state, modifier.fillMaxWidth(), key = { it }) { page ->
-        val start = weekPageStart(page, today)
+        val start = weekPageStart(page, today, weekStartsMonday)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (i in 0 until 7) {
                 val d = start.plusDays(i.toLong())
-                DayCell(d, WEEKDAYS[i], d == today, d == selected, marks[d.toString()], hasTodo(d), { onSelect(d) }, { onLongPress(d) }, Modifier.weight(1f))
+                DayCell(d, labels[i], d == today, d == selected, marks[d.toString()], hasTodo(d), { onSelect(d) }, { onLongPress(d) }, Modifier.weight(1f))
             }
         }
     }

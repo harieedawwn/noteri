@@ -66,6 +66,7 @@ fun LibraryScreen(
     actions: LibraryActions,
     bottomPadding: Dp,
     drag: DragState = remember { DragState() },
+    showRecent: Boolean = true,
 ) {
     val c = NoteriTheme.colors
     val pockets = folderUis(data, null)
@@ -104,7 +105,7 @@ fun LibraryScreen(
             }
         }
         if (data.docs.isNotEmpty()) {
-            full("recent-heading") { SectionHeading(stringResource(R.string.lib_recent), onClick = null) }
+            if (showRecent) full("recent-heading") { SectionHeading(stringResource(R.string.lib_recent), onClick = null) }
             full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }
         }
         if (data.loaded && data.docs.isEmpty() && pockets.isEmpty()) {
