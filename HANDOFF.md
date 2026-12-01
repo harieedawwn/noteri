@@ -34,6 +34,8 @@ Design preview (approved direction, iterate there first for UI questions): https
 State 2026-12-01 (later): P01–P08 DONE, P10 PARTIAL (prefs not yet read by consumers), P09 TODO.
 New phases: P11 legacy parity (gaps in docs/spec/legacy-behaviour.md), P12 logo + animated intro + UI sounds
 (user picks logo A/B/C and sound set A/B in the canvas page "Logo và âm thanh"; record picks in docs/spec/brand-and-sound.md),
-P13 polish (Opus). Order: (P09 ∥ P10 rest) → (P11 ∥ P12) → P13.
+P13 folders/settings/calibration fixes, P14 polish (Opus). Order: (P09 ∥ P10 rest) → (P11 ∥ P12) → P13 → P14.
+Picks 2026-12-01: logo C without ink/highlighter (plain lightly ruled paper), sound set A. User finds settings messy,
+folders broken, calibration unclear → P13.
 User wants: warm, short, satisfying UI sounds incl. a card-like sound on transitions; logo like the old backpack with an accent;
 animated logo at launch.

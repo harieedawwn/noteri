@@ -4,8 +4,9 @@ Preview canvas page "Logo và âm thanh": https://claude.ai/artifact/JX9trPiJ951
 LogoC, Sounds). Sources in `assets-src/` (SVGs, sound sets, generator `tools/make_ui_kit.py`).
 
 ## Picks
-- Logo: **PENDING** (user chooses A, B or C). Default if a phase must start without an answer: A.
-- Sound set: **PENDING** (A "Gỗ ấm" or B "Thẻ giấy", may mix per slot). Default: A.
+- Logo: **C** (picked 2026-12-01), changed: no highlighter, no ink squiggle; the paper is plain white with 5 very light
+  ruled lines (#E4E8F4, 3 units); wordmark underline sits 1dp under the wordmark (was 8dp). Source: assets-src/logo/*-C.svg.
+- Sound set: **A "Gỗ ấm"** (picked). Set B was rejected and deleted.
 
 ## Logo
 All three keep the old app's backpack (same geometry: viewBox 512, body x147 y173 217×236 rx58, flap, straps, clasp,
@@ -21,14 +22,13 @@ Launcher icon: adaptive icon, foreground = the art scaled 1.22× around (256,262
 
 ## Animated intro (cold start only)
 Timeline (ms): 0 disk scales 0.86→1 with fade · 0–560 bag drops 46dp + scale 0.86→1, spring (≈cubic .34,1.45,.64,1) ·
-300–820 paper slides up 96 units from inside the bag · 640–1260 ink squiggle draws (path trim 0→1) · B: 420–1320 pencil
-slides in from top-right, overshoots, settles · C: 1000–1420 highlighter scales X from 0 · 980–1400 wordmark "noteri"
+300–820 paper slides up 96 units from inside the bag (slight overshoot, settles) · 980–1400 wordmark "noteri"
 fades up 10dp · 1150–1570 underline grows from left. Then exit: circular reveal (clip circle shrinking from the logo
 centre, 450ms emphasized) into Home. Total ≤ 1.6s; tap anywhere skips; if data is ready earlier it still finishes the
 current beat (no cut mid-stroke) but never waits for data longer than 2s.
 Implementation: Android 12+ system splash shows the static icon on the bg colour for the shortest time
 (`setKeepOnScreenCondition { false }`), then `IntroScreen` (Compose) draws the logo from `LogoPaths.kt` (paths converted
-from the SVG, PathParser) with Animatable per part; squiggle via PathMeasure segment. Reduced motion / animator scale 0:
+from the SVG, PathParser) with Animatable per part; Reduced motion / animator scale 0:
 show the final frame for 300ms, crossfade to Home. Plays once per process start, never on returning from background.
 
 ## UI sounds
