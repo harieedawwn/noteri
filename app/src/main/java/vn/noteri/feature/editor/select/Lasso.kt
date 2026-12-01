@@ -1,0 +1,51 @@
+package vn.noteri.feature.editor.select
+
+import vn.noteri.core.model.InkStroke
+import vn.noteri.feature.editor.objects.Geom
+import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.tools.EraserHit
+
+/** Which strokes and objects a lasso loop or a tap picks. Pure geometry in page points. */
+object Lasso {
+    class Result(val strokes: Set<Long>, val objects: Set<Long>) {
+        val isEmpty get() = strokes.isEmpty() && objects.isEmpty()
+    }
+
+    /** Fraction of a stroke's points that must lie inside the loop. */
+    const val STROKE_INSIDE = 0.6f
+    /** Of an object's 5 sample points at least this many must lie inside the loop. */
+    const val OBJECT_INSIDE = 3
+
+    fun select(strokes: List<InkStroke>, objects: List<PageObject>, poly: FloatArray, n: Int): Result {
+        if (n < 3) return Result(emptySet(), emptySet())
+        var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+        for (i in 0 until n) {
+            val x = poly[i * 2]; val y = poly[i * 2 + 1]
+            if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y
+        }
+        val s = LinkedHashSet<Long>()
+        for (st in strokes) {
+            val bb = st.bounds
+            if (bb[2] < l || bb[0] > r || bb[3] < t || bb[1] > b) continue
+            var inside = 0
+            for (i in 0 until st.count) if (Geom.inPolygon(poly, n, st.x(i), st.y(i))) inside++
+            if (st.count > 0 && inside >= st.count * STROKE_INSIDE) s += st.id
+        }
+        val o = LinkedHashSet<Long>()
+        val pts = FloatArray(10)
+        for (ob in objects) {
+            ob.samples(pts)
+            var inside = 0
+            for (i in 0 until 5) if (Geom.inPolygon(poly, n, pts[i * 2], pts[i * 2 + 1])) inside++
+            if (inside >= OBJECT_INSIDE) o += ob.id
+        }
+        return Result(s, o)
+    }
+
+    /** Topmost thing under a tap: objects first (last in list = on top), then the newest stroke. */
+    fun pick(strokes: List<InkStroke>, objects: List<PageObject>, x: Float, y: Float, radius: Float): Result {
+        for (i in objects.indices.reversed()) if (objects[i].hit(x, y, radius)) return Result(emptySet(), setOf(objects[i].id))
+        for (i in strokes.indices.reversed()) if (EraserHit.hits(strokes[i], x, y, x, y, radius)) return Result(setOf(strokes[i].id), emptySet())
+        return Result(emptySet(), emptySet())
+    }
+}

@@ -15,6 +15,7 @@ class InputRouter(
     private val ink: InkInput?,
     private val eraser: Eraser,
     private val host: Host,
+    private val objects: Objects? = null,
 ) {
     interface Host {
         fun kind(): ToolKind
@@ -31,7 +32,17 @@ class InputRouter(
         fun end()
     }
 
-    private enum class Mode { NONE, INK, ERASE, GESTURE, IGNORE }
+    /** Pen input of the object tools (lasso, text, image, shape), in screen px. Implemented by the surface. */
+    interface Objects {
+        fun begin(sx: Float, sy: Float, stylus: Boolean): Boolean
+        fun move(sx: Float, sy: Float)
+        fun end(sx: Float, sy: Float)
+        fun cancel()
+        /** A finger tap (the route was navigation): lets the object tools select / place with a finger. */
+        fun tap(sx: Float, sy: Float)
+    }
+
+    private enum class Mode { NONE, INK, ERASE, GESTURE, IGNORE, OBJECT }
 
     val palm = PalmFilter()
     private val taps = MultiTapDetector(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
@@ -49,7 +60,7 @@ class InputRouter(
                 mode = when (palm.route(stylus, ev.eventTime, ev.getTouchMajor(idx))) {
                     PalmFilter.Route.IGNORE -> Mode.IGNORE
                     PalmFilter.Route.GESTURE -> Mode.GESTURE
-                    PalmFilter.Route.INK -> if (eraserTool(ev, idx)) Mode.ERASE else Mode.INK
+                    PalmFilter.Route.INK -> if (eraserTool(ev, idx)) Mode.ERASE else if (objectTool()) Mode.OBJECT else Mode.INK
                 }
                 fingerInk = !stylus
                 strokeStart = ev.eventTime
@@ -57,6 +68,7 @@ class InputRouter(
                 when (mode) {
                     Mode.INK -> if (ink == null || !ink.start(ev, stylus)) mode = Mode.IGNORE else host.drawing(true)
                     Mode.ERASE -> { eraser.begin(ev.x, ev.y); host.drawing(true) }
+                    Mode.OBJECT -> if (objects?.begin(ev.x, ev.y, stylus) != true) mode = Mode.IGNORE
                     Mode.GESTURE -> zoomPan.onTouch(ev)
                     else -> Unit
                 }
@@ -71,6 +83,8 @@ class InputRouter(
                     val d = down(ev); zoomPan.onTouch(d); d.recycle(); zoomPan.onTouch(ev)
                 } else if (mode == Mode.INK && fingerInk && stylus) {
                     ink?.cancel(); host.drawing(false); mode = Mode.IGNORE
+                } else if (mode == Mode.OBJECT && fingerInk) {
+                    objects?.cancel(); mode = Mode.IGNORE
                 } else if (mode == Mode.GESTURE) zoomPan.onTouch(ev)
             }
             MotionEvent.ACTION_MOVE -> {
@@ -78,6 +92,7 @@ class InputRouter(
                 when (mode) {
                     Mode.INK -> ink?.move(ev)
                     Mode.ERASE -> eraser.moveTo(ev.x, ev.y)
+                    Mode.OBJECT -> objects?.move(ev.x, ev.y)
                     Mode.GESTURE -> zoomPan.onTouch(ev)
                     else -> Unit
                 }
@@ -89,11 +104,13 @@ class InputRouter(
                 when (mode) {
                     Mode.INK -> { ink?.finish(ev); host.drawing(false) }
                     Mode.ERASE -> { eraser.end(); host.drawing(false) }
+                    Mode.OBJECT -> objects?.end(ev.x, ev.y)
                     Mode.GESTURE -> zoomPan.onTouch(ev)
                     else -> Unit
                 }
                 if (mode == Mode.GESTURE || mode == Mode.IGNORE) {
                     if (n == 2) host.undo() else if (n == 3) host.redo()
+                    else if (n == 1 && mode == Mode.GESTURE && objectTool()) objects?.tap(ev.x, ev.y)
                 }
                 mode = Mode.NONE
             }
@@ -101,6 +118,7 @@ class InputRouter(
                 when (mode) {
                     Mode.INK -> { ink?.cancel(); host.drawing(false) }
                     Mode.ERASE -> { eraser.end(); host.drawing(false) }
+                    Mode.OBJECT -> objects?.cancel()
                     Mode.GESTURE -> zoomPan.onTouch(ev)
                     else -> Unit
                 }
@@ -113,6 +131,8 @@ class InputRouter(
     fun onHover(ev: MotionEvent) {
         if (isStylus(ev, 0)) palm.stylusEvent(ev.eventTime, false)
     }
+
+    private fun objectTool() = objects != null && host.kind().let { it == ToolKind.LASSO || it == ToolKind.TEXT || it == ToolKind.IMAGE || it == ToolKind.SHAPE }
 
     private fun eraserTool(ev: MotionEvent, idx: Int) =
         host.kind() == ToolKind.ERASER ||

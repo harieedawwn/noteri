@@ -1,6 +1,11 @@
 package vn.noteri.feature.editor
 
 import android.content.pm.ApplicationInfo
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.res.stringResource
+import vn.noteri.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +42,18 @@ import vn.noteri.feature.editor.canvas.InkSurfaceView
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.canvas.SurfaceConfig
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.ImageStore
+import vn.noteri.feature.editor.select.ColorSheet
+import vn.noteri.feature.editor.select.CropSheet
+import vn.noteri.feature.editor.select.ObjectActions
+import vn.noteri.feature.editor.select.SelAction
+import vn.noteri.feature.editor.select.SelectionBar
+import vn.noteri.feature.editor.select.SelectionModel
+import vn.noteri.feature.editor.select.SnapLevel
+import vn.noteri.feature.editor.select.TextEditSheet
+import vn.noteri.feature.editor.tools.ImageSourceSheet
+import vn.noteri.feature.editor.tools.ShapeMode
+import vn.noteri.feature.editor.tools.ShapeSheet
 import vn.noteri.feature.editor.tools.ToolKind
 import vn.noteri.feature.editor.tools.ToolRegistry
 import vn.noteri.feature.editor.tools.ToolSpec
@@ -55,8 +72,41 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
+    val context = LocalContext.current
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
+    }
+    var cameraTarget by remember { mutableStateOf<android.net.Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = cameraTarget
+        if (ok && uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
+    }
+    val copiedMsg = stringResource(R.string.sel_copied)
+    val actions = remember(vm) {
+        ObjectActions(
+            onSelection = { a ->
+                when (a) {
+                    SelAction.DELETE -> vm.selectionDelete()
+                    SelAction.DUPLICATE -> vm.selectionDuplicate()
+                    SelAction.COPY_IMAGE -> if (vm.copyAsImage(context)) android.widget.Toast.makeText(context, copiedMsg, android.widget.Toast.LENGTH_SHORT).show()
+                    SelAction.LOCK -> vm.selectionLock()
+                    SelAction.FLIP -> vm.selectionFlip()
+                    SelAction.CROP -> vm.openCrop(true)
+                    SelAction.EDIT_TEXT -> vm.selectionEditText()
+                    SelAction.TIDY -> vm.selectionAutoLayout()
+                    SelAction.COLOR -> Unit
+                }
+            },
+            onRecolor = vm::selectionRecolor, onTextDone = vm::confirmText, onShapeMode = vm::setShape, onSnap = vm::setSnap,
+            onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onCamera = { val u = vm.cameraUri(); cameraTarget = u; camera.launch(u) },
+            onImageDismiss = vm::dismissImage,
+            cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
+            onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
+        )
+    }
     EditorContent(
-        ui = ui, document = vm.document, callbacks = vm, docId = docId, backdrop = vm.backdrop,
+        ui = ui, document = vm.document, callbacks = vm, docId = docId, backdrop = vm.backdrop, selection = vm.selection, images = vm.images, actions = actions,
         onBack = { vm.save(thumbnail = true); onBack() },
         onTool = vm::selectTool, onBrush = vm::setBrush, onAddPage = vm::addPage, onDeletePage = vm::deletePage,
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
@@ -82,6 +132,9 @@ fun EditorContent(
     onFinger: (Boolean) -> Unit,
     onPalm: (Boolean) -> Unit,
     backdrop: vn.noteri.feature.pdf.PdfBackdrop? = null,
+    selection: SelectionModel = remember { SelectionModel() },
+    images: ImageStore? = null,
+    actions: ObjectActions = ObjectActions.None,
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -98,6 +151,7 @@ fun EditorContent(
         drawWithFinger = ui.ink.drawWithFinger, palmRejection = ui.ink.palmRejection, smoothing = ui.ink.smoothing,
         reducedMotion = NoteriTheme.reducedMotion, deskArgb = c.bg.toArgb(), lineArgb = c.line.toArgb(),
         accentArgb = c.accent.toArgb(), debugOverlay = debug,
+        shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
     )
     Column(Modifier.fillMaxSize().background(c.bg)) {
         EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
@@ -107,7 +161,7 @@ fun EditorContent(
                 var bound by remember { mutableStateOf<InkDocument?>(null) }
                 var view by remember { mutableStateOf<InkSurfaceView?>(null) }
                 AndroidView(
-                    factory = { InkSurfaceView(it).also { v -> v.callbacks = callbacks; view = v } },
+                    factory = { InkSurfaceView(it).also { v -> v.callbacks = callbacks; v.selection = selection; v.images = images; view = v } },
                     modifier = Modifier.fillMaxSize(),
                     update = { v ->
                         v.config = config
@@ -118,9 +172,16 @@ fun EditorContent(
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }
             val align = when (if (tablet) dockEdge else 0) { -1 -> Alignment.BottomStart; 1 -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
+            val info = ui.selection
+            if (info != null && tool.kind == ToolKind.LASSO && !ui.drawing) {
+                SelectionBar(info, { a -> if (a == SelAction.COLOR) sheet = Sheet.COLOR else actions.onSelection(a) },
+                    Modifier.align(align).navigationBarsPadding()
+                        .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin))
+            }
             ToolDock(
                 tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
-                collapsed = ui.drawing, onSelect = { onTool(it.id) }, onOptions = { sheet = Sheet.BRUSH },
+                collapsed = ui.drawing, onSelect = { onTool(it.id) },
+                onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; else -> Sheet.BRUSH } },
                 onDragEdge = if (tablet) { e -> dockEdge = e } else null,
                 modifier = Modifier.align(align).navigationBarsPadding()
                     .padding(bottom = EditorTokens.dockBottom, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin),
@@ -136,9 +197,14 @@ fun EditorContent(
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
         ) { sheet = Sheet.NONE }
+        Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
+        Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }
         Sheet.NONE -> Unit
     }
+    ui.textEdit?.let { e -> TextEditSheet(e, { t, col, size, bold -> actions.onTextDone(e, t, col, size, bold) }, {}) }
+    if (ui.imagePrompt != null) ImageSourceSheet(actions.onGallery, actions.onCamera, actions.onImageDismiss)
+    if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, BRUSH, PAGES, MENU }
+private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR }
 private const val TABLET_DP = 600

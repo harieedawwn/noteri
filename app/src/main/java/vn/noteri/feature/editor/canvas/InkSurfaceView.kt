@@ -22,6 +22,10 @@ import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.input.InkInput
 import vn.noteri.feature.editor.input.InputRouter
 import vn.noteri.feature.editor.input.ZoomPan
+import vn.noteri.feature.editor.objects.ImageStore
+import vn.noteri.feature.editor.objects.ObjectContext
+import vn.noteri.feature.editor.select.ObjectInput
+import vn.noteri.feature.editor.select.SelectionModel
 import vn.noteri.feature.editor.tools.HoldToShape
 import vn.noteri.feature.editor.tools.ToolKind
 import vn.noteri.feature.pdf.PdfBackdrop
@@ -37,8 +41,12 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     val transform = ViewTransform()
     var callbacks: SurfaceCallbacks? = null
+    /** Shared with the ViewModel (action bar, edits); set before [bind]. */
+    var selection = SelectionModel()
+    var images: ImageStore? = null
     var config = SurfaceConfig()
         set(v) {
+            if (field.kind != v.kind && v.kind != ToolKind.LASSO && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
             field = v; brush = null
             router.palm.drawWithFinger = v.drawWithFinger; router.palm.palmRejection = v.palmRejection
             rebuildOffsets()
@@ -48,6 +56,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private var doc: InkDocument? = null
     /** PDF documents only: draws the PDF page under the ink (owned by the ViewModel). */
     private var backdrop: PdfBackdrop? = null
+    private val objectCtx: ObjectContext get() = images?.main ?: ObjectContext.None
     private var paper = Paper()
     var layout = PageLayout(paper, 1); private set
     private var structure = -1
@@ -60,7 +69,22 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val zoomPan = ZoomPan(this, transform, this)
     private val inkInput = wet?.let { InkInput(this, it, this) }
     private val eraser = SurfaceEraser(this, transform, { doc }, { layout }, { callbacks }, { config.eraserRadius })
-    private val router = InputRouter(context, zoomPan, inkInput, eraser, this)
+    private val objectHost = object : ObjectInput.Host {
+        override val doc get() = this@InkSurfaceView.doc
+        override val layout get() = this@InkSurfaceView.layout
+        override val transform get() = this@InkSurfaceView.transform
+        override val selection get() = this@InkSurfaceView.selection
+        override val config get() = this@InkSurfaceView.config
+        override val callbacks get() = this@InkSurfaceView.callbacks
+        override val density get() = this@InkSurfaceView.density
+        override val renderer get() = vector
+        override val objectContext get() = objectCtx
+        override fun pageAt(sx: Float, sy: Float) = this@InkSurfaceView.pageAt(sx, sy)
+        override fun offset(stylus: Boolean) = this@InkSurfaceView.offset(stylus)
+        override fun invalidateView() = invalidate()
+    }
+    private val objectInput = ObjectInput(objectHost, android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+    private val router = InputRouter(context, zoomPan, inkInput, eraser, this, objectInput)
 
     private val stylusM = Matrix(); private val fingerM = Matrix()
     private var stylusOn = false; private var fingerOn = false
@@ -125,6 +149,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             layout.setCount(d.pageCount, d.worldHeights(layout.width))
             layers.clear(); backdrop?.reset()
         }
+        objectInput.refresh()
         invalidate()
     }
 
@@ -171,6 +196,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             layers.trim(first - 1, last + 1)
         }
         reportPage()
+        objectInput.draw(canvas)
         if (hoverOn) {
             ringPaint.color = config.accentArgb; ringPaint.strokeWidth = px(EditorTokens.hoverStroke)
             canvas.drawCircle(hoverX, hoverY, px(EditorTokens.hoverRing), ringPaint)
@@ -185,10 +211,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val version = d.version(p)
         val pdf = backdrop?.draw(canvas, p, l, t, r, b) == true
         if (settled || !layers.hasCurrent(p, version)) {
-            layers.request(p, version, layers.scaleFor(transform.scale, w, h), paper, w, h, withPaper = !pdf) { d.strokes(p) }
+            layers.request(p, version, layers.scaleFor(transform.scale, w, h), paper, w, h, !pdf, { d.renderStrokes(p) },
+                { d.renderObjects(p) }, images?.worker ?: ObjectContext.None)
         }
         val current = layers.hasCurrent(p, version)
-        val strokes = d.strokes(p)
+        val strokes = d.renderStrokes(p)
         if (current) layers.draw(canvas, p, l, t, r, b)
         else if (strokes.size > VECTOR_LIMIT && layers.draw(canvas, p, l, t, r, b)) Unit
         else {
@@ -196,7 +223,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             canvas.clipRect(l, t, r, b)
             drawM.setScale(transform.scale, transform.scale); drawM.postTranslate(l, t)
             canvas.concat(drawM)
-            vector.draw(canvas, paper, w, h, strokes, drawM, withPaper = !pdf)
+            vector.draw(canvas, paper, w, h, strokes, drawM, !pdf, d.renderObjects(p), objectCtx)
             canvas.restore()
         }
         canvas.drawRect(l, t, r, b, pagePaint)
@@ -278,7 +305,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val before = d.version(page)
         if (s === raw) vector.painter.seed(s, stroke)
         callbacks?.commit(page, s)
-        layers.append(page, before, d.version(page), s, layout.width, layout.height(page))
+        if (d.objects(page).isEmpty()) layers.append(page, before, d.version(page), s, layout.width, layout.height(page))
         if (layout.infinite && growForInk(page)) layers.clear()
         invalidate()
     }

@@ -65,11 +65,11 @@ class MultiTapDetector(private val slop: Float, private val maxMs: Long = 250L) 
 
     fun cancel() { moved = true }
 
-    /** Call on the final ACTION_UP. Returns 2, 3 or 0. */
+    /** Call on the final ACTION_UP. Returns 1 (single tap), 2, 3 or 0 (not a tap). */
     fun up(now: Long): Int {
         val n = maxPointers
         maxPointers = 0
-        return if (!moved && now - start <= maxMs && (n == 2 || n == 3)) n else 0
+        return if (!moved && now - start <= maxMs && (n in 1..3)) n else 0
     }
 
     private companion object { const val MAX_P = 5 }

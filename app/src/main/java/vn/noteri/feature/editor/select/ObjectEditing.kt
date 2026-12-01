@@ -1,0 +1,119 @@
+package vn.noteri.feature.editor.select
+
+import androidx.compose.runtime.Immutable
+import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.Crop
+import vn.noteri.feature.editor.objects.ImageObj
+import vn.noteri.feature.editor.objects.ImageStore
+import vn.noteri.feature.editor.objects.MindNode
+import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.TextBox
+import vn.noteri.feature.editor.undo.Command
+
+/** A text/mind-node being typed (the text sheet shows it). [objectId] 0 = not created yet. */
+@Immutable
+data class TextEdit(
+    val page: Int, val objectId: Long, val x: Float, val y: Float, val text: String, val argb: Int, val size: Float,
+    val bold: Boolean, val mind: Boolean, val parentId: Long = 0L,
+)
+
+/** A tap of the image tool waiting for a picture. */
+@Immutable
+data class ImagePrompt(val page: Int, val x: Float, val y: Float)
+
+/**
+ * Turns user intents (type text, add a node, delete the selection…) into undoable commands on the open document.
+ * [push] applies a command and records it; [pageWidth] is the page width in points.
+ */
+class ObjectEditing(
+    private val doc: () -> InkDocument?,
+    private val push: (Command) -> Unit,
+    val selection: SelectionModel,
+    private val pageWidth: Float = 595f,
+) {
+    // ---- text ----
+
+    fun textEditFor(page: Int, objectId: Long, x: Float, y: Float, argb: Int, size: Float, bold: Boolean): TextEdit {
+        val d = doc()
+        val o = if (objectId != 0L && d != null) d.objects(page).firstOrNull { it.id == objectId } else null
+        return when (o) {
+            is TextBox -> TextEdit(page, o.id, o.frame.x, o.frame.y, o.text, o.argb, o.fontSize, o.bold, false)
+            is MindNode -> TextEdit(page, o.id, o.frame.x, o.frame.y, o.text, o.argb, o.fontSize(), false, true, o.parentId)
+            else -> TextEdit(page, 0L, x, y, "", argb, size, bold, false)
+        }
+    }
+
+    /** Mind-map tap: a new root at the tap ([parentId] 0) or a child of that node. */
+    fun mindEditFor(page: Int, parentId: Long, x: Float, y: Float, argb: Int): TextEdit {
+        val parent = doc()?.objects(page)?.firstOrNull { it.id == parentId } as? MindNode
+        return TextEdit(page, 0L, x, y, "", parent?.argb ?: argb, MindNode.TEXT, false, true, parent?.id ?: 0L)
+    }
+
+    fun confirmText(e: TextEdit, text: String, argb: Int, size: Float, bold: Boolean) {
+        val d = doc() ?: return
+        val clean = text.trim('\n', ' ')
+        val existing = if (e.objectId != 0L) d.objects(e.page).firstOrNull { it.id == e.objectId } else null
+        when {
+            existing != null && clean.isEmpty() -> push(EditItems(e.page, objects = listOf(Change(existing, null))))
+            existing is TextBox -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb, fontSize = size, bold = bold).fitted()))
+            existing is MindNode -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb).fitted()))
+            clean.isEmpty() -> Unit
+            e.mind -> addMind(d, e, clean, argb)
+            else -> push(SelectionActions.add(e.page, TextBox.placed(d.newId(), e.x, e.y, pageWidth, clean, argb, size, bold)))
+        }
+    }
+
+    private fun addMind(d: InkDocument, e: TextEdit, text: String, argb: Int) {
+        val parent = d.objects(e.page).firstOrNull { it.id == e.parentId } as? MindNode
+        val node = if (parent == null) MindNode.create(d.newId(), e.x, e.y, text, argb, 0L)
+        else MindNode.create(d.newId(), parent.frame.x + parent.frame.w + 80f, parent.frame.cy, text, argb, parent.id)
+        if (parent == null) { push(SelectionActions.add(e.page, node)); return }
+        // Add the child and re-tidy its tree in one undo step.
+        val tree = SelectionActions.mindMapOf(d, e.page, listOf(parent)) + node
+        val layout = SelectionActions.autoLayout(d, e.page, tree)
+        push(SelectionActions.addWithLayout(e.page, node, layout))
+    }
+
+    // ---- images ----
+
+    fun placeImage(p: ImagePrompt, fileId: String, pxW: Int, pxH: Int) {
+        val d = doc() ?: return
+        val frame = ImageStore.placedFrame(p.x, p.y, pxW, pxH, pageWidth)
+        val img = ImageObj(d.newId(), frame, fileId)
+        push(SelectionActions.add(p.page, img))
+        selection.set(p.page, emptySet(), setOf(img.id))
+    }
+
+    // ---- selection actions ----
+
+    fun delete() { val d = doc() ?: return; SelectionActions.delete(d, selection)?.let { push(it); selection.clear() } }
+
+    fun duplicate() {
+        val d = doc() ?: return
+        val r = SelectionActions.duplicate(d, selection) ?: return
+        val page = selection.page
+        push(r.edit)
+        selection.set(page, r.strokeIds, r.objectIds)
+    }
+
+    fun recolor(argb: Int) { val d = doc() ?: return; SelectionActions.recolor(d, selection, argb)?.let(push) }
+
+    fun toggleLock() {
+        val d = doc() ?: return
+        val objs = selection.selectedObjects(d)
+        val lock = objs.any { !it.locked }
+        SelectionActions.setLocked(d, selection, lock)?.let(push)
+    }
+
+    fun flip(horizontal: Boolean) { val d = doc() ?: return; SelectionActions.flip(d, selection, horizontal)?.let(push) }
+    fun crop(c: Crop) { val d = doc() ?: return; SelectionActions.crop(d, selection, c)?.let(push) }
+
+    fun autoLayout() {
+        val d = doc() ?: return
+        val all = SelectionActions.mindMapOf(d, selection.page, selection.selectedObjects(d))
+        SelectionActions.autoLayout(d, selection.page, all)?.let(push)
+    }
+
+    /** The single selected object, for the crop sheet and text editing. */
+    fun single(): PageObject? { val d = doc() ?: return null; return selection.selectedObjects(d).singleOrNull() }
+}

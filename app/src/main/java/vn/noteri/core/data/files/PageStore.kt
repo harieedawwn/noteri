@@ -22,6 +22,21 @@ class PageStore(private val files: DocFiles) {
         lock(docId).withLock { readUnlocked(docId, page) }
     }
 
+    fun objectsFile(docId: String, page: Int) = File(files.dir(docId), "pages/$page.json")
+
+    /** Raw `pages/<n>.json` per page (null = none); decoded by the editor's ObjectCodec. */
+    suspend fun readObjectBytes(docId: String, pageCount: Int): List<ByteArray?> = withContext(Dispatchers.IO) {
+        lock(docId).withLock { List(pageCount) { n -> objectsFile(docId, n).takeIf { it.exists() }?.readBytes() } }
+    }
+
+    /** Keeps the unreadable original beside it (`.bak`) before the next save replaces it. */
+    suspend fun keepObjectBackup(docId: String, page: Int) = withContext(Dispatchers.IO) {
+        lock(docId).withLock {
+            val f = objectsFile(docId, page)
+            if (f.exists()) f.copyTo(File(f.path + ".bak"), overwrite = true)
+        }
+    }
+
     suspend fun readAll(docId: String, pageCount: Int): List<PageInk> = withContext(Dispatchers.IO) {
         lock(docId).withLock { List(pageCount) { readUnlocked(docId, it) } }
     }
@@ -32,16 +47,23 @@ class PageStore(private val files: DocFiles) {
     }
 
     /** Saves every page in [pages] (index → ink) and removes files past [pageCount] in one locked pass. */
-    suspend fun writePages(docId: String, pages: Map<Int, PageInk>, erased: Set<Int>, pageCount: Int) =
-        withContext(Dispatchers.IO) {
-            lock(docId).withLock {
-                for ((n, ink) in pages) writeUnlocked(docId, n, ink, n in erased)
-                File(files.dir(docId), "pages").listFiles()?.forEach { f ->
-                    val n = f.name.substringBefore('.').toIntOrNull()
-                    if (f.name.endsWith(".ink") && n != null && n >= pageCount) f.delete()
-                }
+    suspend fun writePages(
+        docId: String, pages: Map<Int, PageInk>, erased: Set<Int>, pageCount: Int,
+        objects: Map<Int, ByteArray?> = emptyMap(),
+    ) = withContext(Dispatchers.IO) {
+        lock(docId).withLock {
+            for ((n, ink) in pages) writeUnlocked(docId, n, ink, n in erased)
+            // Objects: null = the page has none (delete the file).
+            for ((n, bytes) in objects) {
+                val f = objectsFile(docId, n)
+                if (bytes == null) { if (f.exists()) f.delete() } else files.writeAtomic(f, bytes)
+            }
+            File(files.dir(docId), "pages").listFiles()?.forEach { f ->
+                val n = f.name.substringBefore('.').toIntOrNull()
+                if ((f.name.endsWith(".ink") || f.name.endsWith(".json")) && n != null && n >= pageCount) f.delete()
             }
         }
+    }
 
     private fun readUnlocked(docId: String, page: Int): PageInk {
         val f = inkFile(docId, page)

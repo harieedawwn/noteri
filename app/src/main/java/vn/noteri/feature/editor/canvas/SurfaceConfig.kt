@@ -3,6 +3,8 @@ package vn.noteri.feature.editor.canvas
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.PenOffset
+import vn.noteri.feature.editor.select.SnapLevel
+import vn.noteri.feature.editor.tools.ShapeMode
 import vn.noteri.feature.editor.tools.ToolKind
 
 /** Everything the drawing surface needs from settings and the dock; set from Compose on change. */
@@ -24,6 +26,10 @@ data class SurfaceConfig(
     val accentArgb: Int = 0,
     /** Debug builds: frame time + stroke count overlay. */
     val debugOverlay: Boolean = false,
+    /** "Hình" tool: what a drag draws; "Hít căn chỉnh" level; bold for new text. */
+    val shape: ShapeMode = ShapeMode.LINE,
+    val snap: SnapLevel = SnapLevel.MEDIUM,
+    val bold: Boolean = false,
 )
 
 /** What the surface reports back. All calls on the main thread. */
@@ -40,4 +46,16 @@ interface SurfaceCallbacks {
     fun stylusSeen()
     /** Drawing started / ended (the dock collapses to a pill while drawing). */
     fun drawing(active: Boolean)
+
+    // ---- objects and selection (P07) ----
+    /** An edit built by the surface (shape drawn, selection moved…): push it as one undo step. */
+    fun edit(cmd: vn.noteri.feature.editor.undo.Command) {}
+    /** The selection changed (the action bar follows it). */
+    fun selectionChanged() {}
+    /** Text tool: tap at ([x],[y]) on [page]; [objectId] ≠ 0 = edit that text box / node. */
+    fun requestText(page: Int, objectId: Long, x: Float, y: Float) {}
+    /** Image tool: tap at ([x],[y]) on [page]. */
+    fun requestImage(page: Int, x: Float, y: Float) {}
+    /** Mind-map mode: tap on empty paper ([parentId] 0) or on a node. */
+    fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {}
 }

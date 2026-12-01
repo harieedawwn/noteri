@@ -5,7 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import vn.noteri.core.model.InkTool
 
-/** What a tool does with pen input. LASSO/TEXT/IMAGE/SHAPE arrive with P07. */
+/** What a tool does with pen input. */
 enum class ToolKind { INK, ERASER, LASSO, TEXT, IMAGE, SHAPE }
 
 /**

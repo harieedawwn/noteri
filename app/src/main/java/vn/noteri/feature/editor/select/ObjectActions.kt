@@ -1,0 +1,20 @@
+package vn.noteri.feature.editor.select
+
+import vn.noteri.feature.editor.objects.Crop
+
+/** Everything the object UI (action bar, text sheet, image/shape/crop sheets) can ask the editor to do. */
+class ObjectActions(
+    val onSelection: (SelAction) -> Unit = {},
+    val onRecolor: (Int) -> Unit = {},
+    val onTextDone: (TextEdit, String, Int, Float, Boolean) -> Unit = { _, _, _, _, _ -> },
+    val onShapeMode: (Int) -> Unit = {},
+    val onSnap: (Int) -> Unit = {},
+    val onGallery: () -> Unit = {},
+    val onCamera: () -> Unit = {},
+    val onImageDismiss: () -> Unit = {},
+    val cropStart: () -> Crop = { Crop() },
+    val onCrop: (Crop) -> Unit = {},
+    val onCropClose: () -> Unit = {},
+) {
+    companion object { val None = ObjectActions() }
+}

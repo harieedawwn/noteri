@@ -8,6 +8,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -78,7 +80,7 @@ fun ToolDock(
             }
         } else {
             Row(
-                Modifier.then(drag).material(shape).padding(EditorTokens.dockPad),
+                Modifier.then(drag).material(shape).horizontalScroll(rememberScrollState()).padding(EditorTokens.dockPad),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (t in tools) ToolTile(t, t.id == selected.id, reduced) { if (t.id == selected.id) onOptions() else onSelect(t) }

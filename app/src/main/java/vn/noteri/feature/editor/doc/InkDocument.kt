@@ -3,13 +3,14 @@ package vn.noteri.feature.editor.doc
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.PageInk
 import vn.noteri.feature.pdf.PageGeom
+import vn.noteri.feature.editor.objects.PageObject
 
 /**
  * The open notebook in memory: one mutable stroke list per page, touched only on the main thread.
  * [version] of a page bumps on every change so render caches know when to re-record; [dirty] / [erased]
  * tell autosave what to write.
  */
-class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
+class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, initialObjects: List<List<PageObject>> = emptyList()) {
     /** PDF documents: size and background of every page, parallel to the ink pages. Null for notebooks. */
     val geom: MutableList<PageGeom>? = pdfPages?.toMutableList()
     /** Geometry of the page [deletePage] removed last, so undo can put it back. */
@@ -17,8 +18,16 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
 
     private val pages: MutableList<MutableList<InkStroke>> =
         initial.map { it.strokes.toMutableList() }.ifEmpty { listOf(mutableListOf()) }.toMutableList()
+    private val objs: MutableList<MutableList<PageObject>> =
+        MutableList(pages.size) { i -> initialObjects.getOrNull(i)?.toMutableList() ?: mutableListOf() }
     private val versions = MutableList(pages.size) { 0 }
-    private var nextId: Long = (pages.flatten().maxOfOrNull { it.id } ?: 0L) + 1
+    private var nextId: Long = maxOf(pages.flatten().maxOfOrNull { it.id } ?: 0L, objs.flatten().maxOfOrNull { it.id } ?: 0L) + 1
+
+    /** Items being dragged by the selection: hidden from page rendering while the overlay draws them. */
+    private var held: Set<Long> = emptySet()
+    private var heldPage = -1
+    private var renderCache: Triple<Int, Int, List<InkStroke>>? = null   // page, version, strokes without held
+    private var renderObjCache: Triple<Int, Int, List<PageObject>>? = null
 
     val dirty = HashSet<Int>()
     val erased = HashSet<Int>()
@@ -31,6 +40,42 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
     fun version(page: Int) = versions[page]
     fun snapshot(page: Int) = PageInk(pages[page].toList())
     fun strokeCount() = pages.sumOf { it.size }
+
+    /** Objects of [page] in stacking order (last = on top). */
+    fun objects(page: Int): List<PageObject> = objs[page]
+
+    /** Strokes to draw on [page]: all of them minus the ones the selection is holding. */
+    fun renderStrokes(page: Int): List<InkStroke> {
+        if (page != heldPage || held.isEmpty()) return pages[page]
+        renderCache?.let { if (it.first == page && it.second == versions[page]) return it.third }
+        return pages[page].filter { it.id !in held }.also { renderCache = Triple(page, versions[page], it) }
+    }
+
+    fun renderObjects(page: Int): List<PageObject> {
+        if (page != heldPage || held.isEmpty()) return objs[page]
+        renderObjCache?.let { if (it.first == page && it.second == versions[page]) return it.third }
+        return objs[page].filter { it.id !in held }.also { renderObjCache = Triple(page, versions[page], it) }
+    }
+
+    /** Hides [ids] of [page] from rendering (null/empty = show again). Bumps the page version so caches follow. */
+    fun hold(page: Int, ids: Set<Long>) {
+        val old = heldPage
+        held = ids; heldPage = if (ids.isEmpty()) -1 else page
+        renderCache = null; renderObjCache = null
+        if (old >= 0 && old < versions.size) versions[old]++
+        if (page in versions.indices) versions[page]++
+    }
+
+    /**
+     * Runs [change] on the page's mutable lists (strokes, objects) as one edit: bumps the version, marks the page
+     * dirty and remembers that an emptied ink page was erased on purpose.
+     */
+    fun edit(page: Int, change: (MutableList<InkStroke>, MutableList<PageObject>) -> Unit) {
+        val before = pages[page].size
+        change(pages[page], objs[page])
+        if (before > 0 && pages[page].isEmpty()) erased += page
+        touch(page)
+    }
 
     fun newId() = nextId++
 
@@ -63,8 +108,8 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
     }
 
     /** [g] is the geometry for PDF documents; a blank page defaults to the size of the page before it. */
-    fun insertPage(index: Int, ink: List<InkStroke> = emptyList(), g: PageGeom? = null) {
-        pages.add(index, ink.toMutableList()); versions.add(index, 0)
+    fun insertPage(index: Int, ink: List<InkStroke> = emptyList(), g: PageGeom? = null, objects: List<PageObject> = emptyList()) {
+        pages.add(index, ink.toMutableList()); objs.add(index, objects.toMutableList()); versions.add(index, 0)
         geom?.let { it.add(index, g ?: it.getOrNull(index - 1)?.copy(src = -1) ?: PageGeom(595f, 842f, -1)) }
         markShifted(index)
     }
@@ -72,16 +117,20 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
     /** Heights of every page laid out [width] wide (PDF pages differ in size); null when all pages are alike. */
     fun worldHeights(width: Float): FloatArray? = geom?.let { g -> FloatArray(g.size) { g[it].worldHeight(width) } }
 
+    /** Removes the page; its objects are kept in [lastDeletedObjects] for the undo command. */
     fun deletePage(index: Int): List<InkStroke> {
         val gone = pages.removeAt(index); versions.removeAt(index)
+        lastDeletedObjects = objs.removeAt(index)
         removedGeom = geom?.removeAt(index)
         if (pages.isEmpty()) {
-            pages.add(mutableListOf()); versions.add(0)
+            pages.add(mutableListOf()); objs.add(mutableListOf()); versions.add(0)
             geom?.add(removedGeom?.copy(src = -1) ?: PageGeom(595f, 842f, -1))
         }
         markShifted(index)
         return gone
     }
+
+    var lastDeletedObjects: List<PageObject> = emptyList(); private set
 
     /** Pages from [from] on moved: rewrite them all, empty ones included (a delete command). */
     private fun markShifted(from: Int) {

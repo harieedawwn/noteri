@@ -14,6 +14,9 @@ import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperStyle
+import vn.noteri.feature.editor.objects.ObjectContext
+import vn.noteri.feature.editor.objects.ObjectRegistry
+import vn.noteri.feature.editor.objects.PageObject
 
 /**
  * Draws one page (paper colour, vector pattern, ink) in page-local points. Shared by the editor's cached page
@@ -34,9 +37,13 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
      * Draws page content into [canvas] whose current matrix maps page points → pixels ([toScreen] is that same
      * matrix, passed so Ink can choose anti-aliasing). [w]×[h] = page size in points.
      */
-    fun draw(canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true) {
+    fun draw(
+        canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true,
+        objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
+    ) {
         if (withPaper) drawPaper(canvas, paper, w, h)
         drawInk(canvas, w, h, strokes, toScreen)
+        ObjectRegistry.drawAll(canvas, objects, ctx)
     }
 
     fun drawPaper(canvas: Canvas, paper: Paper, w: Float, h: Float) {
@@ -83,13 +90,16 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     }
 
     /** Off-screen render for thumbnails/widgets/export: [pxWidth] wide bitmap of a page ([withPaper] false = transparent, for PDF pages). */
-    fun renderBitmap(paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true): Bitmap {
+    fun renderBitmap(
+        paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true,
+        objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
+    ): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         tmp.setScale(s, s)
         c.concat(tmp)
-        draw(c, paper, w, h, strokes, tmp, withPaper)
+        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx)
         return bmp
     }
 

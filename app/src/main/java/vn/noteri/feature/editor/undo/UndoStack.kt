@@ -39,8 +39,9 @@ class AddPage(override val page: Int) : Command {
 class DeletePage(override val page: Int) : Command {
     private var ink: List<InkStroke> = emptyList()
     private var geom: PageGeom? = null
-    override fun redo(doc: InkDocument) { ink = doc.deletePage(page); geom = doc.removedGeom }
-    override fun undo(doc: InkDocument) = doc.insertPage(page, ink, geom)
+    private var objects: List<vn.noteri.feature.editor.objects.PageObject> = emptyList()
+    override fun redo(doc: InkDocument) { ink = doc.deletePage(page); geom = doc.removedGeom; objects = doc.lastDeletedObjects }
+    override fun undo(doc: InkDocument) = doc.insertPage(page, ink, geom, objects)
 }
 
 /** Linear history, at most [max] steps; pushing after undo drops the redo branch. */

@@ -19,6 +19,17 @@ import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.Crop
+import vn.noteri.feature.editor.objects.ImageStore
+import vn.noteri.feature.editor.objects.ObjectCodec
+import vn.noteri.feature.editor.select.ImagePrompt
+import vn.noteri.feature.editor.select.ObjectEditing
+import vn.noteri.feature.editor.select.SelectionInfo
+import vn.noteri.feature.editor.select.SelectionModel
+import vn.noteri.feature.editor.select.TextEdit
+import vn.noteri.feature.editor.tools.HoldToShape
+import vn.noteri.feature.editor.tools.ShapeRecognition
+import vn.noteri.feature.editor.tools.ToolKind
 import vn.noteri.feature.editor.tools.ToolRegistry
 import vn.noteri.feature.editor.tools.ToolSpec
 import vn.noteri.feature.editor.undo.AddPage
@@ -48,11 +59,25 @@ data class EditorUi(
     val tick: Int = 0,
     /** (sequence, page): the surface scrolls to page when the sequence changes. */
     val scrollTo: Pair<Int, Int> = 0 to -1,
+    /** Object tools (text, shape): colour/size chosen this session, keyed by tool id. */
+    val toolBrushes: Map<String, BrushPref> = emptyMap(),
+    val shapeIndex: Int = 0,
+    val snap: Int = 1,
+    val bold: Boolean = false,
+    val noteKind: Boolean = false,
+    val selection: SelectionInfo? = null,
+    val textEdit: TextEdit? = null,
+    val imagePrompt: ImagePrompt? = null,
+    val cropOpen: Boolean = false,
 ) {
     val tool: ToolSpec get() = ToolRegistry.byId(toolId)
 
     /** Colour/size for a tool: saved choice or the tool's defaults. */
     fun brushFor(t: ToolSpec): BrushPref {
+        if (t.ink == null && (t.kind == ToolKind.TEXT || t.kind == ToolKind.SHAPE)) {
+            val b = toolBrushes[t.id]
+            return BrushPref(b?.argb ?: t.colors.first(), b?.size ?: t.sizes[t.defaultSize])
+        }
         val saved = t.ink?.let { ink.brushes[it] }
         val size = saved?.size?.takeIf { it > 0f } ?: t.sizes[t.defaultSize]
         return BrushPref(saved?.argb ?: t.colors.firstOrNull() ?: 0, size)
@@ -68,6 +93,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     /** PDF documents: the page renderer under the ink. Set before [EditorUi.loading] turns false. */
     var backdrop: PdfBackdrop? = null; private set
     private var savedStructure = 0
+    val selection = SelectionModel()
+    var images: ImageStore? = null; private set
+    private var editing: ObjectEditing? = null
     private var undoStack: UndoStack? = null
     private var doc: Doc? = null
     private var saveJob: Job? = null
@@ -81,13 +109,24 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             val d = c.library.getDoc(docId) ?: return@launch
             doc = d
             val geom = if (d.kind == DocKind.PDF) c.pdf.loadPages(docId).takeIf { it.isNotEmpty() } else null
-            val pages = c.pages.readAll(docId, (geom?.size ?: d.pageCount).coerceAtLeast(1))
-            val document = InkDocument(pages, geom)
+            val count = (geom?.size ?: d.pageCount).coerceAtLeast(1)
+            val pages = c.pages.readAll(docId, count)
+            val objects = c.pages.readObjectBytes(docId, count).mapIndexed { n, bytes ->
+                val r = bytes?.let { ObjectCodec.decode(it) }
+                if (r != null && r.dropped > 0) c.pages.keepObjectBackup(docId, n)
+                r?.objects.orEmpty()
+            }
+            val document = InkDocument(pages, geom, objects)
             this@EditorViewModel.document = document
             if (geom != null) openBackdrop(document, geom)
             undoStack = UndoStack(document)
+            images = ImageStore(c.docFiles, docId, viewModelScope) { _ui.update { it.copy(tick = it.tick + 1) } }
+            editing = ObjectEditing({ this@EditorViewModel.document }, ::push, selection)
+            HoldToShape.recognizer = ShapeRecognition
+            val note = d.kind == vn.noteri.core.model.DocKind.NOTE
             _ui.update { it.copy(loading = false, title = d.title, paper = d.paper, pageCount = document.pageCount, pdf = geom != null,
-                page = it.page.coerceIn(0, document.pageCount - 1)) }
+                page = it.page.coerceIn(0, document.pageCount - 1), noteKind = note,
+                toolId = if (note) "text" else it.toolId) }
             c.library.markOpened(docId, _ui.value.page)
         }
         viewModelScope.launch { c.inkPrefs.flow.collect { s -> _ui.update { it.copy(ink = s) } } }
@@ -96,6 +135,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun selectTool(id: String) = _ui.update { it.copy(toolId = id) }
 
     fun setBrush(t: ToolSpec, pref: BrushPref) {
+        if (t.ink == null && (t.kind == ToolKind.TEXT || t.kind == ToolKind.SHAPE)) {
+            _ui.update { it.copy(toolBrushes = it.toolBrushes + (t.id to pref)) }; return
+        }
         val ink = t.ink
         if (ink == null) { viewModelScope.launch { c.inkPrefs.setEraserSize(pref.size) }; return }
         val recent = (listOf(pref.argb) + _ui.value.ink.recentColors).distinct().filter { it !in t.colors }.take(RECENT)
@@ -150,16 +192,91 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         erasedIds.clear(); eraseBatches.clear(); erasePage = -1
     }
 
-    override fun undo() { undoStack?.undo()?.let { changed(scrollTo = it) } }
-    override fun redo() { undoStack?.redo()?.let { changed(scrollTo = it) } }
+    override fun undo() { undoStack?.undo()?.let { selection.prune(document ?: return); changed(scrollTo = it); updateSelection() } }
+    override fun redo() { undoStack?.redo()?.let { selection.prune(document ?: return); changed(scrollTo = it); updateSelection() } }
     override fun visiblePage(page: Int) = _ui.update { it.copy(page = page) }
     override fun stylusSeen() { viewModelScope.launch { c.inkPrefs.markStylusSeen() } }
     override fun drawing(active: Boolean) = _ui.update { it.copy(drawing = active) }
 
     private fun push(cmd: vn.noteri.feature.editor.undo.Command) {
         undoStack?.push(cmd) ?: return
-        changed(scrollTo = cmd.page)
+        changed(scroll = false, scrollTo = cmd.page)
+        updateSelection()
     }
+
+    // ---- objects and selection (P07) ----
+    override fun edit(cmd: vn.noteri.feature.editor.undo.Command) = push(cmd)
+    override fun selectionChanged() = updateSelection()
+
+    private fun updateSelection() { _ui.update { it.copy(selection = SelectionInfo.of(selection, document)) } }
+
+    override fun requestText(page: Int, objectId: Long, x: Float, y: Float) {
+        val e = editing ?: return
+        val u = _ui.value; val t = ToolRegistry.byId("text"); val b = u.brushFor(t)
+        val size = if (u.noteKind) b.size * NOTE_TEXT_SCALE else b.size
+        _ui.update { it.copy(textEdit = e.textEditFor(page, objectId, x, y, b.argb, size, u.bold)) }
+    }
+
+    override fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {
+        val e = editing ?: return
+        val b = _ui.value.brushFor(ToolRegistry.byId("shape"))
+        _ui.update { it.copy(textEdit = e.mindEditFor(page, parentId, x, y, b.argb)) }
+    }
+
+    override fun requestImage(page: Int, x: Float, y: Float) = _ui.update { it.copy(imagePrompt = ImagePrompt(page, x, y)) }
+
+    fun confirmText(e: TextEdit, text: String, argb: Int, size: Float, bold: Boolean) {
+        editing?.confirmText(e, text, argb, size, bold)
+        _ui.update { it.copy(textEdit = null, bold = bold) }
+    }
+
+    fun dismissText() = _ui.update { it.copy(textEdit = null) }
+    fun dismissImage() = _ui.update { it.copy(imagePrompt = null) }
+
+    /** Imports the picked/captured picture and places it where the image tool was tapped. */
+    fun importImage(resolver: android.content.ContentResolver, uri: android.net.Uri) {
+        val prompt = _ui.value.imagePrompt ?: return
+        val store = images ?: return
+        _ui.update { it.copy(imagePrompt = null) }
+        viewModelScope.launch {
+            val r = store.import(resolver, uri) ?: return@launch
+            editing?.placeImage(prompt, r.first, r.second[0], r.second[1])
+            _ui.update { it.copy(toolId = "lasso") }
+            updateSelection()
+        }
+    }
+
+    /** A fresh file the camera app writes to (shared through the FileProvider). */
+    fun cameraUri(): android.net.Uri {
+        val dir = java.io.File(c.context.cacheDir, "editor").apply { mkdirs() }
+        val f = java.io.File(dir, "camera-${System.currentTimeMillis()}.jpg")
+        return androidx.core.content.FileProvider.getUriForFile(c.context, "${c.context.packageName}.files", f)
+    }
+
+    fun selectionDelete() { editing?.delete(); updateSelection() }
+    fun selectionDuplicate() { editing?.duplicate(); updateSelection() }
+    fun selectionRecolor(argb: Int) = editing?.recolor(argb)
+    fun selectionLock() { editing?.toggleLock(); updateSelection() }
+    fun selectionFlip() { editing?.flip(true) }
+    fun selectionAutoLayout() { editing?.autoLayout() }
+    fun selectionCrop(c: Crop) { editing?.crop(c) }
+    fun openCrop(open: Boolean) = _ui.update { it.copy(cropOpen = open) }
+    fun selectionEditText() {
+        val o = editing?.single() ?: return
+        val page = selection.page
+        val b = o.let { if (it is vn.noteri.feature.editor.objects.TextBox) it.frame.x to it.frame.y else 0f to 0f }
+        requestText(page, o.id, b.first, b.second)
+    }
+    fun copyAsImage(context: android.content.Context): Boolean {
+        val d = document ?: return false
+        val bmp = vn.noteri.feature.editor.select.CopyAsImage.render(_ui.value.paper, selection.selectedStrokes(d),
+            selection.selectedObjects(d), images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None) ?: return false
+        return vn.noteri.feature.editor.select.CopyAsImage.copy(context, bmp)
+    }
+    fun selectionSingle() = editing?.single()
+    fun setShape(i: Int) = _ui.update { it.copy(shapeIndex = i) }
+    fun setSnap(i: Int) = _ui.update { it.copy(snap = i) }
+    fun clearSelection() { selection.clear(); updateSelection() }
 
     /** [live] = the surface already shows the change (no refresh tick needed). */
     private fun changed(scroll: Boolean = true, live: Boolean = false, scrollTo: Int = -1) {
@@ -181,6 +298,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val changes = d.changeCount
         if (changes == savedChanges && !thumbnail) return
         val dirty = d.dirty.associateWith { d.snapshot(it) }
+        val objectBytes = d.dirty.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
         val erased = d.erased.toSet()
         val count = d.pageCount
         val firstPage = d.snapshot(0)
@@ -191,7 +309,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         savedChanges = changes
         c.appScope.launch {
             if (wrote) {
-                c.pages.writePages(docId, dirty, erased, count)
+                c.pages.writePages(docId, dirty, erased, count, objectBytes)
                 geomNow?.let { c.pdf.savePages(docId, it) }
                 c.library.savedPages(docId, count)
             }
@@ -210,6 +328,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     companion object {
         const val AUTOSAVE_MS = 1000L
         const val RECENT = 6
+        /** Giấy note types 1.5× larger (old behaviour). */
+        const val NOTE_TEXT_SCALE = 1.5f
 
         fun factory(c: AppContainer, docId: String, page: Int) =
             viewModelFactory { initializer { EditorViewModel(c, docId, page) } }
