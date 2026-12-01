@@ -118,7 +118,8 @@ class P15ImageDocTest {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             rule.waitForIdle(); Thread.sleep(50)
         }
-        repeat(5) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); rule.waitForIdle(); Thread.sleep(50) }
+        // postInvalidateOnAnimation needs the Choreographer clock to move, or the capture shows the pre-load frame.
+        repeat(10) { org.robolectric.shadows.ShadowLooper.idleMainLooper(40, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle(); Thread.sleep(30) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         org.junit.Assert.assertTrue("photo was never decoded", decoded.get())
     }
