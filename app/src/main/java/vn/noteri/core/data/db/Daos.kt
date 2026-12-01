@@ -92,7 +92,7 @@ interface PageDao {
 
 @Database(
     entities = [FolderEntity::class, DocEntity::class, PageEntity::class, DayMark::class, Todo::class, TodayCard::class],
-    version = 3, exportSchema = true,
+    version = 4, exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun folders(): FolderDao
@@ -106,7 +106,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "noteri.db")
                 // Migrations go in core/data/db/migrations as the schema grows; never destructive.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,13 +35,17 @@ import vn.noteri.feature.settings.SettingsSwitch
 fun EditorTopBar(
     title: String, page: Int, pageCount: Int, canUndo: Boolean, canRedo: Boolean,
     onBack: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, onPages: () -> Unit, onMore: () -> Unit,
+    onRename: (() -> Unit)? = null,
 ) {
     val c = NoteriTheme.colors
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = Sizes.topBar).padding(horizontal = Space.xs),
         verticalAlignment = Alignment.CenterVertically) {
         IconTapBack(onBack)
+        val renameLabel = stringResource(R.string.action_rename)
         Text(title, style = NoteriTheme.type.headline, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = Space.xs))
+            modifier = Modifier.weight(1f).heightIn(min = Sizes.touch).then(
+                if (onRename != null) Modifier.clickable(onClick = onRename).semantics { role = Role.Button; contentDescription = "$renameLabel: $title" } else Modifier)
+                .padding(horizontal = Space.xs).wrapContentHeight(Alignment.CenterVertically))
         IconTap(NoteriIcons.Undo, stringResource(R.string.editor_undo), onUndo, Modifier.alpha(if (canUndo) 1f else DIM))
         IconTap(NoteriIcons.Redo, stringResource(R.string.editor_redo), onRedo, Modifier.alpha(if (canRedo) 1f else DIM))
         val counter = stringResource(R.string.editor_page_counter, page + 1, pageCount)
@@ -61,6 +66,7 @@ fun EditorTopBar(
 @Composable
 fun EditorMenu(
     drawWithFinger: Boolean, palm: Boolean, single: Boolean, pdf: Boolean = false,
+    lockCenter: Boolean = false, onLockCenter: (Boolean) -> Unit = {}, onFit: () -> Unit = {},
     onNewPage: () -> Unit, onDeletePage: () -> Unit, onCalibrate: () -> Unit,
     onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onExport: () -> Unit, onDismiss: () -> Unit,
 ) {
@@ -70,6 +76,8 @@ fun EditorMenu(
             onDeletePage, danger = true)
         ActionRow(NoteriIcons.File, stringResource(R.string.editor_export), onExport)
         ActionRow(NoteriIcons.Pen, stringResource(R.string.editor_calibrate), onCalibrate)
+        ActionRow(NoteriIcons.Fit, stringResource(R.string.editor_fit), onFit)
+        SwitchRow(stringResource(R.string.editor_lock_center), lockCenter, onLockCenter)
         SwitchRow(stringResource(R.string.editor_draw_finger), drawWithFinger, onFinger)
         SwitchRow(stringResource(R.string.editor_palm), palm, onPalm)
     }

@@ -54,24 +54,27 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         when (paper.style) {
             PaperStyle.BLANK -> Unit
             PaperStyle.LINED -> {
-                line.color = PaperColors.lineInk.toArgb()
-                var y = LINE_MM * mm * 2
-                while (y < h) { canvas.drawLine(0f, y, w, y, line); y += LINE_MM * mm }
+                line.color = PaperColors.line(paper.colorIndex).toArgb()
+                val step = LINE_MM * mm * paper.density.factor
+                var y = step * 2
+                while (y < h) { canvas.drawLine(0f, y, w, y, line); y += step }
             }
             PaperStyle.GRID -> {
-                line.color = PaperColors.gridInk.toArgb()
-                var y = GRID_MM * mm
-                while (y < h) { canvas.drawLine(0f, y, w, y, line); y += GRID_MM * mm }
-                var x = GRID_MM * mm
-                while (x < w) { canvas.drawLine(x, 0f, x, h, line); x += GRID_MM * mm }
+                line.color = PaperColors.grid(paper.colorIndex).toArgb()
+                val step = GRID_MM * mm * paper.density.factor
+                var y = step
+                while (y < h) { canvas.drawLine(0f, y, w, y, line); y += step }
+                var x = step
+                while (x < w) { canvas.drawLine(x, 0f, x, h, line); x += step }
             }
             PaperStyle.DOTS -> {
-                dot.color = PaperColors.gridInk.toArgb()
-                var y = GRID_MM * mm
+                dot.color = PaperColors.grid(paper.colorIndex).toArgb()
+                val step = GRID_MM * mm * paper.density.factor
+                var y = step
                 while (y < h) {
-                    var x = GRID_MM * mm
-                    while (x < w) { canvas.drawCircle(x, y, 0.8f, dot); x += GRID_MM * mm }
-                    y += GRID_MM * mm
+                    var x = step
+                    while (x < w) { canvas.drawCircle(x, y, 0.8f, dot); x += step }
+                    y += step
                 }
             }
         }

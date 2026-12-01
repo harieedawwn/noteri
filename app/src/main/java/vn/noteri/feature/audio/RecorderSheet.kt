@@ -78,15 +78,32 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
         }
     }
 
-    fun save() { val r = rec.stop(); scope.launch { if (r != null) onSaved(container.audio.saveRecording(r, folderId)) else onDismiss() } }
-    DisposableEffect(Unit) { onDispose { if (rec.state.value != AudioRecorder.State.Idle) rec.stop()?.let { r -> container.appScope.launch { container.audio.saveRecording(r, folderId) } } } }
+    // Stopping does not save yet: the clip waits for "Nghe thử" / "Lưu bản ghi" / "Bỏ". Closing the sheet keeps it.
+    var pending by remember { mutableStateOf<Recording?>(null) }
+    val player = remember { AudioPlayer(scope) }
+    val playing by player.playing.collectAsState()
+    fun stopForReview() {
+        val r = rec.stop()
+        if (r == null) onDismiss() else { pending = r; player.load(r.file, r.durMs) }
+    }
+    fun savePending() { val r = pending ?: return; pending = null; player.release(); scope.launch { onSaved(container.audio.saveRecording(r, folderId)) } }
+    fun discardPending() { pending?.file?.delete(); pending = null; player.release(); onDismiss() }
+    DisposableEffect(Unit) {
+        onDispose {
+            player.release()
+            val r = pending ?: if (rec.state.value != AudioRecorder.State.Idle) rec.stop() else null
+            if (r != null) container.appScope.launch { container.audio.saveRecording(r, folderId) }
+        }
+    }
 
     NoteriSheet(onDismiss = { onDismiss() }, title = stringResource(R.string.audio_record_title)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Waveform.clock(elapsed), style = NoteriTheme.type.display, color = c.ink, maxLines = 1,
+            val review = pending
+            Text(Waveform.clock(review?.durMs ?: elapsed), style = NoteriTheme.type.display, color = c.ink, maxLines = 1,
                 modifier = Modifier.padding(vertical = Space.m))
-            LiveBars(live)
+            LiveBars(if (review != null) FloatArray(AudioRecorder.LIVE_BARS) else live)
             val msg = when {
+                review != null -> R.string.audio_review_hint
                 denied -> R.string.audio_denied
                 failed -> R.string.audio_busy
                 state == AudioRecorder.State.Paused -> R.string.audio_paused
@@ -95,7 +112,11 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
             }
             Text(msg?.let { stringResource(it) }.orEmpty(), style = NoteriTheme.type.caption, color = if (denied || failed) c.danger else c.ink2,
                 textAlign = TextAlign.Center, minLines = 2, maxLines = 2, modifier = Modifier.padding(vertical = Space.m))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            if (review != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                RoundButton(NoteriIcons.Close, stringResource(R.string.audio_discard), c.surface2, c.ink, enabled = true) { discardPending() }
+                BigButton(if (playing) Glyph.Pause else Glyph.Play, stringResource(if (playing) R.string.audio_pause_play else R.string.audio_preview)) { player.toggle() }
+                RoundButton(NoteriIcons.Check, stringResource(R.string.audio_save), c.accent, c.onAccent, enabled = true) { savePending() }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(NoteriIcons.Close, stringResource(R.string.audio_discard), c.surface2, c.ink, enabled = state != AudioRecorder.State.Idle) {
                     rec.cancel(); onDismiss()
                 }
@@ -107,9 +128,9 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
                         AudioRecorder.State.Idle -> if (denied) ask.launch(Manifest.permission.RECORD_AUDIO) else begin()
                     }
                 }
-                RoundButton(NoteriIcons.Check, stringResource(R.string.audio_save), c.accent, c.onAccent, enabled = state != AudioRecorder.State.Idle) { save() }
+                RoundButton(NoteriIcons.Check, stringResource(R.string.audio_save), c.accent, c.onAccent, enabled = state != AudioRecorder.State.Idle) { stopForReview() }
             }
-            if (state == AudioRecorder.State.Idle) {
+            if (state == AudioRecorder.State.Idle && review == null) {
                 androidx.compose.material3.TextButton(onClick = { pick.launch(arrayOf("audio/*")) }, modifier = Modifier.padding(top = Space.m)) {
                     Text(stringResource(R.string.audio_import), style = NoteriTheme.type.label, color = c.accent)
                 }

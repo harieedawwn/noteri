@@ -19,6 +19,11 @@ import kotlinx.serialization.json.put
 sealed class PageObject {
     abstract val id: Long
     abstract val locked: Boolean
+    /** Opacity and group membership shared by every type (legacy "Độ mờ", "Gộp nhóm"). */
+    abstract val meta: ObjMeta
+    abstract fun withMeta(meta: ObjMeta): PageObject
+    val alpha: Float get() = meta.alpha
+    val group: Long get() = meta.group
 
     /** Axis-aligned bounds (left, top, right, bottom) in page points. */
     abstract fun bounds(out: FloatArray)
@@ -39,6 +44,13 @@ sealed class PageObject {
         out[2] = b[0]; out[3] = b[1]; out[4] = b[2]; out[5] = b[1]; out[6] = b[2]; out[7] = b[3]; out[8] = b[0]; out[9] = b[3]
     }
 }
+
+/**
+ * Per-object extras. [alpha] 1 = opaque. [group] 0 = ungrouped; members share the id, [groupName] and [groupArgb]
+ * (0 = no outline) so a group needs no separate table and survives undo like any other edit.
+ */
+@Serializable
+data class ObjMeta(val alpha: Float = 1f, val group: Long = 0L, val groupName: String = "", val groupArgb: Int = 0)
 
 /** Looks things up while objects draw (images decode lazily; nodes find their parent). */
 interface ObjectContext {

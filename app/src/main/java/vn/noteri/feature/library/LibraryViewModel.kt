@@ -64,9 +64,21 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     fun rename(folder: Folder, name: String) = viewModelScope.launch { repo.renameFolder(folder.id, name) }
     fun setPaper(doc: Doc, paper: Paper) = viewModelScope.launch { repo.setPaper(doc.id, paper) }
     fun recolor(folder: Folder, colorIndex: Int) = viewModelScope.launch { repo.recolorFolder(folder.id, colorIndex) }
+    fun setIcon(folder: Folder, icon: Int) = viewModelScope.launch { repo.setFolderIcon(folder.id, icon) }
     fun duplicate(doc: Doc) = viewModelScope.launch { repo.duplicate(doc.id) }
     fun move(doc: Doc, folderId: String?) = viewModelScope.launch { repo.moveDoc(doc.id, folderId) }
     fun move(folder: Folder, parentId: String?) = viewModelScope.launch { repo.moveFolder(folder.id, parentId) }
+    /** "Chuyển ra ngoài": one level up (parent of the current folder; null = Ngoài cùng). */
+    fun moveUp(doc: Doc, onDone: (Folder?) -> Unit = {}) = viewModelScope.launch {
+        val parent = data.value.folder(data.value.folder(doc.folderId)?.parentId)
+        repo.moveDoc(doc.id, parent?.id)
+        onDone(parent)
+    }
+    fun moveUp(folder: Folder, onDone: (Folder?) -> Unit = {}) = viewModelScope.launch {
+        val parent = data.value.folder(data.value.folder(folder.parentId)?.parentId)
+        repo.moveFolder(folder.id, parent?.id)
+        onDone(parent)
+    }
     fun opened(docId: String) = viewModelScope.launch { repo.markOpened(docId, 0) }
     /** A manual drag switches the sort option to "Tự sắp xếp" so the order sticks. */
     fun reorder(ids: List<String>) = viewModelScope.launch { repo.reorderDocs(ids); prefs.setSort(SortMode.MANUAL) }

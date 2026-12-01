@@ -55,6 +55,11 @@ data class EditorUi(
     val drawing: Boolean = false,
     /** PDF document: "new page" inserts a blank page after the current one. */
     val pdf: Boolean = false,
+    /** "Khóa trang vào giữa" (per editor session) and the counter that triggers "Vừa khung". */
+    val lockCenter: Boolean = false,
+    /** Counts failed saves (disk full); the screen shows "Không lưu được" each time it grows. */
+    val saveError: Int = 0,
+    val fitTick: Int = 0,
     /** Bumps whenever the document changed outside a live stroke; the surface refreshes on it. */
     val tick: Int = 0,
     /** (sequence, page): the surface scrolls to page when the sequence changes. */
@@ -144,6 +149,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val recent = (listOf(pref.argb) + _ui.value.ink.recentColors).distinct().filter { it !in t.colors }.take(RECENT)
         viewModelScope.launch { c.inkPrefs.setBrush(ink, pref, recent) }
     }
+
+    fun toggleSavedColor(argb: Int) { viewModelScope.launch { c.inkPrefs.toggleSavedColor(argb) } }
 
     fun addPage() {
         val d = document ?: return
@@ -286,7 +293,23 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun selectionDuplicate() { editing?.duplicate(); updateSelection() }
     fun selectionRecolor(argb: Int) = editing?.recolor(argb)
     fun selectionLock() { editing?.toggleLock(); updateSelection() }
+    fun setLockCenter(on: Boolean) = _ui.update { it.copy(lockCenter = on) }
+    fun fitPage() = _ui.update { it.copy(fitTick = it.fitTick + 1) }
+    fun rename(title: String) {
+        val clean = title.trim().ifEmpty { return }
+        _ui.update { it.copy(title = clean) }
+        viewModelScope.launch { c.library.renameDoc(docId, clean) }
+    }
     fun selectionFlip() { editing?.flip(true) }
+    fun selectionAlpha(a: Float) { editing?.setAlpha(a); updateSelection() }
+    fun selectionOrder(front: Boolean) { editing?.order(front); updateSelection() }
+    fun selectionTextStep(bigger: Boolean) { editing?.textStep(bigger); updateSelection() }
+    fun selectionGroup(name: String, argb: Int) { editing?.group(name, argb); updateSelection() }
+    fun selectionUngroup() { editing?.ungroup(); updateSelection() }
+    fun selectionGroupStyle(name: String, argb: Int) { editing?.groupStyle(name, argb); updateSelection() }
+    fun selectionLine(style: vn.noteri.feature.editor.objects.ArrowStyle?, head: vn.noteri.feature.editor.objects.HeadStyle?, width: Float?, argb: Int?) {
+        editing?.lineStyle(style, head, width, argb); updateSelection()
+    }
     fun selectionAutoLayout() { editing?.autoLayout() }
     fun selectionCrop(c: Crop) { editing?.crop(c) }
     fun openCrop(open: Boolean) = _ui.update { it.copy(cropOpen = open) }
@@ -339,9 +362,17 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         savedChanges = changes
         c.appScope.launch {
             if (wrote) {
-                c.pages.writePages(docId, dirty, erased, count, objectBytes)
-                geomNow?.let { c.pdf.savePages(docId, it) }
-                c.library.savedPages(docId, count)
+                try {
+                    c.pages.writePages(docId, dirty, erased, count, objectBytes)
+                    geomNow?.let { c.pdf.savePages(docId, it) }
+                    c.library.savedPages(docId, count)
+                } catch (e: java.io.IOException) {
+                    // Disk full or unwritable: keep the pages dirty so the next autosave retries, and tell the user.
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        d.dirty += dirty.keys; d.erased += erased; savedChanges = -1
+                        _ui.update { it.copy(saveError = it.saveError + 1) }
+                    }
+                }
             }
             if (thumbnail && (wrote || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
         }

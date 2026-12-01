@@ -104,4 +104,23 @@ object NoteriIcons {
     val Camera = icon("camera", "M3 8h4l2-3h6l2 3h4v12H3z", "M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z")
     val Photos = icon("photos", "M4 6h16v14H4z", "M8 10.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z", "m20 16-4-4-9 8")
     val Branch = icon("branch", "M12 5v14M5 12h14")
+
+    // P11 parity
+    val ArrowUp = icon("arrowup", "M12 19V5M5 12l7-7 7 7")
+    val ArrowDown = icon("arrowdown", "M12 5v14M19 12l-7 7-7-7")
+    val Drop = icon("drop", "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z")
+    val Group = icon("group", "M3 3h12v12H3z", "M9 9h12v12H9z")
+    val TextBigger = icon("textbigger", "M3 20 8 6l5 14M4.5 15h7M17 5v6M14 8h6")
+    val TextSmaller = icon("textsmaller", "M3 20 8 6l5 14M4.5 15h7M14 8h6")
+    val Fit = icon("fit", "M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3")
+    val Play = icon("play", "M7 4l13 8-13 8z")
+    val Pause = icon("pause", "M8 4v16M16 4v16")
+    val Book = icon("book", "M4 19.5A2.5 2.5 0 0 1 6.5 17H20", "M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z")
+    val Star = icon("star", "m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z")
+    val Heart = icon("heart", "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z")
+    val Home = icon("home", "m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10")
+    val Bookmark = icon("bookmark", "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z")
+    val Straight = icon("straight", "M4 20 20 4")
+    val Curved = icon("curved", "M4 20C6 8 14 6 20 4")
+    val Elbow = icon("elbow", "M4 20h8V4h8")
 }

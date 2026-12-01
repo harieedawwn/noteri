@@ -2,6 +2,11 @@ package vn.noteri.feature.editor.select
 
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.ArrowObj
+import vn.noteri.feature.editor.objects.ArrowStyle
+import vn.noteri.feature.editor.objects.EdgeSpec
+import vn.noteri.feature.editor.objects.HeadStyle
+import vn.noteri.feature.editor.objects.TextBox
 import vn.noteri.feature.editor.objects.Crop
 import vn.noteri.feature.editor.objects.Frame
 import vn.noteri.feature.editor.objects.ImageObj
@@ -13,6 +18,10 @@ import vn.noteri.feature.editor.objects.SelTransform
 /** Builds the undoable [EditItems] for each selection action. Pure on the document (nothing is applied here). */
 object SelectionActions {
     const val DUPLICATE_OFFSET = 18f
+    const val MIN_ALPHA = 0.1f
+    const val MIN_FONT = 8f
+    const val MAX_FONT = 96f
+    const val TEXT_STEP = 1.15f
 
     fun mapStroke(s: InkStroke, t: SelTransform): InkStroke {
         val p = s.points.copyOf()
@@ -63,6 +72,66 @@ object SelectionActions {
 
     fun setLocked(doc: InkDocument, sel: SelectionModel, locked: Boolean): EditItems? {
         val o = sel.selectedObjects(doc).filter { it.locked != locked }.map { Change(it, it.withLocked(locked)) }
+        return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
+    }
+
+    /** Opacity of the unlocked selected objects (strokes keep their own colour alpha). */
+    fun setAlpha(doc: InkDocument, sel: SelectionModel, alpha: Float): EditItems? {
+        val a = alpha.coerceIn(MIN_ALPHA, 1f)
+        val o = sel.selectedObjects(doc).filter { !it.locked && it.alpha != a }.map { Change(it, it.withMeta(it.meta.copy(alpha = a))) }
+        return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
+    }
+
+    /** "Chữ lớn lên / nhỏ lại": scales the font of selected text boxes by [factor] (one step). */
+    fun textStep(doc: InkDocument, sel: SelectionModel, factor: Float): EditItems? {
+        val o = sel.selectedObjects(doc).filterIsInstance<TextBox>().filter { !it.locked }.mapNotNull { t ->
+            val size = (t.fontSize * factor).coerceIn(MIN_FONT, MAX_FONT)
+            if (size == t.fontSize) null else Change<PageObject>(t, t.copy(fontSize = size).fitted())
+        }
+        return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
+    }
+
+    /** Puts the selected objects (two or more) into one new group; [argb] 0 = no outline. */
+    fun group(doc: InkDocument, sel: SelectionModel, name: String, argb: Int): EditItems? {
+        val objs = sel.selectedObjects(doc)
+        if (objs.size < 2) return null
+        val gid = doc.newId()
+        return EditItems(sel.page, objects = objs.map { Change(it, it.withMeta(it.meta.copy(group = gid, groupName = name, groupArgb = argb))) })
+    }
+
+    /** Takes the selected objects out of their groups. */
+    fun ungroup(doc: InkDocument, sel: SelectionModel): EditItems? {
+        val o = sel.selectedObjects(doc).filter { it.group != 0L }.map { Change(it, it.withMeta(it.meta.copy(group = 0L, groupName = "", groupArgb = 0))) }
+        return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
+    }
+
+    /** Renames / recolours the group(s) the selection belongs to (every member, selected or not). */
+    fun groupStyle(doc: InkDocument, sel: SelectionModel, name: String, argb: Int): EditItems? {
+        val groups = sel.selectedObjects(doc).filter { it.group != 0L }.mapTo(HashSet()) { it.group }
+        if (groups.isEmpty()) return null
+        val o = doc.objects(sel.page).filter { it.group in groups && (it.meta.groupName != name || it.meta.groupArgb != argb) }
+            .map { Change(it, it.withMeta(it.meta.copy(groupName = name, groupArgb = argb))) }
+        return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
+    }
+
+    /** Line style, head and width of selected arrows and of the lines from selected mind-map nodes to their parents. */
+    fun lineStyle(doc: InkDocument, sel: SelectionModel, style: ArrowStyle?, head: HeadStyle?, width: Float?, argb: Int?): EditItems? {
+        val o = ArrayList<Change<PageObject>>()
+        for (ob in sel.selectedObjects(doc)) {
+            if (ob.locked) continue
+            when (ob) {
+                is ArrowObj -> {
+                    val n = ob.copyWith(style = style ?: ob.style, head = head ?: ob.head, width = width ?: ob.width, argb = argb ?: ob.argb)
+                    o += Change<PageObject>(ob, n)
+                }
+                is MindNode -> if (!ob.isRoot) {
+                    val e = ob.edge
+                    val n = ob.copy(edge = EdgeSpec(style ?: e.style, head ?: e.head, width ?: e.width, argb ?: e.argb))
+                    if (n.edge != e) o += Change<PageObject>(ob, n)
+                }
+                else -> Unit
+            }
+        }
         return if (o.isEmpty()) null else EditItems(sel.page, objects = o)
     }
 

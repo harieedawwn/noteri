@@ -36,7 +36,7 @@ data class BackupManifest(
 @Serializable
 data class FolderDto(
     val id: String, val parentId: String?, val name: String, val colorIndex: Int,
-    val sort: Long, val createdAt: Long, val updatedAt: Long,
+    val sort: Long, val createdAt: Long, val updatedAt: Long, val icon: Int = 0,
 )
 
 @Serializable
@@ -44,6 +44,7 @@ data class DocDto(
     val id: String, val folderId: String?, val kind: String, val title: String,
     val paperStyle: String, val paperSize: String, val paperColor: Int,
     val pageCount: Int, val lastPage: Int, val sort: Long, val createdAt: Long, val updatedAt: Long, val openedAt: Long,
+    val paperDensity: Int = 1,
 )
 
 @Serializable
@@ -72,10 +73,10 @@ data class TodayData(
 /** Stable JSON (no pretty print, defaults written) so identical data gives identical bytes. */
 val BackupJson = Json { encodeDefaults = true; ignoreUnknownKeys = true; explicitNulls = true }
 
-fun FolderEntity.dto() = FolderDto(id, parentId, name, colorIndex, sort, createdAt, updatedAt)
-fun FolderDto.entity() = FolderEntity(id, parentId, name, colorIndex, sort, createdAt, updatedAt, null)
-fun DocEntity.dto() = DocDto(id, folderId, kind, title, paperStyle, paperSize, paperColor, pageCount, lastPage, sort, createdAt, updatedAt, openedAt)
-fun DocDto.entity() = DocEntity(id, folderId, kind, title, paperStyle, paperSize, paperColor, pageCount, lastPage, sort, createdAt, updatedAt, openedAt, null)
+fun FolderEntity.dto() = FolderDto(id, parentId, name, colorIndex, sort, createdAt, updatedAt, icon)
+fun FolderDto.entity() = FolderEntity(id, parentId, name, colorIndex, sort, createdAt, updatedAt, null, icon)
+fun DocEntity.dto() = DocDto(id, folderId, kind, title, paperStyle, paperSize, paperColor, pageCount, lastPage, sort, createdAt, updatedAt, openedAt, paperDensity)
+fun DocDto.entity() = DocEntity(id, folderId, kind, title, paperStyle, paperSize, paperColor, pageCount, lastPage, sort, createdAt, updatedAt, openedAt, null, paperDensity)
 fun PageEntity.dto() = PageDto(docId, index, widthPt, heightPt, background)
 fun PageDto.entity() = PageEntity(docId, index, widthPt, heightPt, background)
 fun Todo.dto() = TodoDto(id, date, time, reminderMinutes, text, done, sort)

@@ -2,6 +2,9 @@ package vn.noteri.feature.editor.select
 
 import androidx.compose.runtime.Immutable
 import vn.noteri.core.model.InkStroke
+import vn.noteri.feature.editor.objects.ArrowObj
+import vn.noteri.feature.editor.objects.ArrowStyle
+import vn.noteri.feature.editor.objects.HeadStyle
 import vn.noteri.feature.editor.objects.ImageObj
 import vn.noteri.feature.editor.objects.MindNode
 import vn.noteri.feature.editor.objects.PageObject
@@ -42,6 +45,16 @@ class SelectionModel {
     }
 }
 
+/** Current line look of the first selected arrow / mind-map edge, for the options sheet. */
+@Immutable
+data class LineInfo(val style: ArrowStyle, val head: HeadStyle, val width: Float, val argb: Int)
+
+private fun lineOf(o: PageObject): LineInfo? = when {
+    o is ArrowObj -> LineInfo(o.style, o.head, o.width, o.argb)
+    o is MindNode && !o.isRoot -> LineInfo(o.edge.style, o.edge.head, o.edge.width, if (o.edge.argb != 0) o.edge.argb else o.argb)
+    else -> null
+}
+
 /** Summary for the action bar. */
 @Immutable
 data class SelectionInfo(
@@ -53,6 +66,13 @@ data class SelectionInfo(
     val mindNodes: Int,
     val allLocked: Boolean,
     val hasColor: Boolean,
+    val opacity: Float = 1f,
+    val texts: Int = 0,
+    val lines: Int = 0,
+    val line: LineInfo? = null,
+    val grouped: Boolean = false,
+    val groupName: String = "",
+    val groupArgb: Int = 0,
 ) {
     val count get() = strokes + objects
 
@@ -67,6 +87,13 @@ data class SelectionInfo(
                 isImage = objs.size == 1 && sel.strokes.isEmpty() && objs[0] is ImageObj,
                 mindNodes = objs.count { it is MindNode }, allLocked = locked,
                 hasColor = sel.strokes.isNotEmpty() || objs.any { it.colorArgb != null },
+                opacity = objs.firstOrNull()?.alpha ?: 1f,
+                texts = objs.count { it is TextBox },
+                lines = objs.count { it is ArrowObj || (it is MindNode && !it.isRoot) },
+                line = objs.firstNotNullOfOrNull { lineOf(it) },
+                grouped = objs.any { it.group != 0L },
+                groupName = objs.firstOrNull { it.group != 0L }?.meta?.groupName.orEmpty(),
+                groupArgb = objs.firstOrNull { it.group != 0L }?.meta?.groupArgb ?: 0,
             )
         }
     }

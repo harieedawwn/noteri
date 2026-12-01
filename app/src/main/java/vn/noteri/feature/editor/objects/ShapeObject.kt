@@ -23,6 +23,7 @@ data class ShapeObj(
     /** 0 = no fill. */
     val fillArgb: Int = 0,
     override val locked: Boolean = false,
+    override val meta: ObjMeta = ObjMeta(),
 ) : PageObject() {
     override fun bounds(out: FloatArray) {
         frame.bounds(out)
@@ -67,6 +68,7 @@ data class ShapeObj(
     override fun transformed(t: SelTransform) = copy(frame = frame.transformed(t), width = width * t.s)
     override fun withId(id: Long) = copy(id = id)
     override fun withLocked(locked: Boolean) = copy(locked = locked)
+    override fun withMeta(meta: ObjMeta) = copy(meta = meta)
     override val colorArgb get() = argb
     override fun withColor(argb: Int) = copy(argb = argb, fillArgb = if (fillArgb != 0) (argb and 0xFFFFFF) or (fillArgb and 0xFF000000.toInt()) else 0)
 

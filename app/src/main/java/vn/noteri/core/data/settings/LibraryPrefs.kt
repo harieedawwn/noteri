@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import vn.noteri.core.data.library.SortMode
 import vn.noteri.core.model.Paper
+import vn.noteri.core.model.PaperDensity
 import vn.noteri.core.model.PaperSize
 import vn.noteri.core.model.PaperStyle
 
@@ -21,6 +22,7 @@ class LibraryPrefs(private val context: Context) {
             PaperStyle.entries.firstOrNull { it.name == p[STYLE] } ?: PaperStyle.BLANK,
             PaperSize.entries.firstOrNull { it.name == p[SIZE] } ?: PaperSize.A4,
             p[COLOR] ?: 0,
+            PaperDensity.entries.getOrElse(p[DENSITY] ?: 1) { PaperDensity.NORMAL },
         )
     }
     val sort: Flow<SortMode> = context.libStore.data.map { p ->
@@ -29,7 +31,7 @@ class LibraryPrefs(private val context: Context) {
     val columns: Flow<Int> = context.libStore.data.map { (it[COLUMNS] ?: 2).coerceIn(2, 3) }
 
     suspend fun setPaper(v: Paper) = context.libStore.edit {
-        it[STYLE] = v.style.name; it[SIZE] = v.size.name; it[COLOR] = v.colorIndex
+        it[STYLE] = v.style.name; it[SIZE] = v.size.name; it[COLOR] = v.colorIndex; it[DENSITY] = v.density.ordinal
     }
     suspend fun setSort(v: SortMode) = context.libStore.edit { it[SORT] = v.name }
     suspend fun setColumns(v: Int) = context.libStore.edit { it[COLUMNS] = v.coerceIn(2, 3) }
@@ -38,6 +40,7 @@ class LibraryPrefs(private val context: Context) {
         val STYLE = stringPreferencesKey("paper_style")
         val SIZE = stringPreferencesKey("paper_size")
         val COLOR = intPreferencesKey("paper_color")
+        val DENSITY = intPreferencesKey("paper_density")
         val SORT = stringPreferencesKey("sort")
         val COLUMNS = intPreferencesKey("columns")
     }

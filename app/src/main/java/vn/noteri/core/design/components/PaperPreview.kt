@@ -19,34 +19,41 @@ fun PaperPreview(paper: Paper, modifier: Modifier = Modifier, content: @Composab
     Box(modifier.aspectRatio(paper.aspect)) {
         Canvas(Modifier.matchParentSize()) {
             drawRect(color)
-            drawPattern(paper.style, size.width)
+            drawPattern(paper, size.width)
         }
         content()
     }
 }
 
 // Pattern spacing is relative to the preview width so a thumbnail looks like the page (A4 = 210mm wide).
-private fun DrawScope.drawPattern(style: PaperStyle, width: Float) {
+private fun DrawScope.drawPattern(paper: Paper, width: Float) {
+    val style = paper.style
+    val lineInk = PaperColors.line(paper.colorIndex)
+    val gridInk = PaperColors.grid(paper.colorIndex)
+    val k = paper.density.factor
     val mm = width / A4_WIDTH_MM
     val stroke = 1.dp.toPx().coerceAtMost(mm)
     when (style) {
         PaperStyle.BLANK -> Unit
         PaperStyle.LINED -> {
-            var y = LINE_MM * mm * 2
-            while (y < size.height) { drawLine(PaperColors.lineInk, Offset(0f, y), Offset(size.width, y), stroke); y += LINE_MM * mm }
+            val step = LINE_MM * mm * k
+            var y = step * 2
+            while (y < size.height) { drawLine(lineInk, Offset(0f, y), Offset(size.width, y), stroke); y += step }
         }
         PaperStyle.GRID -> {
-            var y = GRID_MM * mm
-            while (y < size.height) { drawLine(PaperColors.gridInk, Offset(0f, y), Offset(size.width, y), stroke); y += GRID_MM * mm }
-            var x = GRID_MM * mm
-            while (x < size.width) { drawLine(PaperColors.gridInk, Offset(x, 0f), Offset(x, size.height), stroke); x += GRID_MM * mm }
+            val step = GRID_MM * mm * k
+            var y = step
+            while (y < size.height) { drawLine(gridInk, Offset(0f, y), Offset(size.width, y), stroke); y += step }
+            var x = step
+            while (x < size.width) { drawLine(gridInk, Offset(x, 0f), Offset(x, size.height), stroke); x += step }
         }
         PaperStyle.DOTS -> {
-            var y = GRID_MM * mm
+            val step = GRID_MM * mm * k
+            var y = step
             while (y < size.height) {
-                var x = GRID_MM * mm
-                while (x < size.width) { drawCircle(PaperColors.gridInk, stroke, Offset(x, y)); x += GRID_MM * mm }
-                y += GRID_MM * mm
+                var x = step
+                while (x < size.width) { drawCircle(gridInk, stroke, Offset(x, y)); x += step }
+                y += step
             }
         }
     }

@@ -30,6 +30,8 @@ data class InkSettings(
     val smoothing: Float = 0f,
     val brushes: Map<InkTool, BrushPref> = emptyMap(),
     val recentColors: List<Int> = emptyList(),
+    /** Colours the user kept with "Lưu màu hiện tại"; unlike [recentColors] they stay until removed. */
+    val savedColors: List<Int> = emptyList(),
     val eraserSize: Float = 16f,
 )
 
@@ -47,6 +49,7 @@ class InkPrefs(private val context: Context) {
                 t to BrushPref(c, p[floatPreferencesKey("size_${t.name}")] ?: 0f)
             }.toMap(),
             recentColors = p[RECENT]?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList(),
+            savedColors = p[SAVED]?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList(),
             eraserSize = p[ERASER] ?: 16f,
         )
     }
@@ -61,6 +64,12 @@ class InkPrefs(private val context: Context) {
     suspend fun setPalmRejection(v: Boolean) = edit { it[PALM] = v }
     suspend fun markStylusSeen() = edit { it[STYLUS_SEEN] = true }
     suspend fun setSmoothing(v: Float) = edit { it[SMOOTH] = v.coerceIn(0f, 1f) }
+    /** Adds [argb] to the saved colours, or removes it when it is already there. */
+    suspend fun toggleSavedColor(argb: Int) = edit {
+        val cur = it[SAVED]?.split(',')?.mapNotNull { s -> s.toLongOrNull()?.toInt() } ?: emptyList()
+        val next = if (argb in cur) cur - argb else (cur + argb).takeLast(MAX_SAVED)
+        it[SAVED] = next.joinToString(",") { c -> (c.toLong() and 0xFFFFFFFFL).toString() }
+    }
     suspend fun setEraserSize(v: Float) = edit { it[ERASER] = v }
 
     suspend fun setBrush(tool: InkTool, pref: BrushPref, recent: List<Int>) = edit {
@@ -83,6 +92,8 @@ class InkPrefs(private val context: Context) {
         val STYLUS_SEEN = booleanPreferencesKey("stylus_seen")
         val SMOOTH = floatPreferencesKey("smoothing")
         val RECENT = stringPreferencesKey("recent_colors")
+        val SAVED = stringPreferencesKey("saved_colors")
+        const val MAX_SAVED = 24
         val ERASER = floatPreferencesKey("eraser_size")
     }
 }

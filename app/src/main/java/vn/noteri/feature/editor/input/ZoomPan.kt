@@ -26,6 +26,10 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         fun onTransform()
         /** Gesture and any fling/settle animation ended; re-render at the new scale. */
         fun onSettled()
+        /** "Khóa trang vào giữa": no sideways panning, the page stays centred; zoom and vertical scroll still work. */
+        fun lockCenter(): Boolean = false
+        /** PDF magnet: where ty should come to rest after a fling (nearest page), or null for free scrolling. */
+        fun magnetTy(ty: Float): Float? = null
     }
 
     private val cfg = ViewConfiguration.get(view.context)
@@ -87,7 +91,9 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         var dx = lastFx - prevFx; var dy = lastFy - prevFy
         if (t.overscrollX(b) != 0f) dx *= resist(t.overscrollX(b), view.width.toFloat())
         if (t.overscrollY(b) != 0f) dy *= resist(t.overscrollY(b), view.height.toFloat())
+        if (host.lockCenter()) dx = 0f
         t.panBy(dx, dy)
+        if (host.lockCenter()) t.tx = (b[0] + b[1]) / 2
         host.onTransform()
     }
 
@@ -95,7 +101,7 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
 
     private fun release(v: VelocityTracker) {
         v.computeCurrentVelocity(1000, cfg.scaledMaximumFlingVelocity.toFloat())
-        val vx = v.xVelocity; val vy = v.yVelocity
+        val vx = if (host.lockCenter()) 0f else v.xVelocity; val vy = v.yVelocity
         host.bounds(b)
         val inside = t.overscrollX(b) == 0f && t.overscrollY(b) == 0f
         if (inside && hypot(vx, vy) > cfg.scaledMinimumFlingVelocity) {
@@ -110,7 +116,24 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         if (!scroller.computeScrollOffset()) return
         t.tx = scroller.currX.toFloat(); t.ty = scroller.currY.toFloat()
         host.onTransform()
-        if (scroller.isFinished) settle() else view.postInvalidateOnAnimation()
+        if (!scroller.isFinished) view.postInvalidateOnAnimation()
+        else if (!magnet()) settle()
+    }
+
+    /** After a fling: glides to the nearest page when the host asks for it. True when it took over. */
+    private fun magnet(): Boolean {
+        val target = host.magnetTy(t.ty) ?: return false
+        if (abs(target - t.ty) < 1f) return false
+        val from = ViewTransform(t.scale, t.tx, t.ty)
+        host.bounds(b)
+        val to = ViewTransform(t.scale, t.tx, target).also { it.clampTo(b) }
+        run(from, to)
+        return true
+    }
+
+    /** Glides to an exact camera ([scale], [tx], [ty]); used by "Vừa khung". */
+    fun animateToCamera(scale: Float, tx: Float, ty: Float) {
+        run(ViewTransform(t.scale, t.tx, t.ty), ViewTransform(scale, tx, ty))
     }
 
     private fun tap(ev: MotionEvent) {
@@ -130,7 +153,7 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
     fun settle() {
         host.bounds(b)
         val from = ViewTransform(t.scale, t.tx, t.ty)
-        val to = ViewTransform(t.scale, t.tx, t.ty).also { it.clampTo(b) }
+        val to = ViewTransform(t.scale, t.tx, t.ty).also { it.clampTo(b); if (host.lockCenter()) it.tx = (b[0] + b[1]) / 2 }
         if (from.tx == to.tx && from.ty == to.ty) { host.onSettled(); return }
         run(from, to)
     }

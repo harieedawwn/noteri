@@ -42,6 +42,16 @@ object Lasso {
         return Result(s, o)
     }
 
+    /** A group moves as one: every member of a touched group joins the result. */
+    fun withGroups(r: Result, objects: List<PageObject>): Result {
+        if (r.objects.isEmpty()) return r
+        val groups = objects.filter { it.id in r.objects && it.group != 0L }.mapTo(HashSet()) { it.group }
+        if (groups.isEmpty()) return r
+        val all = LinkedHashSet(r.objects)
+        for (o in objects) if (o.group in groups) all += o.id
+        return Result(r.strokes, all)
+    }
+
     /** Topmost thing under a tap: objects first (last in list = on top), then the newest stroke. */
     fun pick(strokes: List<InkStroke>, objects: List<PageObject>, x: Float, y: Float, radius: Float): Result {
         for (i in objects.indices.reversed()) if (objects[i].hit(x, y, radius)) return Result(emptySet(), setOf(objects[i].id))

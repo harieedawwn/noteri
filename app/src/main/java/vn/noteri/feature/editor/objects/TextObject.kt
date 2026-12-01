@@ -16,12 +16,14 @@ data class TextBox(
     val fontSize: Float = 18f,
     val bold: Boolean = false,
     override val locked: Boolean = false,
+    override val meta: ObjMeta = ObjMeta(),
 ) : PageObject() {
     override fun bounds(out: FloatArray) = frame.bounds(out)
     override fun hit(x: Float, y: Float, pad: Float) = frame.contains(x, y, pad)
     override fun transformed(t: SelTransform) = copy(frame = frame.transformed(t), fontSize = fontSize * t.s)
     override fun withId(id: Long) = copy(id = id)
     override fun withLocked(locked: Boolean) = copy(locked = locked)
+    override fun withMeta(meta: ObjMeta) = copy(meta = meta)
     override val colorArgb get() = argb
     override fun withColor(argb: Int) = copy(argb = argb)
 

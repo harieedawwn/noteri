@@ -50,6 +50,7 @@ class LibraryActions(
     val onMenu: (Target) -> Unit,
     val onReorder: (List<String>) -> Unit = {},
     val onMoveDoc: (String, String) -> Unit = { _, _ -> },
+    val onMoveUp: (String) -> Unit = {},
 )
 
 /** Thư viện tab: search field, "Thư mục ›" shelf, "Gần đây" chips + staggered grid (DESIGN.md "Screens"). */
@@ -99,7 +100,8 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(horizontal = Space.screen)) {
                     items(pockets, key = { it.folder.id }) { f ->
                         FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                            Modifier.width(Sizes.folderPocketWidth).dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                            Modifier.width(Sizes.folderPocketWidth).dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) },
+                            icon = vn.noteri.core.design.FolderIcons.of(f.folder.icon))
                     }
                 }
             }

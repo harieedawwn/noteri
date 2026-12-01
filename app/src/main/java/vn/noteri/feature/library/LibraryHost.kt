@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
+import vn.noteri.R
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.AddButton
 import vn.noteri.nav.home.HomeScreen
@@ -70,7 +71,15 @@ fun FolderHost(
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
     val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
-    val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val moveUp: (String) -> Unit = { id ->
+        data.docs.firstOrNull { it.id == id }?.let { d ->
+            vm.moveUp(d) { p ->
+                overlays.message = if (p == null) ctx.getString(R.string.moved_root) else ctx.getString(R.string.moved_out, p.name)
+            }
+        }
+    }
+    val actions = remember(open, onOpenFolder, vm, data) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc, moveUp) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)

@@ -45,6 +45,7 @@ fun FolderPocket(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val colors = FolderColors.all[colorIndex.coerceIn(0, FolderColors.all.lastIndex)]
     val type = NoteriTheme.type
@@ -78,9 +79,12 @@ fun FolderPocket(
             Text(pluralStringResource(R.plurals.item_count, count, count), style = type.caption,
                 color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (icon != null) androidx.compose.material3.Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = FRONT_ICON_BOTTOM, end = 10.dp).width(20.dp).height(20.dp))
     }
 }
 
+private val FRONT_ICON_BOTTOM = 10.dp
 private const val POCKET_ASPECT = 148f / 124f
 private const val FRONT_FRACTION = 0.56f
 private val TAB_H = 14.dp

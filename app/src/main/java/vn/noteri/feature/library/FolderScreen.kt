@@ -11,6 +11,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.Dp
 import vn.noteri.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.FolderPocket
@@ -41,16 +52,20 @@ fun FolderScreen(
     val title = folder?.name ?: stringResource(R.string.lib_folders)
     val grid = rememberLazyStaggeredGridState()
     val shown = drag.order(docs)
+    drag.upEnabled = folderId != null
+    val parent = data.folder(folder?.parentId)
+    Box(Modifier.fillMaxSize()) {
     LargeTitleGridScaffold(
         title = title, columns = columns, onBack = onBack, bottomPadding = bottomPadding, state = grid,
         gridModifier = Modifier.pinchColumns(columns, onColumns)
-            .dragReorder(drag, grid, docs.map { it.id }, actions.onReorder, actions.onMoveDoc) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
+            .dragReorder(drag, grid, docs.map { it.id }, actions.onReorder, actions.onMoveDoc, onMoveUp = actions.onMoveUp) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
     ) {
         if (pockets.isNotEmpty()) {
             if (docs.isNotEmpty()) full("pockets-heading") { SectionHeading(stringResource(R.string.lib_folders), null) }
             items(pockets, key = { "f-" + it.folder.id }) { f ->
                 FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) },
+                    icon = vn.noteri.core.design.FolderIcons.of(f.folder.icon))
             }
         }
         if (docs.isNotEmpty()) {
@@ -63,5 +78,23 @@ fun FolderScreen(
                     style = NoteriTheme.type.body, color = NoteriTheme.colors.ink2, modifier = Modifier.padding(vertical = Space.l))
             }
         }
+    }
+    if (folderId != null && drag.dragId != null) UpHint(parent?.name, drag.overUp, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** Floating "drop here to go up one level" target shown while a doc is dragged inside a folder. */
+@Composable
+private fun UpHint(parentName: String?, active: Boolean, modifier: Modifier) {
+    val c = NoteriTheme.colors
+    val label = if (parentName == null) stringResource(R.string.drop_up_root) else stringResource(R.string.drop_up, parentName)
+    Row(
+        modifier.statusBarsPadding().padding(top = Space.s).background(if (active) c.accent else c.surface2, Shapes.chip)
+            .padding(horizontal = Space.l, vertical = Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(NoteriIcons.ArrowUp, null, tint = if (active) c.onAccent else c.ink2, modifier = Modifier.size(Sizes.iconSmall))
+        Text(label, style = NoteriTheme.type.label, color = if (active) c.onAccent else c.ink2, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = Space.s))
     }
 }

@@ -86,6 +86,8 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         if (ok && uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
     }
     val copiedMsg = stringResource(R.string.sel_copied)
+    val saveFailedMsg = stringResource(R.string.save_failed)
+    LaunchedEffect(ui.saveError) { if (ui.saveError > 0) android.widget.Toast.makeText(context, saveFailedMsg, android.widget.Toast.LENGTH_LONG).show() }
     val actions = remember(vm) {
         ObjectActions(
             onSelection = { a ->
@@ -98,7 +100,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
                     SelAction.CROP -> vm.openCrop(true)
                     SelAction.EDIT_TEXT -> vm.selectionEditText()
                     SelAction.TIDY -> vm.selectionAutoLayout()
-                    SelAction.COLOR -> Unit
+                    SelAction.COLOR, SelAction.MORE -> Unit
                 }
             },
             onRecolor = vm::selectionRecolor, onTextDone = vm::confirmText, onShapeMode = vm::setShape, onSnap = vm::setSnap,
@@ -107,6 +109,12 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             onImageDismiss = vm::dismissImage,
             cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
+            onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor,
+            options = vn.noteri.feature.editor.select.ObjectOptionOps(
+                onAlpha = vm::selectionAlpha, onOrder = vm::selectionOrder, onTextStep = vm::selectionTextStep,
+                onGroup = vm::selectionGroup, onUngroup = vm::selectionUngroup, onGroupStyle = vm::selectionGroupStyle,
+                onLine = vm::selectionLine,
+            ),
         )
     }
     EditorContent(
@@ -163,10 +171,11 @@ fun EditorContent(
         reducedMotion = NoteriTheme.reducedMotion, deskArgb = c.bg.toArgb(), lineArgb = c.line.toArgb(),
         accentArgb = c.accent.toArgb(), debugOverlay = debug,
         shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
+        lockCenter = ui.lockCenter, magnet = ui.pdf,
     )
     Column(Modifier.fillMaxSize().background(c.bg)) {
         EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
-            callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU })
+            callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU }, onRename = { sheet = Sheet.RENAME })
         Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().docBounds(docId)) {
             if (document != null) {
                 var bound by remember { mutableStateOf<InkDocument?>(null) }
@@ -180,13 +189,14 @@ fun EditorContent(
                     },
                 )
                 LaunchedEffect(ui.tick) { view?.refresh() }
+                LaunchedEffect(ui.fitTick) { if (ui.fitTick > 0) view?.fitPage() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }
             recordBar(Modifier.align(Alignment.TopEnd).padding(EditorTokens.pageMargin))
             val align = when (if (tablet) dockEdge else 0) { -1 -> Alignment.BottomStart; 1 -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
             val info = ui.selection
             if (info != null && tool.kind == ToolKind.LASSO && !ui.drawing) {
-                SelectionBar(info, { a -> if (a == SelAction.COLOR) sheet = Sheet.COLOR else actions.onSelection(a) },
+                SelectionBar(info, { a -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } },
                     Modifier.align(align).navigationBarsPadding()
                         .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin))
             }
@@ -201,11 +211,12 @@ fun EditorContent(
         }
     }
     when (sheet) {
-        Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }) { sheet = Sheet.NONE }
+        Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }, { sheet = Sheet.NONE }, ui.ink.savedColors, actions.onToggleSaved)
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE }) { sheet = Sheet.NONE }
         Sheet.MENU -> EditorMenu(
             ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1, pdf = ui.pdf,
+            lockCenter = ui.lockCenter, onLockCenter = actions.onLockCenter, onFit = { sheet = Sheet.NONE; actions.onFit() },
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
             onExport = { sheet = Sheet.EXPORT },
@@ -215,6 +226,11 @@ fun EditorContent(
         } ?: run { sheet = Sheet.NONE }
         Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
         Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }
+        Sheet.OBJECT -> ui.selection?.let { vn.noteri.feature.editor.select.ObjectOptionsSheet(it, actions.options) { sheet = Sheet.NONE } } ?: run { sheet = Sheet.NONE }
+        Sheet.RENAME -> vn.noteri.feature.library.NameDialog(
+            stringResource(R.string.action_rename), ui.title, stringResource(R.string.save),
+            { actions.onRename(it); sheet = Sheet.NONE }, { sheet = Sheet.NONE },
+        )
         Sheet.NONE -> Unit
     }
     ui.textEdit?.let { e -> TextEditSheet(e, { t, col, size, bold -> actions.onTextDone(e, t, col, size, bold) }, {}) }
@@ -222,5 +238,5 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR, EXPORT }
+private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME }
 private const val TABLET_DP = 600

@@ -41,7 +41,11 @@ import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.PaperPreview
 import vn.noteri.core.model.Paper
+import vn.noteri.core.model.PaperDensity
 import vn.noteri.core.model.PaperSize
+import vn.noteri.core.design.FolderIcons
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.contentDescription
 import vn.noteri.core.model.PaperStyle
 
 /** Single-line name dialog (rename, new folder). Empty input keeps the dialog open. */
@@ -73,7 +77,7 @@ fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modi
     val c = NoteriTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.m)) {
         SectionLabel(stringResource(R.string.paper_color))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             PaperColors.all.forEachIndexed { i, color ->
                 val on = i == paper.colorIndex
                 Box(
@@ -98,6 +102,20 @@ fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modi
                     )
                     Text(stringResource(styleLabel(style)), style = NoteriTheme.type.caption, color = c.ink,
                         modifier = Modifier.padding(top = Space.xs))
+                }
+            }
+        }
+        if (paper.style != PaperStyle.BLANK) {
+            SectionLabel(stringResource(R.string.paper_density))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                PaperDensity.entries.forEach { d ->
+                    val on = d == paper.density
+                    Box(
+                        Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else c.surface2, Shapes.chip)
+                            .clickable { onChange(paper.copy(density = d)) }.padding(horizontal = Space.gridH)
+                            .semantics { role = Role.RadioButton; selected = on },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(densityLabel(d)), style = NoteriTheme.type.label, color = if (on) c.bg else c.ink) }
                 }
             }
         }
@@ -133,9 +151,34 @@ fun FolderColorPicker(selected: Int, onPick: (Int) -> Unit, modifier: Modifier =
     }
 }
 
+/** Icon chooser for a folder (legacy "Chọn biểu tượng"): none + the [FolderIcons] glyphs, drawn on the folder's colour. */
+@Composable
+fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val c = NoteriTheme.colors
+    val fill = FolderColors.all[colorIndex.coerceIn(0, FolderColors.all.lastIndex)].front
+    val none = stringResource(R.string.icon_none)
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        FolderIcons.all.forEachIndexed { i, glyph ->
+            val on = i == selected
+            Box(
+                Modifier.size(Sizes.touch).background(fill, CircleShape)
+                    .border(if (on) Sizes.ringBold else Sizes.hairline, if (on) c.accent else c.line, CircleShape).clickable { onPick(i) }
+                    .semantics { role = Role.RadioButton; this.selected = on; if (glyph == null) contentDescription = none },
+                contentAlignment = Alignment.Center,
+            ) { if (glyph != null) Icon(glyph, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(Sizes.iconSmall)) }
+        }
+    }
+}
+
 @Composable
 private fun SectionLabel(text: String) =
     Text(text, style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2)
+
+private fun densityLabel(d: PaperDensity) = when (d) {
+    PaperDensity.LOOSE -> R.string.density_loose
+    PaperDensity.NORMAL -> R.string.density_normal
+    PaperDensity.TIGHT -> R.string.density_tight
+}
 
 private fun styleLabel(s: PaperStyle) = when (s) {
     PaperStyle.BLANK -> R.string.pattern_blank

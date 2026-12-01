@@ -63,6 +63,10 @@ class LibraryRepository(
         db.folders().get(id)?.let { db.folders().upsert(it.copy(colorIndex = colorIndex, updatedAt = clock())) }
     }
 
+    suspend fun setFolderIcon(id: String, icon: Int) = io {
+        db.folders().get(id)?.let { db.folders().upsert(it.copy(icon = icon, updatedAt = clock())) }
+    }
+
     /** Moves [id] under [parentId] (null = top level). Refuses cycles. */
     suspend fun moveFolder(id: String, parentId: String?): Boolean = io {
         val all = db.folders().live().map { it.toModel() }

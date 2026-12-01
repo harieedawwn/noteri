@@ -30,6 +30,9 @@ data class SurfaceConfig(
     val shape: ShapeMode = ShapeMode.LINE,
     val snap: SnapLevel = SnapLevel.MEDIUM,
     val bold: Boolean = false,
+    /** "Khóa trang vào giữa" and the PDF page magnet (P11). */
+    val lockCenter: Boolean = false,
+    val magnet: Boolean = false,
 )
 
 /** What the surface reports back. All calls on the main thread. */

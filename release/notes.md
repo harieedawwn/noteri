@@ -1,5 +1,5 @@
-Thêm widget cho màn hình chính: trang ghi chú, giấy note, lịch tháng, lịch tuần.
-Widget Hôm nay có nút tích xong việc ngay trên màn hình chính.
-Thêm widget đếm ngược và widget thư mục.
-Chỉnh từng widget: màu nền, độ đục, viền, bo góc, cỡ chữ.
-Chạm vào widget trang để xem lớn, phóng to thu nhỏ bằng hai ngón.
+Giấy có thể chọn độ thưa của dòng kẻ và có thêm bảng tối.
+Chọn đối tượng rồi bấm ba chấm: chỉnh độ mờ, lên trên hoặc xuống dưới, gộp nhóm, đổi kiểu mũi tên.
+Thư mục có thể chọn biểu tượng; kéo tệp lên mép trên để chuyển ra ngoài.
+Trang có nút Vừa khung và Khóa trang vào giữa; ghi âm có Nghe thử trước khi lưu.
+Thời gian hiện như "5 phút trước"; PDF tự dừng đúng trang sau khi lướt nhanh.

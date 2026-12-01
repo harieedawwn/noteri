@@ -15,6 +15,11 @@ class ObjectActions(
     val cropStart: () -> Crop = { Crop() },
     val onCrop: (Crop) -> Unit = {},
     val onCropClose: () -> Unit = {},
+    val options: ObjectOptionOps = ObjectOptionOps.None,
+    val onLockCenter: (Boolean) -> Unit = {},
+    val onFit: () -> Unit = {},
+    val onRename: (String) -> Unit = {},
+    val onToggleSaved: (Int) -> Unit = {},
 ) {
     companion object { val None = ObjectActions() }
 }

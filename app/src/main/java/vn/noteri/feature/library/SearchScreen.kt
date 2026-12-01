@@ -70,7 +70,8 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (folders.isNotEmpty()) {
                 full("h-folders") { SectionHeading(stringResource(R.string.search_folders), null) }
                 items(folderPockets, key = { "f-" + it.folder.id }) { f ->
-                    FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) })
+                    FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
+                        icon = vn.noteri.core.design.FolderIcons.of(f.folder.icon))
                 }
             }
             if (docs.isNotEmpty()) {

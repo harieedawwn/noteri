@@ -2,6 +2,8 @@ package vn.noteri.feature.editor.select
 
 import androidx.compose.runtime.Immutable
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.ArrowStyle
+import vn.noteri.feature.editor.objects.HeadStyle
 import vn.noteri.feature.editor.objects.Crop
 import vn.noteri.feature.editor.objects.ImageObj
 import vn.noteri.feature.editor.objects.ImageStore
@@ -103,6 +105,20 @@ class ObjectEditing(
         val objs = selection.selectedObjects(d)
         val lock = objs.any { !it.locked }
         SelectionActions.setLocked(d, selection, lock)?.let(push)
+    }
+
+    fun setAlpha(alpha: Float) { val d = doc() ?: return; SelectionActions.setAlpha(d, selection, alpha)?.let(push) }
+    fun textStep(bigger: Boolean) {
+        val d = doc() ?: return
+        SelectionActions.textStep(d, selection, if (bigger) SelectionActions.TEXT_STEP else 1f / SelectionActions.TEXT_STEP)?.let(push)
+    }
+    fun order(toFront: Boolean) { val d = doc() ?: return; ReorderObjects.of(d, selection, toFront)?.let(push) }
+    fun group(name: String, argb: Int) { val d = doc() ?: return; SelectionActions.group(d, selection, name, argb)?.let(push) }
+    fun ungroup() { val d = doc() ?: return; SelectionActions.ungroup(d, selection)?.let(push) }
+    fun groupStyle(name: String, argb: Int) { val d = doc() ?: return; SelectionActions.groupStyle(d, selection, name, argb)?.let(push) }
+    fun lineStyle(style: ArrowStyle?, head: HeadStyle?, width: Float?, argb: Int?) {
+        val d = doc() ?: return
+        SelectionActions.lineStyle(d, selection, style, head, width, argb)?.let(push)
     }
 
     fun flip(horizontal: Boolean) { val d = doc() ?: return; SelectionActions.flip(d, selection, horizontal)?.let(push) }

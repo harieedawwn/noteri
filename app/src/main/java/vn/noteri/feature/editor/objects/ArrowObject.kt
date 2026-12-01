@@ -27,13 +27,14 @@ class ArrowObj(
     val argb: Int,
     val width: Float = 2.5f,
     override val locked: Boolean = false,
+    override val meta: ObjMeta = ObjMeta(),
 ) : PageObject() {
     val count get() = pts.size / 2
 
     fun copyWith(
         id: Long = this.id, pts: FloatArray = this.pts, style: ArrowStyle = this.style, head: HeadStyle = this.head,
-        argb: Int = this.argb, width: Float = this.width, locked: Boolean = this.locked,
-    ) = ArrowObj(id, pts, style, head, argb, width, locked)
+        argb: Int = this.argb, width: Float = this.width, locked: Boolean = this.locked, meta: ObjMeta = this.meta,
+    ) = ArrowObj(id, pts, style, head, argb, width, locked, meta)
 
     override fun bounds(out: FloatArray) {
         var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
@@ -85,6 +86,7 @@ class ArrowObj(
 
     override fun withId(id: Long) = copyWith(id = id)
     override fun withLocked(locked: Boolean) = copyWith(locked = locked)
+    override fun withMeta(meta: ObjMeta) = copyWith(meta = meta)
     override val colorArgb get() = argb
     override fun withColor(argb: Int) = copyWith(argb = argb)
 
@@ -94,7 +96,6 @@ class ArrowObj(
 object ArrowType : ObjectType<ArrowObj> {
     override val id = "arrow"
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
 
     override fun draw(canvas: Canvas, o: ArrowObj, ctx: ObjectContext) {
@@ -119,18 +120,32 @@ object ArrowType : ObjectType<ArrowObj> {
         }
         if (hypot(tx, ty) < 0.01f) { tx = ex - o.pts[0]; ty = ey - o.pts[1] }
         canvas.drawPath(path, line)
-        if (o.head == HeadStyle.NONE) return
-        val a = atan2(ty, tx)
-        val len = o.headLength()
-        val spread = 0.45f
-        val lx = ex - len * cos(a - spread); val ly = ey - len * sin(a - spread)
-        val rx = ex - len * cos(a + spread); val ry = ey - len * sin(a + spread)
-        if (o.head == HeadStyle.FILLED) {
-            headPaint.color = o.argb
-            path.rewind(); path.moveTo(ex, ey); path.lineTo(lx, ly); path.lineTo(rx, ry); path.close()
-            canvas.drawPath(path, headPaint)
+        ArrowHeads.draw(canvas, ex, ey, atan2(ty, tx), o.head, o.width, o.argb)
+    }
+}
+
+/** The tip of an arrow, shared by [ArrowObj] and the mind-map edges. [angle] is the direction of travel. */
+object ArrowHeads {
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    private const val SPREAD = 0.45f
+
+    fun length(head: HeadStyle, width: Float) = if (head == HeadStyle.NONE) 0f else width * 4f + 6f
+
+    fun draw(canvas: Canvas, ex: Float, ey: Float, angle: Float, head: HeadStyle, width: Float, argb: Int) {
+        if (head == HeadStyle.NONE) return
+        val len = length(head, width)
+        val lx = ex - len * cos(angle - SPREAD); val ly = ey - len * sin(angle - SPREAD)
+        val rx = ex - len * cos(angle + SPREAD); val ry = ey - len * sin(angle + SPREAD)
+        path.rewind()
+        if (head == HeadStyle.FILLED) {
+            fill.color = argb
+            path.moveTo(ex, ey); path.lineTo(lx, ly); path.lineTo(rx, ry); path.close()
+            canvas.drawPath(path, fill)
         } else {
-            path.rewind(); path.moveTo(lx, ly); path.lineTo(ex, ey); path.lineTo(rx, ry)
+            line.color = argb; line.strokeWidth = width
+            path.moveTo(lx, ly); path.lineTo(ex, ey); path.lineTo(rx, ry)
             canvas.drawPath(path, line)
         }
     }

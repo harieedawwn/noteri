@@ -181,7 +181,8 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val r = if (!moved) Lasso.pick(d.strokes(page), d.objects(page), px, py, PICK_DP * h.density / h.transform.scale)
         else Lasso.select(d.strokes(page), d.objects(page), lasso, n)
         n = 0
-        if (r.isEmpty) h.selection.clear() else h.selection.set(page, r.strokes, r.objects)
+        val grouped = Lasso.withGroups(r, d.objects(page))
+        if (grouped.isEmpty) h.selection.clear() else h.selection.set(page, grouped.strokes, grouped.objects)
         refresh()
         h.callbacks?.selectionChanged()
     }

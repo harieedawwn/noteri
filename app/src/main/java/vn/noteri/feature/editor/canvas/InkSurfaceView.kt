@@ -318,6 +318,32 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             px(EditorTokens.pageMargin), px(EditorTokens.pageTop), out)
     }
 
+    override fun lockCenter() = config.lockCenter
+
+    /** Nearest page top to rest on, only while zoomed out (near fit-width) in a PDF. */
+    override fun magnetTy(ty: Float): Float? {
+        if (!config.magnet || layout.count < 2 || transform.scale > fitScale() * MAGNET_MAX_ZOOM) return null
+        val s = transform.scale
+        var best = ty; var bestD = Float.MAX_VALUE
+        for (i in 0 until layout.count) {
+            val target = px(EditorTokens.pageTop) - layout.top(i) * s
+            val d = kotlin.math.abs(target - ty)
+            if (d < bestD) { bestD = d; best = target }
+        }
+        return best
+    }
+
+    /** "Vừa khung": the whole current page fits the screen, centred. */
+    fun fitPage() {
+        if (!placed || layout.count == 0 || width == 0) return
+        val page = layout.pageAt(transform.toWorldY(height / 2f))
+        val m = px(EditorTokens.pageMargin)
+        val s = minOf((width - 2 * m) / layout.width, (height - 2 * m) / layout.height(page)).coerceAtLeast(0.1f)
+        val tx = (width - layout.width * s) / 2
+        val ty = (height - layout.height(page) * s) / 2 - layout.top(page) * s
+        zoomPan.animateToCamera(s, tx, ty)
+    }
+
     override fun fitScale() = ((width - 2 * px(EditorTokens.pageMargin)) / layout.width).coerceAtLeast(0.1f)
     override fun reducedMotion() = config.reducedMotion
     override fun onTransform() { settled = false; removeCallbacks(settleRunnable); invalidate() }
@@ -336,6 +362,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     companion object {
         const val SETTLE_MS = 150L
+        /** The PDF magnet works up to this multiple of the fit-width zoom. */
+        const val MAGNET_MAX_ZOOM = 1.15f
         const val HOVER_HIDE_MS = 600L
         /** Above this many strokes a stale bitmap is shown until the fresh one arrives, instead of vectors. */
         const val VECTOR_LIMIT = 800

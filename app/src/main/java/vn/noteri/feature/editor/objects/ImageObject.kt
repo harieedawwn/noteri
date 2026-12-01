@@ -27,12 +27,14 @@ data class ImageObj(
     val flipY: Boolean = false,
     val crop: Crop = Crop(),
     override val locked: Boolean = false,
+    override val meta: ObjMeta = ObjMeta(),
 ) : PageObject() {
     override fun bounds(out: FloatArray) = frame.bounds(out)
     override fun hit(x: Float, y: Float, pad: Float) = frame.contains(x, y, pad)
     override fun transformed(t: SelTransform) = copy(frame = frame.transformed(t))
     override fun withId(id: Long) = copy(id = id)
     override fun withLocked(locked: Boolean) = copy(locked = locked)
+    override fun withMeta(meta: ObjMeta) = copy(meta = meta)
 
     fun flippedH() = copy(flipX = !flipX)
     fun flippedV() = copy(flipY = !flipY)

@@ -45,7 +45,10 @@ import vn.noteri.feature.library.NoteriSheet
 /** Colour (5 defaults + recent + more) and size (5 presets + slider) for one tool. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BrushSheet(tool: ToolSpec, pref: BrushPref, recent: List<Int>, onChange: (BrushPref) -> Unit, onDismiss: () -> Unit) {
+fun BrushSheet(
+    tool: ToolSpec, pref: BrushPref, recent: List<Int>, onChange: (BrushPref) -> Unit, onDismiss: () -> Unit,
+    saved: List<Int> = emptyList(), onToggleSaved: (Int) -> Unit = {},
+) {
     val c = NoteriTheme.colors
     var cur by remember(tool.id) { mutableStateOf(pref) }
     var more by remember { mutableStateOf(false) }
@@ -59,6 +62,15 @@ fun BrushSheet(tool: ToolSpec, pref: BrushPref, recent: List<Int>, onChange: (Br
                     Label(stringResource(R.string.editor_recent_colors))
                     SwatchRow(recent, cur.argb) { set(cur.copy(argb = it)) }
                 }
+                if (saved.isNotEmpty()) {
+                    Label(stringResource(R.string.editor_saved_colors))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        for (col in saved) SwatchDot(col, col == cur.argb, EditorTokens.swatchBig) { set(cur.copy(argb = col)) }
+                    }
+                }
+                val isSaved = cur.argb in saved
+                Text(stringResource(if (isSaved) R.string.editor_unsave_color else R.string.editor_save_color), style = NoteriTheme.type.label, color = c.accent,
+                    modifier = Modifier.pressScale({ onToggleSaved(cur.argb) }, role = Role.Button).padding(vertical = Space.s))
                 if (more) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                         for (col in EXTRA) SwatchDot(col, col == cur.argb, EditorTokens.swatchBig) { set(cur.copy(argb = col)) }

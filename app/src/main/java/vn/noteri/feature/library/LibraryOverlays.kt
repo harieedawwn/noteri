@@ -50,6 +50,7 @@ sealed interface Overlay {
     data class Rename(val target: Target) : Overlay
     data class PaperOf(val doc: Doc) : Overlay
     data class ColorOf(val folder: Folder) : Overlay
+    data class IconOf(val folder: Folder) : Overlay
     data class MoveOf(val target: Target) : Overlay
     data object Record : Overlay
     data class Player(val doc: Doc) : Overlay
@@ -147,6 +148,9 @@ fun LibraryOverlays(
         is Overlay.ColorOf -> NoteriSheet(state::close, stringResource(R.string.action_folder_color)) {
             FolderColorPicker(ov.folder.colorIndex, { vm.recolor(ov.folder, it); state.close() })
         }
+        is Overlay.IconOf -> NoteriSheet(state::close, stringResource(R.string.action_folder_icon)) {
+            FolderIconPicker(ov.folder.icon, ov.folder.colorIndex, { vm.setIcon(ov.folder, it); state.close() })
+        }
         is Overlay.MoveOf -> {
             val t = ov.target
             val exclude = if (t is Target.OfFolder) descendantIds(data.folders, t.folder.id).toSet() else emptySet()
@@ -166,12 +170,16 @@ private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryVi
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val unsupported = stringResource(R.string.widget_pin_unsupported)
+    val movedOut = stringResource(R.string.moved_out)
+    val movedRoot = stringResource(R.string.moved_root)
+    fun movedMsg(p: Folder?) = if (p == null) movedRoot else String.format(movedOut, p.name)
     when (t) {
         is Target.OfDoc -> Column {
             ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
             ActionRow(NoteriIcons.Palette, stringResource(R.string.action_paper), { state.open(Overlay.PaperOf(t.doc)) })
             ActionRow(NoteriIcons.Copy, stringResource(R.string.action_duplicate), { state.close(); vm.duplicate(t.doc) })
             ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
+            if (t.doc.folderId != null) ActionRow(NoteriIcons.ArrowUp, stringResource(R.string.action_move_up), { state.close(); vm.moveUp(t.doc) { p -> state.message = movedMsg(p) } })
             ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), {
                 state.close()
                 scope.launch { if (!vn.noteri.widget.WidgetPinner.pin(context, t.doc)) state.message = unsupported }
@@ -187,6 +195,8 @@ private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryVi
             ActionRow(NoteriIcons.Archive, stringResource(R.string.backup_folder), { state.close(); pick.launch("${t.folder.name.ifBlank { "Noteri" }}.noteri") })
             ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
             ActionRow(NoteriIcons.Palette, stringResource(R.string.action_folder_color), { state.open(Overlay.ColorOf(t.folder)) })
+            ActionRow(NoteriIcons.Star, stringResource(R.string.action_folder_icon), { state.open(Overlay.IconOf(t.folder)) })
+            if (t.folder.parentId != null) ActionRow(NoteriIcons.ArrowUp, stringResource(R.string.action_move_up), { state.close(); vm.moveUp(t.folder) { p -> state.message = movedMsg(p) } })
             ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
             ActionRow(NoteriIcons.Trash, stringResource(R.string.action_delete), { state.close(); vm.delete(t.folder) }, danger = true)
         }

@@ -67,7 +67,14 @@ object PaperColors {
     val blue = Color(0xFFE3ECF8)
     val mint = Color(0xFFE2F1E6)
     val yellow = Color(0xFFFFF4C2)
-    val all = listOf(white, cream, pink, blue, mint, yellow)
+    /** Dark board (legacy #2B2B2B): lines and dots switch to light ink, see [isDark]. */
+    val board = Color(0xFF2B2B2B)
+    val all = listOf(white, cream, pink, blue, mint, yellow, board)
+    val boardLine = Color.White.copy(alpha = 0.16f)
+    val boardGrid = Color.White.copy(alpha = 0.12f)
+    fun isDark(colorIndex: Int) = all[colorIndex.coerceIn(0, all.lastIndex)] == board
+    fun line(colorIndex: Int) = if (isDark(colorIndex)) boardLine else lineInk
+    fun grid(colorIndex: Int) = if (isDark(colorIndex)) boardGrid else gridInk
     val lineInk = Color(0xFF2F4FD0).copy(alpha = 0.16f)
     val gridInk = Ink.copy(alpha = 0.09f)
 }

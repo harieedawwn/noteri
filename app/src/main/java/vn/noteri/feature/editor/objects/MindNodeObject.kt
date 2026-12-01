@@ -7,6 +7,11 @@ import android.graphics.RectF
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+import kotlin.math.atan2
+
+/** Line from a mind-map node to its parent. [argb] 0 follows the node colour. */
+@Serializable
+data class EdgeSpec(val style: ArrowStyle = ArrowStyle.CURVE, val head: HeadStyle = HeadStyle.NONE, val width: Float = 2.2f, val argb: Int = 0)
 
 /**
  * One node of a mind map. [parentId] 0 = root. Edges are not stored: a node draws a curve to its parent
@@ -21,12 +26,16 @@ data class MindNode(
     val argb: Int,
     val parentId: Long = 0L,
     override val locked: Boolean = false,
+    override val meta: ObjMeta = ObjMeta(),
+    /** Look of the line to the parent ("Đường thẳng / cong / gấp khúc", arrow head, width, colour). */
+    val edge: EdgeSpec = EdgeSpec(),
 ) : PageObject() {
     override fun bounds(out: FloatArray) = frame.bounds(out)
     override fun hit(x: Float, y: Float, pad: Float) = frame.contains(x, y, pad)
     override fun transformed(t: SelTransform) = copy(frame = frame.transformed(t))
     override fun withId(id: Long) = copy(id = id)
     override fun withLocked(locked: Boolean) = copy(locked = locked)
+    override fun withMeta(meta: ObjMeta) = copy(meta = meta)
     override val colorArgb get() = argb
     override fun withColor(argb: Int) = copy(argb = argb)
 
@@ -92,9 +101,19 @@ object MindNodeType : ObjectType<MindNode> {
             val ex = if (right) n.frame.x else n.frame.x + n.frame.w
             val sy = p.frame.cy; val ey = n.frame.cy
             val mx = (sx + ex) / 2
-            edge.color = n.argb
-            path.rewind(); path.moveTo(sx, sy); path.cubicTo(mx, sy, mx, ey, ex, ey)
+            val spec = n.edge
+            val col = if (spec.argb != 0) spec.argb else n.argb
+            edge.color = col; edge.strokeWidth = spec.width
+            path.rewind(); path.moveTo(sx, sy)
+            // Direction the line travels when it reaches the child (for the arrow head).
+            val angle: Float
+            when (spec.style) {
+                ArrowStyle.STRAIGHT -> { path.lineTo(ex, ey); angle = atan2(ey - sy, ex - sx) }
+                ArrowStyle.POLYLINE -> { path.lineTo(mx, sy); path.lineTo(mx, ey); path.lineTo(ex, ey); angle = if (right) 0f else Math.PI.toFloat() }
+                ArrowStyle.CURVE -> { path.cubicTo(mx, sy, mx, ey, ex, ey); angle = if (right) 0f else Math.PI.toFloat() }
+            }
             canvas.drawPath(path, edge)
+            ArrowHeads.draw(canvas, ex, ey, angle, spec.head, spec.width, col)
         }
     }
 

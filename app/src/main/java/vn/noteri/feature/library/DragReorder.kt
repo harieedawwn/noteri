@@ -34,6 +34,11 @@ class DragState {
         private set
     var overFolder by mutableStateOf<String?>(null)
         private set
+    /** True while the pointer is in the top-edge zone and the current folder has somewhere to go up to. */
+    var overUp by mutableStateOf(false)
+        private set
+    /** Set by the folder screen: dragging to the top edge moves the doc one level up. */
+    var upEnabled = false
     /** Docs in display order while a drag is live; null otherwise. */
     var live by mutableStateOf<List<String>?>(null)
         private set
@@ -64,6 +69,8 @@ class DragState {
         if (!moved && (at - startAt).getDistance() > SLOP) moved = true
         val window = at + origin
         overFolder = pockets.entries.firstOrNull { it.value.contains(window) }?.key
+        overUp = upEnabled && moved && at.y < UP_ZONE
+        if (overUp) return
         if (overFolder != null) return
         val id = dragId ?: return
         val hit = state.layoutInfo.visibleItemsInfo.firstOrNull { i ->
@@ -84,12 +91,12 @@ class DragState {
     internal val wasMoved get() = moved
 
     internal fun finish(): Result {
-        val r = Result(dragId, overFolder, live, moved)
-        dragId = null; overFolder = null; live = null
+        val r = Result(dragId, overFolder, live, moved, overUp)
+        dragId = null; overFolder = null; live = null; overUp = false
         return r
     }
 
-    class Result(val id: String?, val folderId: String?, val order: List<String>?, val moved: Boolean)
+    class Result(val id: String?, val folderId: String?, val order: List<String>?, val moved: Boolean, val up: Boolean = false)
 }
 
 /** Grid-level gesture. [onTap] = long-press without drag (menu). */
@@ -100,6 +107,7 @@ fun Modifier.dragReorder(
     docIds: List<String>,
     onReorder: (List<String>) -> Unit,
     onMoveToFolder: (String, String) -> Unit,
+    onMoveUp: ((String) -> Unit)? = null,
     onLongPressOnly: (String) -> Unit,
 ): Modifier {
     val ids = rememberUpdatedState(docIds)
@@ -131,7 +139,7 @@ fun Modifier.dragReorder(
                     drag.move(change.position, grid)
                 }
             },
-            onDragEnd = { finishDrag(drag, ids.value, onReorder, onMoveToFolder, onLongPressOnly) },
+            onDragEnd = { finishDrag(drag, ids.value, onReorder, onMoveToFolder, onLongPressOnly, onMoveUp) },
             onDragCancel = { drag.finish() },
         )
     }
@@ -139,11 +147,12 @@ fun Modifier.dragReorder(
 
 private fun finishDrag(
     drag: DragState, ids: List<String>, onReorder: (List<String>) -> Unit,
-    onMove: (String, String) -> Unit, onPress: (String) -> Unit,
+    onMove: (String, String) -> Unit, onPress: (String) -> Unit, onUp: ((String) -> Unit)? = null,
 ) {
     val r = drag.finish()
     val id = r.id ?: return
     when {
+        r.up && onUp != null -> onUp(id)
         r.folderId != null -> onMove(id, r.folderId)
         !r.moved -> onPress(id)
         r.order != null && r.order != ids -> onReorder(r.order)
@@ -171,6 +180,7 @@ fun Modifier.dropTarget(drag: DragState, folderId: String): Modifier =
         .graphicsLayer { if (drag.overFolder == folderId) { scaleX = HOVER; scaleY = HOVER } }
 
 private const val SLOP = 24f
+private const val UP_ZONE = 56f
 private const val EDGE = 160f
 private const val SCROLL_STEP = 24f
 private const val FRAME_MS = 16L
