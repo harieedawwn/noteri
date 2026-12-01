@@ -151,7 +151,7 @@ private fun MockFolder(name: String, style: WidgetStyle) {
     val col = vn.noteri.core.design.FolderColors.all[1]
     Box(Modifier.fillMaxSize().padding(Space.s), Alignment.BottomCenter) {
         Box(Modifier.fillMaxSize().background(col.back, RoundedCornerShape(WidgetDims.d18)))
-        Box(Modifier.fillMaxWidth().padding(top = WidgetDims.d26).background(col.front, RoundedCornerShape(WidgetDims.d18)).padding(Space.m)) {
+        Box(Modifier.fillMaxWidth().padding(top = WidgetDims.d18).background(col.front, RoundedCornerShape(WidgetDims.d18)).padding(Space.m)) {
             Column {
                 Text(name, color = Color.White, fontSize = sp(14f, style.textScale), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("8 mục", color = Color.White.copy(alpha = 0.8f), fontSize = sp(11f, style.textScale))

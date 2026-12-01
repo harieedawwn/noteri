@@ -109,7 +109,7 @@ class WidgetLogicTest {
     @Test fun bitmapFitsBoxKeepsAspectAndRespectsBudget() {
         val a4 = 210f / 297f
         val s = WidgetBitmapSize.fit(600, 400, a4, Long.MAX_VALUE)
-        assertEquals(400, s.h); assertEquals((400 * a4).toInt(), s.w)
+        assertEquals(400, s.h); assertEquals(Math.round(400 * a4), s.w)
         val big = WidgetBitmapSize.fit(4000, 4000, a4, 1_000_000)
         assertTrue(big.w.toLong() * big.h <= 1_000_000)
         assertEquals(a4, big.w.toFloat() / big.h, 0.01f)

@@ -1,5 +1,5 @@
-Chọn tuần bắt đầu từ Thứ Hai hoặc Chủ nhật, lịch và dải tuần đổi theo.
-Nhắc việc mới tự lấy số phút bạn đã đặt trong Cài đặt.
-Có thể ẩn tiêu đề "Gần đây" trong Thư viện.
-Giấy note có thể mở sẵn chế độ gõ hoặc chế độ viết tay.
-Xuất PDF hoặc ảnh PNG từ menu của sổ.
+Thêm widget cho màn hình chính: trang ghi chú, giấy note, lịch tháng, lịch tuần.
+Widget Hôm nay có nút tích xong việc ngay trên màn hình chính.
+Thêm widget đếm ngược và widget thư mục.
+Chỉnh từng widget: màu nền, độ đục, viền, bo góc, cỡ chữ.
+Chạm vào widget trang để xem lớn, phóng to thu nhỏ bằng hai ngón.
