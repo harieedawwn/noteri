@@ -12,9 +12,14 @@ import vn.noteri.core.data.settings.InkPrefs
 import vn.noteri.core.data.settings.LibraryPrefs
 import vn.noteri.core.data.today.CalendarRepository
 import vn.noteri.core.data.today.TodayRepository
+import vn.noteri.feature.audio.AudioLibrary
+import vn.noteri.feature.audio.AudioRecorder
+import vn.noteri.feature.backup.BackupController
+import vn.noteri.feature.backup.BackupService
 import vn.noteri.feature.reminders.AlarmManagerScheduler
 import vn.noteri.feature.reminders.AlarmScheduler
 import vn.noteri.feature.settings.AppSettings
+import vn.noteri.feature.settings.ThemeMode
 import vn.noteri.feature.update.UpdateController
 
 /** Owns app-wide singletons (db, repositories, stores). Filled in by later phases; no DI framework. */
@@ -31,4 +36,19 @@ class AppContainer(val context: Context) {
     val pages = PageStore(docFiles)
     val inkPrefs = InkPrefs(context)
     val updates = UpdateController(context, settings, appScope)
+    val recorder by lazy { AudioRecorder(context, appScope) }
+    val audio by lazy { AudioLibrary(context, library, docFiles) }
+    val backupService by lazy {
+        BackupService(
+            db, docFiles, context.filesDir, context.cacheDir,
+            appVersion = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty(),
+            settings = { settings.current().let { mapOf("theme" to it.theme.name, "reduceEffects" to it.reduceEffects.toString()) } },
+            applySettings = { m ->
+                m["theme"]?.let { t -> ThemeMode.entries.firstOrNull { it.name == t }?.let { settings.setTheme(it) } }
+                m["reduceEffects"]?.let { settings.setReduceEffects(it.toBoolean()) }
+            },
+            afterRestore = { alarms.rescheduleAll() },
+        )
+    }
+    val backup by lazy { BackupController(context, backupService, appScope) }
 }

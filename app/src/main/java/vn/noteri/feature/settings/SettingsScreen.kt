@@ -2,6 +2,8 @@ package vn.noteri.feature.settings
 
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import vn.noteri.R
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.LargeTitleScaffold
+import vn.noteri.feature.backup.BackupDialogs
 import vn.noteri.feature.update.UpdateController
 
 /** Grouped settings list (docs/DESIGN.md). Rows owned by later phases show a "Sắp có" toast for now. */
@@ -35,6 +38,11 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val upToDate = stringResource(R.string.update_none)
     val failed = stringResource(R.string.update_failed)
     val checking by container.updates.checking.collectAsState()
+
+    val exportPick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { it?.let(container.backup::exportAll) }
+    val openPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(container.backup::open) }
+    val backupFileName = stringResource(R.string.backup_file_name, remember { java.time.LocalDate.now().toString() }) + ".noteri"
+    BackupDialogs(container.backup, container.backup.ui.collectAsState().value)
 
     LargeTitleScaffold(title = stringResource(R.string.settings), onBack = onBack) {
         section(R.string.settings_appearance) {
@@ -66,7 +74,11 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             SettingsRow(NoteriIcons.Library, stringResource(R.string.settings_widget_style), onClick = toast)
         }
         section(R.string.settings_backup) {
-            SettingsRow(NoteriIcons.Text, stringResource(R.string.settings_backup_restore), onClick = toast)
+            SettingsRow(NoteriIcons.Archive, stringResource(R.string.backup_all), onClick = { exportPick.launch(backupFileName) })
+            SettingsDivider()
+            SettingsRow(NoteriIcons.File, stringResource(R.string.backup_restore), onClick = { openPick.launch(arrayOf("*/*")) })
+            SettingsDivider()
+            SettingsRow(NoteriIcons.Folder, stringResource(R.string.backup_import_old), onClick = { openPick.launch(arrayOf("*/*")) })
         }
         section(R.string.settings_app) {
             SettingsRow(NoteriIcons.Check, stringResource(R.string.settings_check_update),

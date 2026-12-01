@@ -50,6 +50,14 @@ sealed interface Overlay {
     data class PaperOf(val doc: Doc) : Overlay
     data class ColorOf(val folder: Folder) : Overlay
     data class MoveOf(val target: Target) : Overlay
+    data object Record : Overlay
+    data class Player(val doc: Doc) : Overlay
+}
+
+/** Docs of kind AUDIO open in the player sheet; everything else goes to [onOpenDoc] (the editor). */
+fun openDocIn(state: OverlayState, data: LibraryData, onOpenDoc: (String) -> Unit): (String) -> Unit = { id ->
+    val d = data.docs.firstOrNull { it.id == id }
+    if (d != null && d.kind == vn.noteri.core.model.DocKind.AUDIO) state.open(Overlay.Player(d)) else onOpenDoc(id)
 }
 
 @Stable
@@ -78,15 +86,26 @@ fun LibraryOverlays(
     when (ov) {
         null -> Unit
         Overlay.Create -> NoteriSheet(state::close) {
+            val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+            val container = remember { (appCtx as vn.noteri.App).container }
+            val recState = container.recorder.state.collectAsState().value
+            val saved = stringResource(R.string.audio_saved)
+            val hold = vn.noteri.feature.audio.rememberQuickRecord(parentId, { state.open(Overlay.Record) }) { state.close(); state.message = saved }
             CreateTiles(
+                onAudioHold = hold, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
                 onNote = { state.close(); vm.createNote(parentId, onOpen) },
                 onPdf = { state.close(); state.message = soon },
                 onImage = { state.close(); state.message = soon },
-                onAudio = { state.close(); state.message = soon },
+                onAudio = { state.open(Overlay.Record) },
                 onFolder = { state.open(Overlay.NewFolder) },
             )
         }
+        Overlay.Record -> {
+            val saved = stringResource(R.string.audio_saved)
+            vn.noteri.feature.audio.RecorderSheet(parentId, { state.close(); state.message = saved }, state::close)
+        }
+        is Overlay.Player -> vn.noteri.feature.audio.PlayerSheet(ov.doc.id, ov.doc.title.ifBlank { stringResource(R.string.audio_record_title) }, state::close)
         Overlay.NewPage -> {
             val remembered = vm.paperDefault.collectAsState().value
             var paper by remember(remembered) { mutableStateOf(remembered) }

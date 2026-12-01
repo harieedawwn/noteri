@@ -14,3 +14,8 @@ with result summary. Wire Settings → Sao lưu rows.
 - [ ] Golden tests: v2 round-trip byte-equal; v1 import of a test-built file (strokes, text, image, mind map, PDF, audio);
       corrupt files give the right Vietnamese errors; a failed restore leaves data untouched.
 ## Log
+- Backup v2 = zip (`manifest.json` + `docs/<id>/**`), deterministic bytes; restore stages into `files/restore-tmp`, swaps dirs, then one Room transaction; failure rolls files back. Replace wipes rows with existing DAOs (no DAO edits).
+- Legacy v1 reader/converter in `feature/backup/legacy`. Strokes -> `pages/0.ink`; text/image/mind-map objs and edges are kept verbatim in `pages/0.legacy.json` because PageObject (P07) does not exist yet.
+- Audio: AAC recorder (pause/resume, live bars), library doc kind AUDIO (`audio/clip.<ext>` + `info.json`), player sheet with scrubbable waveform, import via SAF (in recorder sheet), hold-to-record on the create-sheet tile.
+- Small edits outside Touches (needed for wiring): AppContainer, SettingsScreen, library Sheets/LibraryOverlays/LibraryHost, strings.xml.
+- Local Robolectric tests blocked by Maven 429; tests verified on CI only.

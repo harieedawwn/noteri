@@ -63,7 +63,6 @@
     <string name="settings_widget">Widget</string>
     <string name="settings_widget_style">Kiểu widget</string>
     <string name="settings_backup">Sao lưu</string>
-    <string name="settings_backup_restore">Sao lưu và khôi phục</string>
     <string name="settings_app">Ứng dụng</string>
     <string name="settings_check_update">Kiểm tra cập nhật</string>
     <string name="settings_permissions">Quyền</string>
@@ -164,4 +163,63 @@
     <string name="cal_left">Dời trái</string>
     <string name="cal_right">Dời phải</string>
     <string name="cal_saved">Đã lưu độ lệch</string>
+
+    <!-- P08 sao lưu -->
+    <string name="backup_err_not_backup">Đây không phải tệp sao lưu của Noteri.</string>
+    <string name="backup_err_too_new">Tệp này do phiên bản Noteri mới hơn tạo ra. Hãy cập nhật ứng dụng rồi thử lại.</string>
+    <string name="backup_err_truncated">Tệp sao lưu bị cắt dở. Hãy sao lưu lại hoặc chép lại tệp.</string>
+    <string name="backup_err_invalid">Tệp sao lưu không hợp lệ hoặc đã bị hỏng.</string>
+    <string name="backup_err_incomplete">Tệp sao lưu bị thiếu dữ liệu.</string>
+    <string name="backup_err_no_space">Không đủ dung lượng trống. Dữ liệu hiện có vẫn nguyên vẹn.</string>
+    <string name="backup_err_failed">Không thực hiện được. Dữ liệu hiện có vẫn nguyên vẹn.</string>
+    <string name="backup_all">Sao lưu tất cả</string>
+    <string name="backup_restore">Khôi phục từ tệp</string>
+    <string name="backup_import_old">Nhập từ bản cũ</string>
+    <string name="backup_working_export">Đang sao lưu…</string>
+    <string name="backup_working_read">Đang đọc tệp…</string>
+    <string name="backup_working_restore">Đang khôi phục…</string>
+    <string name="backup_working_replace">Đang thay thế dữ liệu…</string>
+    <string name="backup_cancel">Hủy</string>
+    <string name="backup_restore_title">Khôi phục từ sao lưu</string>
+    <string name="backup_scope_all">Bản sao lưu toàn bộ</string>
+    <string name="backup_scope_folder">Thư mục “%1$s”</string>
+    <string name="backup_scope_folder_plain">Một thư mục</string>
+    <string name="backup_info">%1$s · %2$d mục · %3$d thư mục · %4$s</string>
+    <string name="backup_mode_add">Thêm vào hiện có</string>
+    <string name="backup_mode_replace">Thay thế tất cả</string>
+    <string name="backup_mode_add_hint">Dữ liệu hiện tại được giữ nguyên.</string>
+    <string name="backup_mode_replace_hint">Xóa toàn bộ dữ liệu hiện có trên máy rồi thay bằng nội dung tệp, gồm cả cài đặt giao diện. Không thể hoàn tác.</string>
+    <string name="backup_do_restore">Khôi phục</string>
+    <string name="backup_confirm_replace">Thay thế toàn bộ dữ liệu hiện có bằng bản sao lưu này? Không thể hoàn tác.</string>
+    <string name="backup_confirm_replace_do">Thay thế</string>
+    <string name="backup_done_export">Đã sao lưu %1$d mục.</string>
+    <string name="backup_done_restore">Đã khôi phục %1$d mục.</string>
+    <string name="backup_done_import">Đã nhập %1$s.</string>
+    <string name="backup_unreadable">%1$d mục không đọc được.</string>
+    <string name="backup_count_notebooks">%1$d vở</string>
+    <string name="backup_count_pdfs">%1$d PDF</string>
+    <string name="backup_count_images">%1$d ảnh</string>
+    <string name="backup_count_audios">%1$d ghi âm</string>
+    <string name="backup_ok">Xong</string>
+    <string name="backup_file_name">Noteri %1$s</string>
+
+    <!-- P08 ghi âm -->
+    <string name="audio_record_title">Ghi âm</string>
+    <string name="audio_recording">Đang ghi…</string>
+    <string name="audio_paused">Đã tạm dừng</string>
+    <string name="audio_denied">Chưa cho phép dùng micro. Bật quyền micro trong Cài đặt để ghi âm.</string>
+    <string name="audio_busy">Không mở được micro. Có thể ứng dụng khác đang dùng.</string>
+    <string name="audio_discard">Bỏ bản ghi</string>
+    <string name="audio_save">Lưu bản ghi</string>
+    <string name="audio_pause">Tạm dừng</string>
+    <string name="audio_resume">Tiếp tục ghi</string>
+    <string name="audio_play">Phát</string>
+    <string name="audio_pause_play">Dừng phát</string>
+    <string name="audio_seek">Thanh thời gian, chạm hoặc kéo để tua</string>
+    <string name="audio_unplayable">Không phát được bản ghi này.</string>
+    <string name="audio_saved">Đã lưu bản ghi</string>
+    <string name="audio_hold_hint">Giữ để ghi nhanh</string>
+    <string name="audio_hold_recording">Đang ghi · thả để lưu</string>
+    <string name="audio_import">Nhập tệp âm thanh</string>
+    <string name="audio_import_failed">Không đọc được tệp âm thanh này.</string>
 </resources>

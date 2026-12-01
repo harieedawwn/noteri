@@ -34,6 +34,7 @@ import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.model.Folder
+import vn.noteri.feature.audio.tapOrHold
 
 /** Bottom sheet with the app's surface and a width cap for tablets. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +70,10 @@ fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boo
 
 /** Equal-size create tiles, two per row (features.md "Create sheet"). */
 @Composable
-fun CreateTiles(onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit) {
+fun CreateTiles(
+    onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit,
+    onAudioHold: (Boolean) -> Unit = {}, audioRecording: Boolean = false,
+) {
     val tiles = listOf(
         Triple(NoteriIcons.File, R.string.create_page, onPage),
         Triple(NoteriIcons.Note, R.string.create_note, onNote),
@@ -82,13 +86,16 @@ fun CreateTiles(onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onIma
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                 row.forEach { (icon, label, action) ->
+                    val isAudio = label == R.string.create_audio
+                    val press = if (isAudio) Modifier.tapOrHold(action, onAudioHold) else Modifier.clickable(onClick = action)
                     Column(
                         Modifier.weight(1f).heightIn(min = Sizes.touch * 2).background(NoteriTheme.colors.surface2, Shapes.card)
-                            .clickable(onClick = action).padding(Space.l).semantics { role = Role.Button },
+                            .then(press).padding(Space.l).semantics { role = Role.Button },
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Icon(icon, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.icon))
-                        Text(stringResource(label), style = NoteriTheme.type.headline, color = NoteriTheme.colors.ink,
+                        Text(stringResource(if (isAudio && audioRecording) R.string.audio_hold_recording else label),
+                            style = NoteriTheme.type.headline, color = if (isAudio && audioRecording) NoteriTheme.colors.danger else NoteriTheme.colors.ink,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.m))
                     }
                 }

@@ -34,7 +34,8 @@ fun LibraryHome(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
+    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val recent = remember(data, filter, sort) { vm.recent(data, filter, sort) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
@@ -47,7 +48,7 @@ fun LibraryHome(
                 )
             },
         )
-        LibraryOverlays(overlays, vm, data, parentId = null, onOpen = onOpenDoc,
+        LibraryOverlays(overlays, vm, data, parentId = null, onOpen = open,
             snackPadding = PaddingValues(bottom = Sizes.tabBarHeight + Space.xxl + nav, start = Space.screen, end = Space.screen))
     }
 }
@@ -65,12 +66,13 @@ fun FolderHost(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
+    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)
         AddButton({ overlays.open(Overlay.Create) }, Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav + Sizes.tabBarGap))
-        LibraryOverlays(overlays, vm, data, parentId = folderId, onOpen = onOpenDoc,
+        LibraryOverlays(overlays, vm, data, parentId = folderId, onOpen = open,
             snackPadding = PaddingValues(bottom = Sizes.addButton + Space.xxl + nav, start = Space.screen, end = Space.screen))
     }
 }
@@ -80,7 +82,8 @@ fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> 
     val data by vm.data.collectAsState()
     val columns by vm.columns.collectAsState()
     val overlays = remember { OverlayState() }
-    val actions = remember(onOpenDoc, onOpenFolder, vm) { LibraryActions(onOpenDoc, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
+    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     SearchScreen(data, columns, onBack, actions)
-    LibraryOverlays(overlays, vm, data, parentId = null, onOpen = onOpenDoc, snackPadding = PaddingValues(bottom = Space.xxl))
+    LibraryOverlays(overlays, vm, data, parentId = null, onOpen = open, snackPadding = PaddingValues(bottom = Space.xxl))
 }
