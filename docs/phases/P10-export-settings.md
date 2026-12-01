@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: CLAIMED 04:16Z 2026-12-01
 Needs: P06, P07
 Touches: app/src/main/java/vn/noteri/feature/export/**, app/src/main/java/vn/noteri/feature/settings/**, app/src/main/java/vn/noteri/core/design/**, app/src/main/java/vn/noteri/core/data/settings/**, app/src/test/**
 Model: Sonnet 5.5 · medium — export goes through the existing PageRenderer; settings are plain rows
