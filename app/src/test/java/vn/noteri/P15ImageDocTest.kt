@@ -120,7 +120,12 @@ class P15ImageDocTest {
         }
         // postInvalidateOnAnimation needs the Choreographer clock to move, or the capture shows the pre-load frame.
         repeat(10) { org.robolectric.shadows.ShadowLooper.idleMainLooper(40, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle(); Thread.sleep(30) }
+        val probe = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { backdrop.draw(Canvas(probe), 0, 0f, 0f, 40f, 30f); backdrop.onChange() }
+        repeat(5) { org.robolectric.shadows.ShadowLooper.idleMainLooper(40, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle(); Thread.sleep(30) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         org.junit.Assert.assertTrue("photo was never decoded", decoded.get())
+        // The backdrop itself must have the photo by now (paper is white, the photo is not).
+        org.junit.Assert.assertNotEquals("backdrop still draws plain paper", android.graphics.Color.WHITE, probe.getPixel(20, 15))
     }
 }
