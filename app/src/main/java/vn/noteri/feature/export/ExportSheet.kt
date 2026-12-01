@@ -1,5 +1,6 @@
 package vn.noteri.feature.export
 
+import vn.noteri.core.sound.UiSound
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -65,7 +66,7 @@ fun ExportSheet(source: ExportSource, current: Int, title: String, isPdfDoc: Boo
             val ok = ExportFiles.write(exporter, source, o, current, title) { ctx.contentResolver.openOutputStream(uri, "w") }
             busy = false
             if (ok == null) Toast.makeText(ctx, empty, Toast.LENGTH_SHORT).show()
-            else if (!ok) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show() else onDismiss()
+            else if (!ok) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show() else { UiSound.Success.play(); onDismiss() }
         }
     }
 
@@ -98,7 +99,7 @@ fun ExportSheet(source: ExportSource, current: Int, title: String, isPdfDoc: Boo
                     busy = false
                     if (ok == null) Toast.makeText(ctx, empty, Toast.LENGTH_SHORT).show()
                     else if (!ok) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show()
-                    else { ExportFiles.share(ctx, f, ExportFiles.mime(ext)); onDismiss() }
+                    else { UiSound.Success.play(); ExportFiles.share(ctx, f, ExportFiles.mime(ext)); onDismiss() }
                 }
             }
         }

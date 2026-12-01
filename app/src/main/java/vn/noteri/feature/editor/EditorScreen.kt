@@ -1,5 +1,6 @@
 package vn.noteri.feature.editor
 
+import vn.noteri.core.sound.UiSound
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -202,7 +203,7 @@ fun EditorContent(
             }
             ToolDock(
                 tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
-                collapsed = ui.drawing, onSelect = { onTool(it.id) },
+                collapsed = ui.drawing, onSelect = { UiSound.Tool.play(); onTool(it.id) },
                 onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; else -> Sheet.BRUSH } },
                 onDragEdge = if (tablet) { e -> dockEdge = e } else null,
                 modifier = Modifier.align(align).navigationBarsPadding()

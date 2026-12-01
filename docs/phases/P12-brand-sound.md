@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-01T07:14Z (was PARTIAL)
+Status: DONE
 Needs: P10
 Touches: app/src/main/res/{drawable,mipmap-anydpi-v26,raw}/**, app/src/main/java/vn/noteri/core/sound/**, app/src/main/java/vn/noteri/feature/intro/**, app/src/main/java/vn/noteri/MainActivity.kt, app/src/main/java/vn/noteri/feature/settings/**, app/src/test/**, assets/**
 Model: Sonnet 5.5 · medium — logo paths, timeline and sound slots are fully specified; the user already picked them
@@ -27,3 +27,5 @@ Read: docs/spec/brand-and-sound.md (all), assets-src/logo/, assets-src/sounds/, 
 - REMAINING (files owned by P11/other phases): Open/Close (nav transitions in nav/NoteriNavHost or editor/library open+back), Sheet (library Sheets.kt, today TodaySheets, export), Delete (UndoSnack show / library delete), Tool (editor tool dock), Success for export done + backup done. Add credits for the sound kit already in assets/CREDITS.md.
 - Gotcha: no emoji/hex/dp literals outside core/design (DesignRulesTest): logo colours use Color.parseColor; sizes in Dimens.
 - Local gradle test blocked by Maven 429 for robolectric; use CI. main CI failure at 618f136 is P11ParityTest (lineStyleChangesArrowsAndMindEdges, textStepScalesAndClamps), not P12.
+- Wiring finished: Sheet (NoteriSheet LaunchedEffect, covers every sheet incl. ⋯ menu), Delete (library SnackLayer when undo appears), Open (openDoc in NoteriNavHost, also today cards), Close (editor + folder back), Tool (editor ToolDock onSelect), Success (export save+share, backup Done dialog). Widget-picker icon: receivers already show the app launcher icon (new logo), so no manifest change. Credits already in assets/CREDITS.md.
+- Slot grep: `grep -rn "UiSound\.\|soundClick" app/src/main`.

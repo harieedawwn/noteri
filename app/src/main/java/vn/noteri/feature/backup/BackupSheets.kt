@@ -1,5 +1,7 @@
 package vn.noteri.feature.backup
 
+import androidx.compose.runtime.LaunchedEffect
+import vn.noteri.core.sound.UiSound
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,11 +54,11 @@ fun BackupDialogs(ctl: BackupController, state: BackupUi) {
             confirmButton = { TextButton(onClick = ctl::cancel) { Text(stringResource(R.string.backup_cancel)) } },
         )
         is BackupUi.Choose -> ChooseSheet(ctl, state.file)
-        is BackupUi.Done -> AlertDialog(
+        is BackupUi.Done -> { LaunchedEffect(state) { UiSound.Success.play() }; AlertDialog(
             onDismissRequest = ctl::dismiss, shape = Shapes.dialog, containerColor = NoteriTheme.colors.surface,
             text = { Text(state.text, style = NoteriTheme.type.body) },
             confirmButton = { TextButton(onClick = ctl::dismiss) { Text(stringResource(R.string.backup_ok)) } },
-        )
+        ) }
         is BackupUi.Error -> AlertDialog(
             onDismissRequest = ctl::dismiss, shape = Shapes.dialog, containerColor = NoteriTheme.colors.surface,
             text = { Text(stringResource(state.message), style = NoteriTheme.type.body) },

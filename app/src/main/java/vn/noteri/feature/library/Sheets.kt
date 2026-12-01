@@ -1,5 +1,7 @@
 package vn.noteri.feature.library
 
+import androidx.compose.runtime.LaunchedEffect
+import vn.noteri.core.sound.UiSound
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +43,7 @@ import vn.noteri.feature.audio.tapOrHold
 @Composable
 fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable () -> Unit) {
     val c = NoteriTheme.colors
+    LaunchedEffect(Unit) { UiSound.Sheet.play() }
     ModalBottomSheet(
         onDismissRequest = onDismiss, containerColor = c.surface, shape = Shapes.sheet, sheetMaxWidth = Sizes.sheetMaxWidth,
     ) {

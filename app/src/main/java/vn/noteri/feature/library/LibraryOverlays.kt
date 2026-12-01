@@ -1,5 +1,7 @@
 package vn.noteri.feature.library
 
+import androidx.compose.runtime.LaunchedEffect
+import vn.noteri.core.sound.UiSound
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -214,6 +216,7 @@ private fun targetName(t: Target): String = when (t) {
 private fun SnackLayer(state: OverlayState, vm: LibraryViewModel, pad: PaddingValues) {
     val undo = vm.undo.collectAsState().value
     val msg = state.message
+    LaunchedEffect(undo) { if (undo != null) UiSound.Delete.play() }
     Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.BottomCenter) {
         when {
             undo != null -> UndoSnack(

@@ -1,5 +1,6 @@
 package vn.noteri.nav
 
+import vn.noteri.core.sound.UiSound
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
@@ -36,7 +37,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val container = (LocalContext.current.applicationContext as App).container
     // One instance for the whole graph: undo state and filters are shared by the library, folder and search screens.
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
-    val openDoc: (String) -> Unit = { nav.navigate(Route.Editor(it)) }
+    val openDoc: (String) -> Unit = { UiSound.Open.play(); nav.navigate(Route.Editor(it)) }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
     val pdfImport = vn.noteri.feature.pdf.rememberPdfImport(container, openDoc)
     val thumbs = remember(container) { InkThumbnails(container) }
@@ -58,7 +59,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             }
             composable<Route.FolderView> { e ->
                 val args = e.toRoute<Route.FolderView>()
-                Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, { nav.popBackStack() }, openDoc, openFolder) }
+                Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, { UiSound.Close.play(); nav.popBackStack() }, openDoc, openFolder) }
             }
             composable<Route.Search> {
                 Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, { nav.popBackStack() }, openDoc, openFolder) }
@@ -66,7 +67,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
                 Scoped(this@SharedTransitionLayout, this) {
-                    EditorHost(args.docId, args.page, onBack = { nav.popBackStack() }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                    EditorHost(args.docId, args.page, onBack = { UiSound.Close.play(); nav.popBackStack() }, onCalibrate = { nav.navigate(Route.Calibrate) })
                 }
             }
             composable<Route.Settings> {
