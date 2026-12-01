@@ -37,6 +37,9 @@ class ImageBackdrop(
     private val dst = RectF()
     private var closed = false
 
+    /** The last load failure, for tests and logs. */
+    var error: Throwable? = null; private set
+
     override fun reset() = Unit
     override fun update(layout: PageLayout, first: Int, last: Int, wx0: Float, wy0: Float, wx1: Float, wy1: Float, scale: Float, fit: Float) = Unit
 
@@ -49,9 +52,17 @@ class ImageBackdrop(
         val bmp = cache.get(id)
         if (bmp != null) { dst.set(l, t, r, b); canvas.drawBitmap(bmp, null, dst, paint) }
         else if (loading.add(id)) scope.launch {
-            val loaded = withContext(decodeContext) { decode(id) }
-            if (!closed && loaded != null) cache.put(id, loaded)
-            loading.remove(id)
+            try {
+                val loaded = withContext(decodeContext) { decode(id) }
+                if (!closed && loaded != null) cache.put(id, loaded)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                error = e
+                throw e
+            } catch (e: Exception) {
+                error = e // a photo that cannot load stays on plain paper
+            } finally {
+                loading.remove(id)
+            }
             if (!closed) onChange()
         }
         return true

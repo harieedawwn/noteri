@@ -126,6 +126,6 @@ class P15ImageDocTest {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
         org.junit.Assert.assertTrue("photo was never decoded", decoded.get())
         // The backdrop itself must have the photo by now (paper is white, the photo is not).
-        org.junit.Assert.assertNotEquals("backdrop still draws plain paper", android.graphics.Color.WHITE, probe.getPixel(20, 15))
+        org.junit.Assert.assertNotEquals("backdrop still draws plain paper; error=${backdrop.error} cause=${backdrop.error?.stackTraceToString()?.take(600)}", android.graphics.Color.WHITE, probe.getPixel(20, 15))
     }
 }
