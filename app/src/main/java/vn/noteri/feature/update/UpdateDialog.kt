@@ -55,7 +55,7 @@ fun UpdateDialog(state: UpdateUi, hero: ImageBitmap?, actions: UpdateActions) {
         Column(
             Modifier.padding(horizontal = Space.xl).fillMaxWidth().heightIn(max = Sizes.updateCardMax)
                 .material(Shapes.dialog).clip(Shapes.dialog)
-                .animateContentSize(Motion.standard(Motion.MEDIUM_MS)),
+                .then(if (NoteriTheme.reducedMotion) Modifier else Modifier.animateContentSize(Motion.standard(Motion.MEDIUM_MS))),
         ) {
             val info = when (shown) {
                 is UpdateUi.Available -> shown.info

@@ -45,6 +45,15 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose_stability.conf"))
+    // Stability reports for reviews: ./gradlew compileDebugKotlin -PcomposeReports
+    if (providers.gradleProperty("composeReports").isPresent) {
+        reportsDestination.set(layout.buildDirectory.dir("compose_reports"))
+        metricsDestination.set(layout.buildDirectory.dir("compose_reports"))
+    }
+}
+
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

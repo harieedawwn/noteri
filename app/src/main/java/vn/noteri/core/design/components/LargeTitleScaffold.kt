@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -119,7 +120,7 @@ internal fun LargeTitleText(title: String, subtitle: String?, collapse: () -> Fl
     val type = NoteriTheme.type
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s)) {
         Text(title, style = type.largeTitle, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.graphicsLayer { alpha = 1f - collapse() })
+            modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - collapse() })
         if (subtitle != null) Text(subtitle, style = type.body, color = c.ink2, modifier = Modifier.padding(top = Space.xs))
     }
 }
