@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { loaded.value = settings.current() }
         requestHighestRefreshRate()
         takePdf(intent)
+        takeLink(intent)
         val reduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
             val prefs by settings.flow.collectAsState(initial = null)
@@ -73,6 +74,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takePdf(intent)
+        takeLink(intent)
+    }
+
+    /** `noteri://doc/<id>?page=n`, `noteri://folder/<id>`, `noteri://today` from a widget. */
+    private fun takeLink(i: Intent?) {
+        val u = i?.data ?: return
+        if (u.scheme == "noteri") (application as App).container.incomingLink.value = u
     }
 
     /** A PDF opened or shared from another app becomes a new document (feature/pdf imports it). */

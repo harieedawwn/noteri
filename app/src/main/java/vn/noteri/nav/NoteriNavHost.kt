@@ -23,6 +23,8 @@ import vn.noteri.feature.library.thumbs.LocalThumbnails
 import vn.noteri.feature.editor.EditorHost
 import vn.noteri.feature.calibrate.CalibrateHost
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import vn.noteri.feature.onboarding.PermissionsScreen
 import vn.noteri.feature.settings.SettingsScreen
 
@@ -81,6 +83,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
         }
     }
     vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
+    WidgetLinks(container.incomingLink, onboardingDone) { target -> if (target != null) nav.navigate(target) }
     }
 }
 
@@ -91,3 +94,20 @@ private fun Scoped(
     anim: androidx.compose.animation.AnimatedVisibilityScope,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(LocalSharedScope provides shared, LocalAnimatedScope provides anim, content = content)
+
+/** Turns a widget's `noteri://` link into a route once (docs and folders need the library, so onboarding goes first). */
+@Composable
+private fun WidgetLinks(link: kotlinx.coroutines.flow.MutableStateFlow<android.net.Uri?>, ready: Boolean, go: (Route?) -> Unit) {
+    val u by link.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(u, ready) {
+        val uri = u ?: return@LaunchedEffect
+        if (!ready) return@LaunchedEffect
+        link.value = null
+        val id = uri.lastPathSegment
+        when (uri.host) {
+            "doc" -> if (id != null) go(Route.Editor(id, uri.getQueryParameter("page")?.toIntOrNull() ?: 0))
+            "folder" -> if (id != null) go(Route.FolderView(id))
+            else -> go(null)
+        }
+    }
+}

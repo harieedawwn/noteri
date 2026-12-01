@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_page">Trang ghi chú</string>
+    <string name="widget_sticky">Giấy note</string>
+    <string name="widget_month">Tháng</string>
+    <string name="widget_week">Tuần</string>
+    <string name="widget_agenda">Hôm nay</string>
+    <string name="widget_countdown">Đếm ngược</string>
+    <string name="widget_folder">Thư mục</string>
+    <string name="widget_page_desc">Một trang trong sổ của cậu, hiện đúng nét viết và màu giấy</string>
+    <string name="widget_sticky_desc">Một ghi chú nhanh dán ngay màn hình chính</string>
+    <string name="widget_month_desc">Lịch cả tháng, tô màu từng ngày và hiện việc cần làm</string>
+    <string name="widget_week_desc">Bảy ngày trong tuần với việc nổi bật của mỗi ngày</string>
+    <string name="widget_agenda_desc">Lịch và việc cần làm hôm nay, chạm để đánh dấu xong</string>
+    <string name="widget_countdown_desc">Còn bao nhiêu ngày tới ngày quan trọng</string>
+    <string name="widget_folder_desc">Mở nhanh một thư mục</string>
+
+    <string name="widget_pick_page">Chạm để chọn trang</string>
+    <string name="widget_pick_note">Chạm để chọn ghi chú</string>
+    <string name="widget_pick_countdown">Chạm để chọn ngày đếm ngược</string>
+    <string name="widget_pick_folder">Chạm để chọn thư mục</string>
+    <string name="widget_pick_empty">Chưa có gì để chọn</string>
+    <string name="widget_pick_notebook">Chọn sổ</string>
+    <string name="widget_pick_note_title">Chọn ghi chú</string>
+    <string name="widget_pick_folder_title">Chọn thư mục</string>
+    <string name="widget_pick_countdown_title">Chọn ngày đếm ngược</string>
+    <string name="widget_page_number">Trang %1$d</string>
+    <string name="widget_days_left">ngày nữa</string>
+    <string name="widget_days_passed">ngày trước</string>
+    <string name="widget_folder_count">%1$d mục</string>
+    <string name="widget_agenda_empty">Hôm nay chưa có việc gì</string>
+    <string name="widget_open_in_app">Mở trong Noteri</string>
+    <string name="widget_day_empty">Ngày này chưa có gì</string>
+    <string name="widget_add_todo">Thêm việc</string>
+    <string name="widget_add_todo_hint">Việc cần làm</string>
+
+    <string name="widget_done">Xong</string>
+    <string name="widget_bg_opacity">Độ đục nền</string>
+    <string name="widget_background">Nền</string>
+    <string name="widget_bg_paper">Giấy</string>
+    <string name="widget_bg_clear">Trong suốt</string>
+    <string name="widget_bg_dark">Tối</string>
+    <string name="widget_bg_system">Theo hệ thống</string>
+    <string name="widget_border">Viền</string>
+    <string name="widget_border_none">Không</string>
+    <string name="widget_border_thin">Mảnh</string>
+    <string name="widget_border_thick">Đậm</string>
+    <string name="widget_corner">Bo góc</string>
+    <string name="widget_text_size">Cỡ chữ</string>
+    <string name="widget_accent">Màu nhấn</string>
+    <string name="widget_tap_zoom">Chạm để xem lớn</string>
+    <string name="widget_pin">Ghim ra màn hình chính</string>
+    <string name="widget_pin_unsupported">Màn hình chính của máy không cho ghim tự động. Hãy giữ lâu chỗ trống rồi chọn Widget.</string>
+</resources>

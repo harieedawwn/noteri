@@ -56,4 +56,7 @@ class AppContainer(val context: Context) {
         )
     }
     val backup by lazy { BackupController(context, backupService, appScope) }
+    val widgetStyles by lazy { vn.noteri.widget.WidgetStyleStore(context) }
+    /** A `noteri://` link from a widget; the nav host consumes it. */
+    val incomingLink = MutableStateFlow<android.net.Uri?>(null)
 }

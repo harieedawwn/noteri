@@ -2,4 +2,6 @@
 <resources>
     <color name="splash_bg">#F7F5F0</color>
     <color name="icon_bg">#2F4FD0</color>
+    <color name="widget_preview_bg">#FBF3DC</color>
+    <color name="widget_preview_text">#16181D</color>
 </resources>

@@ -1,0 +1,70 @@
+package vn.noteri.widget
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceModifier
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider as FixedColor
+import androidx.glance.color.ColorProvider as DayNight
+import androidx.glance.unit.ColorProvider
+import java.time.LocalDate
+
+internal fun fixed(c: Color): ColorProvider = FixedColor(c)
+internal fun WidgetPalette.bgP() = DayNight(bgDay, bgNight)
+internal fun WidgetPalette.textP() = DayNight(textDay, textNight)
+internal fun WidgetPalette.text2P() = DayNight(text2Day, text2Night)
+internal fun WidgetPalette.accentP() = DayNight(accentDay, accentNight)
+internal fun WidgetPalette.lineP() = DayNight(lineDay, lineNight)
+
+internal fun textStyle(color: ColorProvider, size: Float, scale: Float = 1f, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(color = color, fontSize = (size * scale).sp, fontWeight = weight)
+
+/** Rounded background with the optional border (Glance has no border modifier: a coloured box with an inset child). */
+@Composable
+internal fun WidgetFrame(style: WidgetStyle, pal: WidgetPalette, modifier: GlanceModifier = GlanceModifier, content: @Composable () -> Unit) {
+    val b = style.border.dp
+    val r = style.corner
+    if (b == 0) {
+        Box(modifier.fillMaxSize().background(pal.bgP()).cornerRadius(r.dp)) { content() }
+    } else {
+        Box(modifier.fillMaxSize().background(fixed(Color(style.borderColor))).cornerRadius(r.dp).padding(b.dp)) {
+            Box(GlanceModifier.fillMaxSize().background(pal.bgP()).cornerRadius((r - b).coerceAtLeast(0).dp)) { content() }
+        }
+    }
+}
+
+/** Intents the widgets fire. Deep links are read by MainActivity (`noteri://doc/<id>?page=n`, `noteri://folder/<id>`, `noteri://today`). */
+object WidgetIntents {
+    fun peek(c: Context, docId: String, page: Int, widgetId: Int) = Intent(c, PagePeekActivity::class.java)
+        .setData(Uri.parse("noteri://peek/$widgetId")).putExtra(EXTRA_DOC, docId).putExtra(EXTRA_PAGE, page).putExtra(EXTRA_WIDGET, widgetId)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+
+    fun day(c: Context, date: LocalDate) = Intent(c, DayPeekActivity::class.java)
+        .setData(Uri.parse("noteri://day/$date")).putExtra(EXTRA_DATE, date.toString())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+
+    fun config(c: Context, widgetId: Int) = Intent(c, WidgetConfigActivity::class.java)
+        .setData(Uri.parse("noteri://widget-config/$widgetId")).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun link(c: Context, uri: String) = Intent(Intent.ACTION_VIEW, Uri.parse(uri), c, vn.noteri.MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    fun doc(c: Context, docId: String, page: Int) = link(c, "noteri://doc/$docId?page=$page")
+
+    const val EXTRA_DOC = "docId"
+    const val EXTRA_PAGE = "page"
+    const val EXTRA_WIDGET = "widgetId"
+    const val EXTRA_DATE = "date"
+}

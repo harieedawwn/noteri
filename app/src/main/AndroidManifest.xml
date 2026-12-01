@@ -40,6 +40,11 @@
                 <data android:scheme="file" android:mimeType="application/pdf" />
             </intent-filter>
             <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="noteri" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
@@ -62,5 +67,64 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".widget.PageWidgetReceiver" android:exported="true" android:label="@string/widget_page">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_page_info" />
+        </receiver>
+        <receiver android:name=".widget.StickyWidgetReceiver" android:exported="true" android:label="@string/widget_sticky">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sticky_info" />
+        </receiver>
+        <receiver android:name=".widget.MonthWidgetReceiver" android:exported="true" android:label="@string/widget_month">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_month_info" />
+        </receiver>
+        <receiver android:name=".widget.WeekWidgetReceiver" android:exported="true" android:label="@string/widget_week">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week_info" />
+        </receiver>
+        <receiver android:name=".widget.AgendaWidgetReceiver" android:exported="true" android:label="@string/widget_agenda">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_agenda_info" />
+        </receiver>
+        <receiver android:name=".widget.CountdownWidgetReceiver" android:exported="true" android:label="@string/widget_countdown">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_countdown_info" />
+        </receiver>
+        <receiver android:name=".widget.FolderWidgetReceiver" android:exported="true" android:label="@string/widget_folder">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_folder_info" />
+        </receiver>
+        <receiver android:name=".widget.WidgetTickReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Noteri"
+            android:excludeFromRecents="true"
+            android:taskAffinity="vn.noteri.android.widget">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <activity
+            android:name=".widget.PagePeekActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Noteri.Peek"
+            android:excludeFromRecents="true"
+            android:taskAffinity="vn.noteri.android.peek"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale" />
+        <activity
+            android:name=".widget.DayPeekActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Noteri.Peek"
+            android:excludeFromRecents="true"
+            android:taskAffinity="vn.noteri.android.peek"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale" />
     </application>
 </manifest>

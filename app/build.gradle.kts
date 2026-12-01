@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.ink.rendering)
     implementation(libs.ink.strokes)
     implementation(libs.motionprediction)
+    implementation(libs.glance.appwidget)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

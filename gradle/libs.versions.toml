@@ -17,6 +17,7 @@ room = "2.8.5"
 ink = "1.0.0"
 androidxPdf = "1.0.0-beta01"
 motionprediction = "1.0.1"
+glance = "1.2.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -50,6 +51,7 @@ ink-geometry = { module = "androidx.ink:ink-geometry", version.ref = "ink" }
 ink-rendering = { module = "androidx.ink:ink-rendering", version.ref = "ink" }
 ink-strokes = { module = "androidx.ink:ink-strokes", version.ref = "ink" }
 motionprediction = { module = "androidx.input:input-motionprediction", version.ref = "motionprediction" }
+glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

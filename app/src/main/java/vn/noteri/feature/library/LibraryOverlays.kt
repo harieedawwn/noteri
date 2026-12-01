@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,13 +163,19 @@ fun LibraryOverlays(
 
 @Composable
 private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryViewModel, onOpen: (String) -> Unit, soon: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val unsupported = stringResource(R.string.widget_pin_unsupported)
     when (t) {
         is Target.OfDoc -> Column {
             ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
             ActionRow(NoteriIcons.Palette, stringResource(R.string.action_paper), { state.open(Overlay.PaperOf(t.doc)) })
             ActionRow(NoteriIcons.Copy, stringResource(R.string.action_duplicate), { state.close(); vm.duplicate(t.doc) })
             ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
-            ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), { state.close(); state.message = soon })
+            ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), {
+                state.close()
+                scope.launch { if (!vn.noteri.widget.WidgetPinner.pin(context, t.doc)) state.message = unsupported }
+            })
             ActionRow(NoteriIcons.Trash, stringResource(R.string.action_delete), { state.close(); vm.delete(t.doc, name) }, danger = true)
         }
         is Target.OfFolder -> Column {
