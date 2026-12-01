@@ -104,14 +104,21 @@ class P15ImageDocTest {
     private fun photoEditor(dark: Boolean, name: String) {
         val (w, h) = ImageGeom.pageSize(1200, 900)
         val doc = InkDocument(listOf(PageInk(emptyList())), listOf(PageGeom(w, h, 0, "p")))
-        val backdrop = ImageBackdrop(doc.geom!!, CoroutineScope(Dispatchers.Main.immediate), { photo() })
+        val decoded = java.util.concurrent.atomic.AtomicBoolean(false)
+        val backdrop = ImageBackdrop(doc.geom!!, CoroutineScope(Dispatchers.Main.immediate), { photo().also { decoded.set(true) } })
         val ui = EditorUi(loading = false, title = "Ảnh bảng — lớp 12A3, thầy Nguyễn Thị Hồng Ánh", paper = Paper(), pageCount = 1, page = 0, pdf = true)
         rule.setContent {
             NoteriTheme(dark = dark) {
                 EditorContent(ui, doc, noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, backdrop)
             }
         }
-        repeat(30) { rule.waitForIdle(); Thread.sleep(50) }
+        var tries = 0
+        while (!decoded.get() && tries++ < 100) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            rule.waitForIdle(); Thread.sleep(50)
+        }
+        org.junit.Assert.assertTrue("photo was never decoded", decoded.get())
+        repeat(5) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); rule.waitForIdle(); Thread.sleep(50) }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 }
