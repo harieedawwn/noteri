@@ -194,6 +194,11 @@ class BackupTest {
         val legacy = File(d.files.dir(nb.id), "pages/0.legacy.json").readText()
         assertTrue(legacy.contains("Đạo hàm của x² là 2x")); assertTrue(legacy.contains("data:image/png;base64,AAAA"))
         assertTrue(legacy.contains("\"edges\":[{\"id\":\"e1\"")); assertTrue(legacy.contains("\"custom\""))
+        val objs = vn.noteri.feature.editor.objects.ObjectCodec.decode(File(d.files.dir(nb.id), "pages/0.json").readBytes()).objects
+        assertEquals(4, objs.size)
+        assertEquals("Đạo hàm của x² là 2x", (objs[0] as vn.noteri.feature.editor.objects.TextBox).text)
+        assertTrue(objs[1] is vn.noteri.feature.editor.objects.ImageObj)
+        assertEquals(objs[2].id, (objs[3] as vn.noteri.feature.editor.objects.MindNode).parentId)
         assertEquals(800f, d.db.pages().forDoc(nb.id).single().widthPt, 0f)
         val pdf = docs.single { it.kind == "PDF" }
         assertEquals(2048, File(d.files.dir(pdf.id), "source.pdf").length())

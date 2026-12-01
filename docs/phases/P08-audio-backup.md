@@ -1,4 +1,4 @@
-Status: CLAIMED 02:15 UTC
+Status: PARTIAL — remaining: (1) creating AudioMark while recording inside the editor (needs a recorder button in the editor dock and a way to tie marks to the clip saved afterwards; AudioMark type, drawing, undo/select and tap-to-play are done)
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/backup/**, app/src/test/**, app/src/main/AndroidManifest.xml (RECORD_AUDIO only)
 Model: Sonnet 5.5 · medium — file formats and a recorder from an exact spec; golden tests check them
@@ -19,3 +19,5 @@ with result summary. Wire Settings → Sao lưu rows.
 - Audio: AAC recorder (pause/resume, live bars), library doc kind AUDIO (`audio/clip.<ext>` + `info.json`), player sheet with scrubbable waveform, import via SAF (in recorder sheet), hold-to-record on the create-sheet tile.
 - Small edits outside Touches (needed for wiring): AppContainer, SettingsScreen, library Sheets/LibraryOverlays/LibraryHost, strings.xml.
 - Local Robolectric tests blocked by Maven 429; tests verified on CI only.
+- Follow-up: legacy `text`/`note`/`img`/`node` objs + edges now map to TextBox/ImageObj/MindNode (`LegacyObjects`, written to `pages/0.json`; raw JSON still kept in `0.legacy.json`; groups stay legacy-only). Folder menu has 'Sao lưu thư mục' (BackupDialogs now also shown from LibraryOverlays).
+- AudioMark page object (`objects/AudioMarkObject.kt`, serial name `audio`) + registry; tapping one in the editor plays the clip from `posMs` (`SurfaceCallbacks.playAudioMark`).

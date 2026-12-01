@@ -21,6 +21,7 @@ object ObjectRegistry {
         register(ArrowType)
         register(ImageType)
         register(TextType)
+        register(AudioMarkType)
     }
 
     fun register(t: ObjectType<*>) { types[t.id] = t }
@@ -44,5 +45,6 @@ object ObjectRegistry {
         is ShapeObj -> ShapeType.id
         is ArrowObj -> ArrowType.id
         is MindNode -> MindNodeType.id
+        is AudioMark -> AudioMarkType.id
     }
 }

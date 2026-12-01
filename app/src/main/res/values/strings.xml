@@ -211,6 +211,7 @@
     <string name="backup_err_no_space">Không đủ dung lượng trống. Dữ liệu hiện có vẫn nguyên vẹn.</string>
     <string name="backup_err_failed">Không thực hiện được. Dữ liệu hiện có vẫn nguyên vẹn.</string>
     <string name="backup_all">Sao lưu tất cả</string>
+    <string name="backup_folder">Sao lưu thư mục</string>
     <string name="backup_restore">Khôi phục từ tệp</string>
     <string name="backup_import_old">Nhập từ bản cũ</string>
     <string name="backup_working_export">Đang sao lưu…</string>

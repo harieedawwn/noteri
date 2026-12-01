@@ -196,7 +196,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             ToolKind.TEXT -> cb.requestText(page, if (hit is TextBox || hit is MindNode) hit.id else 0L, px, py)
             ToolKind.IMAGE -> cb.requestImage(page, px, py)
             ToolKind.SHAPE -> cb.requestMind(page, if (hit is MindNode) hit.id else 0L, px, py)
-            else -> Unit
+            else -> if (hit is vn.noteri.feature.editor.objects.AudioMark) cb.playAudioMark(hit.audioId, hit.posMs)
         }
     }
 

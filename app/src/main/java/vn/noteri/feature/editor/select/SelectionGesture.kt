@@ -64,6 +64,7 @@ class SelectionGesture {
         is TextBox -> o.frame
         is ImageObj -> o.frame
         is MindNode -> o.frame
+        is vn.noteri.feature.editor.objects.AudioMark -> o.frame
         is ShapeObj -> o.frame.let { if (it.h < MIN_BOX) it.withSize(it.w, MIN_BOX) else it }
         else -> null
     }

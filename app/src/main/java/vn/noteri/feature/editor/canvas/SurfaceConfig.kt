@@ -58,4 +58,6 @@ interface SurfaceCallbacks {
     fun requestImage(page: Int, x: Float, y: Float) {}
     /** Mind-map mode: tap on empty paper ([parentId] 0) or on a node. */
     fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {}
+    /** Tap on an audio mark: play recording [audioId] from [posMs]. */
+    fun playAudioMark(audioId: String, posMs: Long) {}
 }

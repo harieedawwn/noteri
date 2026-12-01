@@ -29,13 +29,14 @@ import vn.noteri.feature.audio.AudioInfo
 import vn.noteri.feature.backup.BackupCancelled
 import vn.noteri.feature.backup.BackupProgress
 import vn.noteri.feature.backup.RestorePlan
+import vn.noteri.feature.editor.objects.ObjectCodec
 import java.io.File
 import java.util.UUID
 
 /**
  * Turns a [LegacyArchive] into a [RestorePlan] with new ids (docs/spec/data.md). Strokes become [InkStroke]s in `pages/0.ink`.
- * Objects (text, images, mind map nodes, arrows) have no model yet: they are kept verbatim in `pages/0.legacy.json`
- * (`objs`, `edges`, `extra`) so nothing is lost; the object editor maps them when it exists.
+ * Text, images and mind map nodes become page objects (`pages/0.json`, see [LegacyObjects]); the raw `objs`, `edges`, `extra`
+ * are also kept verbatim in `pages/0.legacy.json` so nothing is lost (groups, unknown kinds).
  */
 class LegacyConverter(
     private val stage: File,
@@ -131,6 +132,11 @@ class LegacyConverter(
         val objs = doc["objs"] as? JsonArray ?: JsonArray(emptyList())
         val edges = doc["edges"] as? JsonArray ?: JsonArray(emptyList())
         val extra = JsonObject(doc.filterKeys { it !in HANDLED })
+        val mapped = LegacyObjects.convert(objs, edges, dir)
+        if (mapped.isNotEmpty()) {
+            File(dir, "pages").mkdirs()
+            File(dir, "pages/0.json").writeBytes(ObjectCodec.encode(mapped))
+        }
         if (objs.isNotEmpty() || edges.isNotEmpty() || extra.isNotEmpty()) {
             File(dir, "pages").mkdirs()
             File(dir, "pages/0.legacy.json").writeText(buildJsonObject {

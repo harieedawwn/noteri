@@ -223,6 +223,17 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         _ui.update { it.copy(textEdit = e.mindEditFor(page, parentId, x, y, b.argb)) }
     }
 
+    private var markPlayer: vn.noteri.feature.audio.AudioPlayer? = null
+    private var markAudio: String? = null
+
+    override fun playAudioMark(audioId: String, posMs: Long) {
+        val dir = c.docFiles.dir(audioId)
+        val info = vn.noteri.feature.audio.AudioFiles.readInfo(dir) ?: return
+        val p = markPlayer ?: vn.noteri.feature.audio.AudioPlayer(viewModelScope).also { markPlayer = it }
+        if (markAudio != audioId) { if (!p.load(vn.noteri.feature.audio.AudioFiles.clip(dir, info), info.durMs)) return; markAudio = audioId }
+        p.playFrom(posMs)
+    }
+
     override fun requestImage(page: Int, x: Float, y: Float) = _ui.update { it.copy(imagePrompt = ImagePrompt(page, x, y)) }
 
     fun confirmText(e: TextEdit, text: String, argb: Int, size: Float, bold: Boolean) {
@@ -324,7 +335,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         backdrop = PdfBackdrop(source, document.geom ?: geom, viewModelScope, c.pdf.cacheDir(docId), PdfBackdrop.budgetBytes(mem))
     }
 
-    override fun onCleared() { save(thumbnail = true); backdrop?.close() }
+    override fun onCleared() { save(thumbnail = true); backdrop?.close(); markPlayer?.release() }
 
     companion object {
         const val AUTOSAVE_MS = 1000L
