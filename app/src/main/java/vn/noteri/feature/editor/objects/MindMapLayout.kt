@@ -62,7 +62,9 @@ object MindMapLayout {
             val placed = HashSet<Long>()
             val top0 = r.cy - subtreeH(r) / 2
             val shift = if (top0 < floor) floor - top0 else 0f
-            val dir = rootDirection(r, kids[r.id].orEmpty())
+            var dir = rootDirection(r, kids[r.id].orEmpty())
+            // Never fan out past the page's left edge (x = 0).
+            if (dir < 0 && r.x - hGap - (kids[r.id].orEmpty().maxOfOrNull { it.w } ?: 0f) < 0f) dir = 1
             place(r, r.x, r.cy + shift, dir, placed)
             floor = r.cy + shift + subtreeH(r) / 2 + TREE_GAP
         }

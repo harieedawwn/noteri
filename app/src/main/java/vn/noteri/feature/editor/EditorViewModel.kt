@@ -302,6 +302,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val erased = d.erased.toSet()
         val count = d.pageCount
         val firstPage = d.snapshot(0)
+        val firstObjects = d.objects(0).toList()
         val geomNow = if (d.structureVersion != savedStructure) d.geom?.toList() else null
         savedStructure = d.structureVersion
         d.dirty.clear(); d.erased.clear()
@@ -313,7 +314,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                 geomNow?.let { c.pdf.savePages(docId, it) }
                 c.library.savedPages(docId, count)
             }
-            if (thumbnail && (wrote || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage)
+            if (thumbnail && (wrote || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
         }
     }
 

@@ -80,10 +80,20 @@ fun ToolDock(
             }
         } else {
             Row(
-                Modifier.then(drag).material(shape).horizontalScroll(rememberScrollState()).padding(EditorTokens.dockPad),
+                Modifier.then(drag).material(shape).padding(EditorTokens.dockPad),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (t in tools) ToolTile(t, t.id == selected.id, reduced) { if (t.id == selected.id) onOptions() else onSelect(t) }
+                // Tools scroll sideways when they do not fit (360dp); the colour swatch stays put.
+                val scroll = rememberScrollState()
+                val tileWpx = with(androidx.compose.ui.platform.LocalDensity.current) { EditorTokens.dockTile.roundToPx() }
+                val index = tools.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
+                androidx.compose.runtime.LaunchedEffect(index) {
+                    val to = (index * tileWpx - tileWpx).coerceAtLeast(0)
+                    if (reduced) scroll.scrollTo(to) else scroll.animateScrollTo(to)
+                }
+                Row(Modifier.weight(1f, fill = false).horizontalScroll(scroll)) {
+                    for (t in tools) ToolTile(t, t.id == selected.id, reduced) { if (t.id == selected.id) onOptions() else onSelect(t) }
+                }
                 if (color != null) {
                     Box(Modifier.padding(horizontal = Space.s).width(Sizes.hairline).height(EditorTokens.dockDivider)
                         .background(NoteriTheme.colors.line))

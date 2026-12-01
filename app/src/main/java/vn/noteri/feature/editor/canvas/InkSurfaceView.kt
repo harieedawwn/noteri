@@ -138,6 +138,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         startPage = page.coerceIn(0, document.pageCount - 1)
         if (layout.infinite) growForInk(0)
         layers.clear(); placed = false
+        objectInput.refresh()
         requestLayout(); invalidate()
     }
 

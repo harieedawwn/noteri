@@ -21,6 +21,8 @@ import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.pdf.PdfThumbnails
 import java.io.ByteArrayOutputStream
+import vn.noteri.feature.editor.objects.ObjectCodec
+import vn.noteri.feature.editor.objects.PageObject
 import java.io.File
 
 /**
@@ -52,18 +54,19 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
                 BitmapFactory.decodeFile(f.path)?.let { return@withContext it.asImageBitmap() }
             }
             val ink = c.pages.read(doc.id, 0)
-            if (ink.isEmpty) return@withContext null
-            write(c, doc, ink)?.asImageBitmap()
+            val objects = c.pages.readObjectBytes(doc.id, 1).firstOrNull()?.let { ObjectCodec.decode(it).objects }.orEmpty()
+            if (ink.isEmpty && objects.isEmpty()) return@withContext null
+            write(c, doc, ink, objects)?.asImageBitmap()
         }
 
         /** Renders page 0 and stores it atomically. Returns the bitmap, or null for an empty page. */
-        suspend fun write(c: AppContainer, doc: Doc, page0: PageInk): Bitmap? = withContext(Dispatchers.Default) {
+        suspend fun write(c: AppContainer, doc: Doc, page0: PageInk, objects: List<PageObject> = emptyList()): Bitmap? = withContext(Dispatchers.Default) {
             val f = file(c, doc.id)
             if (doc.kind == DocKind.PDF) return@withContext PdfThumbnails.write(c, doc, page0, f, WIDTH_PX, QUALITY)
-            if (page0.isEmpty) { f.delete(); return@withContext null }
+            if (page0.isEmpty && objects.isEmpty()) { f.delete(); return@withContext null }
             val w = PageLayout.PAGE_W
             val h = w / doc.paper.aspect
-            val bmp = PageRenderer().renderBitmap(doc.paper, w, h, page0.strokes, WIDTH_PX)
+            val bmp = PageRenderer().renderBitmap(doc.paper, w, h, page0.strokes, WIDTH_PX, objects = objects)
             val out = ByteArrayOutputStream()
             @Suppress("DEPRECATION")
             val fmt = if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
