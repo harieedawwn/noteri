@@ -23,3 +23,4 @@ open the editor so the user can draw on it.
 - Legacy imports (`image:main`, no extension): `ImageDocs.file` finds `images/main`; `loadPages` recomputes page height from the real photo so it is not stretched.
 - Image docs open with `ui.pdf = true` (so "Thêm trang trắng" works; blank pages are plain paper).
 - Gotcha: Maven Central returned 429 for robolectric nativeruntime in this session, so unit/screenshot tests were not run locally; main + test code compile (`compileDebugUnitTestKotlin`). CI is the check. Test: P15ImageDocTest (geometry, background round trip, backdrop, 2 screenshots).
+- Screenshot test (P15ImageDocTest) injects `decodeContext = Dispatchers.Main.immediate` into `ImageBackdrop`; with the real IO hop Robolectric never resumed the continuation. Screenshots `p15_photo_editor_{light,dark}.png` show the photo under the page.
