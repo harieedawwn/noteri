@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 07:49Z 2026-12-01
 Needs: P11, P12
 Touches: app/src/main/java/vn/noteri/core/design/components/FolderPocket.kt, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/feature/settings/**, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/feature/editor/input/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — three user-reported UX problems; previews fix the look, but state/flow details need care
