@@ -48,9 +48,9 @@ class ImageStore(private val files: DocFiles, private val docId: String, private
     private fun load(fileId: String): Bitmap? = runCatching { BitmapFactory.decodeFile(file(fileId).path) }.getOrNull()
 
     /** Imports [uri]; returns the new file id and the picture's size in pixels, or null when it cannot be read. */
-    suspend fun import(resolver: ContentResolver, uri: Uri): Pair<String, IntArray>? = withContext(Dispatchers.IO) {
+    suspend fun import(resolver: ContentResolver, uri: Uri, maxSide: Int = MAX_SIDE): Pair<String, IntArray>? = withContext(Dispatchers.IO) {
         runCatching {
-            val bmp = decode(resolver, uri) ?: return@runCatching null
+            val bmp = decode(resolver, uri, maxSide) ?: return@runCatching null
             val id = UUID.randomUUID().toString().replace("-", "").take(16)
             val bytes = java.io.ByteArrayOutputStream().also {
                 val fmt = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
@@ -62,13 +62,13 @@ class ImageStore(private val files: DocFiles, private val docId: String, private
         }.getOrNull()
     }
 
-    private fun decode(resolver: ContentResolver, uri: Uri): Bitmap? {
+    private fun decode(resolver: ContentResolver, uri: Uri, maxSide: Int): Bitmap? {
         // ImageDecoder applies EXIF rotation and downsamples while decoding.
         return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val longSide = maxOf(info.size.width, info.size.height)
-            if (longSide > MAX_SIDE) {
-                val s = MAX_SIDE.toFloat() / longSide
+            if (longSide > maxSide) {
+                val s = maxSide.toFloat() / longSide
                 decoder.setTargetSize((info.size.width * s).toInt().coerceAtLeast(1), (info.size.height * s).toInt().coerceAtLeast(1))
             }
         }

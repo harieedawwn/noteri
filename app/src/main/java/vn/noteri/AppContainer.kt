@@ -38,6 +38,7 @@ class AppContainer(val context: Context) {
     val pages = PageStore(docFiles)
     val inkPrefs = InkPrefs(context)
     val pdf by lazy { PdfRepository(context, db, docFiles) }
+    val imageDocs by lazy { vn.noteri.feature.pdf.ImageDocs(db, docFiles, appScope) }
     /** A PDF shared or opened from another app; the import host consumes it. */
     val incomingPdf = MutableStateFlow<android.net.Uri?>(null)
     val updates = UpdateController(context, settings, appScope)

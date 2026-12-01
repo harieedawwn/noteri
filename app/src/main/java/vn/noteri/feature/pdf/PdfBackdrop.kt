@@ -31,11 +31,11 @@ class PdfBackdrop(
     private val cacheDir: File?,
     maxBytes: Long,
     private val worldWidth: Float = PageLayout.PAGE_W,
-) {
-    var onChange: () -> Unit = {}
-    var reducedMotion = false
-    var paperArgb = Color.WHITE
-    var skeletonArgb = Color.LTGRAY
+) : Backdrop {
+    override var onChange: () -> Unit = {}
+    override var reducedMotion = false
+    override var paperArgb = Color.WHITE
+    override var skeletonArgb = Color.LTGRAY
 
     private class Tile(
         val key: Long, val src: Int, val low: Boolean, val bucket: Int,
@@ -65,14 +65,14 @@ class PdfBackdrop(
     val runningJobs get() = scheduler.runningCount
 
     /** Pages inserted or deleted: the next [update] re-plans. Cached bitmaps stay valid (they are keyed by PDF page). */
-    fun reset() { lastSig = Long.MIN_VALUE }
+    override fun reset() { lastSig = Long.MIN_VALUE }
 
     /**
      * Plans what to render for the visible pages [first]..[last]. The visible world rectangle is
      * ([wx0],[wy0])–([wx1],[wy1]); [scale] and [fit] are screen px per world point now and when fitting the width.
      * Cheap when nothing relevant changed since the last call (no allocation).
      */
-    fun update(layout: PageLayout, first: Int, last: Int, wx0: Float, wy0: Float, wx1: Float, wy1: Float, scale: Float, fit: Float) {
+    override fun update(layout: PageLayout, first: Int, last: Int, wx0: Float, wy0: Float, wx1: Float, wy1: Float, scale: Float, fit: Float) {
         if (closed || first < 0 || fit <= 0f) return
         val ratio = scale / fit
         val bucket = if (TileMath.needsTiles(ratio)) TileMath.bucketFor(ratio).coerceAtLeast(1) else 0
@@ -196,7 +196,7 @@ class PdfBackdrop(
      * Draws PDF page [page] into the screen rectangle ([l],[t])–([r],[b]): paper, low-res bitmap or skeleton, then
      * the tiles. Returns false for an inserted blank page (the caller draws plain paper).
      */
-    fun draw(canvas: Canvas, page: Int, l: Float, t: Float, r: Float, b: Float): Boolean {
+    override fun draw(canvas: Canvas, page: Int, l: Float, t: Float, r: Float, b: Float): Boolean {
         val g = geom.getOrNull(page) ?: return false
         if (g.blank) return false
         fill.color = paperArgb
@@ -244,7 +244,7 @@ class PdfBackdrop(
         }
     }
 
-    fun close() {
+    override fun close() {
         if (closed) return
         closed = true
         scheduler.cancelAll()

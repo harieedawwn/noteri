@@ -149,7 +149,7 @@ fun EditorContent(
     onCalibrate: () -> Unit,
     onFinger: (Boolean) -> Unit,
     onPalm: (Boolean) -> Unit,
-    backdrop: vn.noteri.feature.pdf.PdfBackdrop? = null,
+    backdrop: vn.noteri.feature.pdf.Backdrop? = null,
     selection: SelectionModel = remember { SelectionModel() },
     images: ImageStore? = null,
     actions: ObjectActions = ObjectActions.None,

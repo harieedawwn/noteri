@@ -1,5 +1,3 @@
-Thư mục nhìn rõ là thư mục: có thư mục con ở phía sau và trang mới nhất ló ra phía trước.
-Cài đặt gọn hơn: chọn giao diện bằng hình, các mục chia nhóm và có tóm tắt giá trị hiện tại.
-Độ mượt nét có hình xem trước ngay khi kéo.
-Hiệu chỉnh bút mới: tự lưu từng bước, có nét thử so sánh trước và sau khi chỉnh.
-Menu ⋯ trong sổ và Cài đặt cho biết bút đang được chỉnh bao nhiêu.
+Nút "Ảnh" trong menu tạo mới đã dùng được: chọn hoặc chụp một tấm ảnh rồi viết, vẽ lên trên.
+Tài liệu ảnh xuất được ra PNG/PDF và có ảnh bìa trong thư viện.
+Tài liệu ảnh nhập từ bản cũ giờ hiện đúng tấm ảnh.

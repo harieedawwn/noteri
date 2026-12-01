@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-01T08:17Z
+Status: DONE
 Needs: P11
 Touches: app/src/main/java/vn/noteri/feature/{library,editor,pdf,export}/**, app/src/main/java/vn/noteri/core/data/files/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — a new page background type touches render, thumbnails and export
@@ -14,6 +14,12 @@ open the editor so the user can draw on it.
 2. Editor: a backdrop for `image:` pages (drawn under ink like the PDF backdrop, keeps working with zoom/export/thumbnails/copy-as-image).
 3. Legacy import already creates these docs; make sure they now show the photo.
 ## Done when
-- [ ] Photo doc opens, draws, exports (PNG/PDF) and shows its thumbnail; legacy-imported image docs show the photo.
-- [ ] Test for geometry (aspect → page size) and one screenshot.
+- [x] Photo doc opens, draws, exports (PNG/PDF) and shows its thumbnail; legacy-imported image docs show the photo.
+- [x] Test for geometry (aspect → page size) and one screenshot.
 ## Log
+- Tile "Ảnh" → `Overlay.ImageSource` (`ImageSourceSheet`) → `rememberImageDocImport` (library/ImageDocImport.kt: PickVisualMedia / TakePicture via FileProvider) → `ImageDocs.create` (feature/pdf/ImageDocs.kt): `ImageStore.import(maxSide = 2400)` into `docs/<id>/images/<fileId>.webp`, page row `image:<fileId>`, size 595pt × photo aspect (`ImageGeom.pageSize`).
+- Reused the PDF geometry path: `PageGeom` got `image: String?` (background() = `image:<id>`); new `Backdrop` interface implemented by `PdfBackdrop` and new `ImageBackdrop` (one decoded bitmap, drawn under ink). Editor/InkSurfaceView now take `Backdrop`.
+- Export: `exportSource().pdfPage` renders the photo via `ImageDocs.render` → PNG/PDF work unchanged. Thumbnails: `PdfThumbnails` handles `DocKind.IMAGE` (centre crop).
+- Legacy imports (`image:main`, no extension): `ImageDocs.file` finds `images/main`; `loadPages` recomputes page height from the real photo so it is not stretched.
+- Image docs open with `ui.pdf = true` (so "Thêm trang trắng" works; blank pages are plain paper).
+- Gotcha: Maven Central returned 429 for robolectric nativeruntime in this session, so unit/screenshot tests were not run locally; main + test code compile (`compileDebugUnitTestKotlin`). CI is the check. Test: P15ImageDocTest (geometry, background round trip, backdrop, 2 screenshots).

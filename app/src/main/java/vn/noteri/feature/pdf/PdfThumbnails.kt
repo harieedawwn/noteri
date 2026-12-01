@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.noteri.AppContainer
 import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
@@ -36,7 +37,8 @@ object PdfThumbnails {
         if (b == null) PaperThumbnails.Thumbnail(doc, modifier)
         else Box(modifier.aspectRatio(doc.paper.aspect)) {
             // Covers sit in A4-shaped cells; other page shapes are cropped from the top.
-            Image(b, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+            Image(b, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
+                alignment = if (doc.kind == DocKind.IMAGE) Alignment.Center else Alignment.TopCenter)
         }
     }
 
@@ -51,7 +53,8 @@ object PdfThumbnails {
     /** Renders page 0 (PDF + ink) into [file]. Returns null when the PDF cannot be rendered. */
     suspend fun write(c: AppContainer, doc: Doc, ink: PageInk, file: File, widthPx: Int, quality: Int): Bitmap? =
         withContext(Dispatchers.Default) {
-            val bmp = c.pdf.renderCover(doc.id, widthPx) ?: return@withContext null
+            val bmp = (if (doc.kind == DocKind.IMAGE) c.imageDocs.renderCover(doc.id, widthPx) else c.pdf.renderCover(doc.id, widthPx))
+                ?: return@withContext null
             if (!ink.isEmpty) {
                 val s = bmp.width / PageLayout.PAGE_W
                 val m = Matrix().apply { setScale(s, s) }

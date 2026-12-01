@@ -39,6 +39,8 @@ import vn.noteri.feature.editor.undo.EraseStrokes
 import vn.noteri.feature.editor.undo.UndoStack
 import vn.noteri.feature.library.thumbs.InkThumbnails
 import vn.noteri.core.model.DocKind
+import vn.noteri.feature.pdf.Backdrop
+import vn.noteri.feature.pdf.ImageBackdrop
 import vn.noteri.feature.pdf.PdfBackdrop
 
 @Immutable
@@ -96,7 +98,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     var document: InkDocument? = null; private set
     /** PDF documents: the page renderer under the ink. Set before [EditorUi.loading] turns false. */
-    var backdrop: PdfBackdrop? = null; private set
+    var backdrop: Backdrop? = null; private set
     private var savedStructure = 0
     val selection = SelectionModel()
     var images: ImageStore? = null; private set
@@ -113,7 +115,11 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         viewModelScope.launch {
             val d = c.library.getDoc(docId) ?: return@launch
             doc = d
-            val geom = if (d.kind == DocKind.PDF) c.pdf.loadPages(docId).takeIf { it.isNotEmpty() } else null
+            val geom = when (d.kind) {
+                DocKind.PDF -> c.pdf.loadPages(docId)
+                DocKind.IMAGE -> c.imageDocs.loadPages(docId)
+                else -> null
+            }?.takeIf { it.isNotEmpty() }
             val count = (geom?.size ?: d.pageCount).coerceAtLeast(1)
             val pages = c.pages.readAll(docId, count)
             val objects = c.pages.readObjectBytes(docId, count).mapIndexed { n, bytes ->
@@ -123,7 +129,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             }
             val document = InkDocument(pages, geom, objects)
             this@EditorViewModel.document = document
-            if (geom != null) openBackdrop(document, geom)
+            if (geom != null) openBackdrop(document, geom, d.kind)
             undoStack = UndoStack(document)
             images = ImageStore(c.docFiles, docId, viewModelScope) { _ui.update { it.copy(tick = it.tick + 1) } }
             editing = ObjectEditing({ this@EditorViewModel.document }, ::push, selection)
@@ -394,6 +400,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None,
             pdfPage = pdf@{ srcPage, widthPx ->
                 val g = geom?.firstOrNull { it.src == srcPage } ?: return@pdf null
+                g.image?.let { return@pdf c.imageDocs.render(docId, it, widthPx) }
                 val src = exportPdf ?: kotlinx.coroutines.runBlocking { c.pdf.open(docId) }?.also { exportPdf = it } ?: return@pdf null
                 val h = (widthPx * g.heightPt / g.widthPt).toInt().coerceAtLeast(1)
                 val bmp = android.graphics.Bitmap.createBitmap(widthPx, h, android.graphics.Bitmap.Config.ARGB_8888)
@@ -403,7 +410,11 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         )
     }
 
-    private suspend fun openBackdrop(document: InkDocument, geom: List<vn.noteri.feature.pdf.PageGeom>) {
+    private suspend fun openBackdrop(document: InkDocument, geom: List<vn.noteri.feature.pdf.PageGeom>, kind: DocKind) {
+        if (kind == DocKind.IMAGE) {
+            backdrop = ImageBackdrop(document.geom ?: geom, viewModelScope, { id -> c.imageDocs.decode(docId, id) })
+            return
+        }
         val source = c.pdf.open(docId) ?: return
         val mem = (c.context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass
         backdrop = PdfBackdrop(source, document.geom ?: geom, viewModelScope, c.pdf.cacheDir(docId), PdfBackdrop.budgetBytes(mem))

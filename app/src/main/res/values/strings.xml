@@ -169,6 +169,7 @@
     <string name="image_source_title">Thêm ảnh</string>
     <string name="image_gallery">Từ thư viện ảnh</string>
     <string name="image_camera">Chụp ảnh</string>
+    <string name="image_failed">Không đọc được ảnh này. Thử ảnh khác nhé.</string>
     <string name="editor_page_counter">%1$d / %2$d</string>
     <string name="editor_undo">Hoàn tác</string>
     <string name="editor_redo">Làm lại</string>

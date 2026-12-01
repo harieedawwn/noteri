@@ -28,7 +28,7 @@ import vn.noteri.feature.editor.select.ObjectInput
 import vn.noteri.feature.editor.select.SelectionModel
 import vn.noteri.feature.editor.tools.HoldToShape
 import vn.noteri.feature.editor.tools.ToolKind
-import vn.noteri.feature.pdf.PdfBackdrop
+import vn.noteri.feature.pdf.Backdrop
 
 /**
  * The notebook canvas: a vertical column of pages under a pan/zoom camera, committed ink from cached page
@@ -55,7 +55,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     private var doc: InkDocument? = null
     /** PDF documents only: draws the PDF page under the ink (owned by the ViewModel). */
-    private var backdrop: PdfBackdrop? = null
+    private var backdrop: Backdrop? = null
     private val objectCtx: ObjectContext get() = images?.main ?: ObjectContext.None
     private var paper = Paper()
     var layout = PageLayout(paper, 1); private set
@@ -126,7 +126,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     private fun px(dp: androidx.compose.ui.unit.Dp) = dp.value * density
 
-    fun bind(document: InkDocument, paper: Paper, page: Int, backdrop: PdfBackdrop? = null) {
+    fun bind(document: InkDocument, paper: Paper, page: Int, backdrop: Backdrop? = null) {
         doc = document; this.paper = paper
         this.backdrop = backdrop?.also {
             it.onChange = { postInvalidateOnAnimation() }

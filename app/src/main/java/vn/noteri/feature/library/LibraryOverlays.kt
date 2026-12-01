@@ -55,6 +55,7 @@ sealed interface Overlay {
     data class IconOf(val folder: Folder) : Overlay
     data class MoveOf(val target: Target) : Overlay
     data object Record : Overlay
+    data object ImageSource : Overlay
     data class Player(val doc: Doc) : Overlay
 }
 
@@ -88,6 +89,8 @@ fun LibraryOverlays(
     val soon = stringResource(R.string.soon)
     val pdfImport = vn.noteri.feature.pdf.LocalPdfImport.current
     val ov = state.current
+    val imageFailed = stringResource(R.string.image_failed)
+    val imageImport = rememberImageDocImport(parentId, { state.close(); onOpen(it) }, { state.close(); state.message = imageFailed })
     val backupAppCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val backup = remember { (backupAppCtx as vn.noteri.App).container.backup }
     vn.noteri.feature.backup.BackupDialogs(backup, backup.ui.collectAsState().value)
@@ -104,11 +107,14 @@ fun LibraryOverlays(
                 onPage = { state.open(Overlay.NewPage) },
                 onNote = { state.close(); vm.createNote(parentId, onOpen) },
                 onPdf = { state.close(); if (pdfImport != null) pdfImport.pick(parentId) else state.message = soon },
-                onImage = { state.close(); state.message = soon },
+                onImage = { state.open(Overlay.ImageSource) },
                 onAudio = { state.open(Overlay.Record) },
                 onFolder = { state.open(Overlay.NewFolder) },
             )
         }
+        Overlay.ImageSource -> vn.noteri.feature.editor.tools.ImageSourceSheet(
+            { state.close(); imageImport.pickGallery() }, { state.close(); imageImport.takePhoto() }, state::close,
+        )
         Overlay.Record -> {
             val saved = stringResource(R.string.audio_saved)
             vn.noteri.feature.audio.RecorderSheet(parentId, { state.close(); state.message = saved }, state::close)
