@@ -139,7 +139,7 @@ fun IntroFrame(t: Int, reveal: Float, reduced: Boolean, modifier: Modifier = Mod
             )
             Canvas(Modifier.width(Dimens.introUnderline).height(Dimens.introUnderlineH)) {
                 val g = if (reduced) 1f else IntroTimeline.lineGrow(t)
-                drawLine(LogoPaths.tile, Offset(0f, size.height / 2), Offset(size.width * g, size.height / 2), size.height, StrokeCap.Round)
+                if (g > 0f) drawLine(LogoPaths.tile, Offset(0f, size.height / 2), Offset(size.width * g, size.height / 2), size.height, StrokeCap.Round)
             }
         }
     }

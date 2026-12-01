@@ -32,7 +32,7 @@ import vn.noteri.feature.intro.IntroTimeline
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w360dp-h800dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "w1480dp-h800dp-xhdpi")
 class BrandScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
@@ -42,7 +42,7 @@ class BrandScreenshotTest {
             NoteriTheme(dark = false) {
                 Row(Modifier.background(Color.Gray)) {
                     listOf(0, 600, 1200, IntroTimeline.TOTAL_MS).forEach { t ->
-                        Box(Modifier.width(360.dp).size(360.dp, 560.dp).padding(2.dp)) { IntroFrame(t, 0f, false) }
+                        Box(Modifier.size(360.dp, 600.dp).padding(2.dp)) { IntroFrame(t, 0f, false) }
                     }
                 }
             }
