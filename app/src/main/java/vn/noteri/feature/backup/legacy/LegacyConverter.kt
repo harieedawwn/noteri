@@ -194,7 +194,7 @@ object LegacyColor {
         if (s.startsWith("rgb")) {
             val n = s.substringAfter('(').substringBefore(')').split(',').mapNotNull { it.trim().toFloatOrNull() }
             if (n.size >= 3) {
-                val a = if (n.size > 3) (n[3] * 255).toInt().coerceIn(0, 255) else 255
+                val a = if (n.size > 3) Math.round(n[3] * 255).coerceIn(0, 255) else 255
                 return (a shl 24) or (n[0].toInt().coerceIn(0, 255) shl 16) or (n[1].toInt().coerceIn(0, 255) shl 8) or n[2].toInt().coerceIn(0, 255)
             }
         }

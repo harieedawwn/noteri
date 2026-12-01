@@ -19,14 +19,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Sizes
 
 /** Play / pause / stop / record marks drawn directly (the icon set has no transport glyphs). */
 enum class Glyph { Play, Pause, Stop, Record }
 
 @Composable
-fun GlyphIcon(glyph: Glyph, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+fun GlyphIcon(glyph: Glyph, tint: Color, size: Dp = Sizes.icon, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val w = this.size.width; val h = this.size.height
         when (glyph) {
@@ -55,13 +55,13 @@ fun WaveBars(
     onSeek: ((Float) -> Unit)? = null,
     description: String = "",
 ) {
-    var m = modifier.fillMaxWidth().height(64.dp).semantics { contentDescription = description }
+    var m = modifier.fillMaxWidth().height(Sizes.tabBarHeight).semantics { contentDescription = description }
     if (onSeek != null) {
         m = m.pointerInput(onSeek) { detectTapGestures { onSeek(Waveform.fractionAt(it.x, size.width.toFloat())) } }
             .pointerInput(onSeek) { detectDragGestures { c, _ -> onSeek(Waveform.fractionAt(c.position.x, size.width.toFloat())) } }
     }
     Box(m, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(Sizes.tabBarHeight)) {
             val n = bars.size.coerceAtLeast(1)
             val slot = size.width / n
             val bw = slot * 0.56f
@@ -78,7 +78,7 @@ fun WaveBars(
 /** The recorder's live bars: [levels] 0..1 newest last. */
 @Composable
 fun LiveBars(levels: FloatArray, modifier: Modifier = Modifier, tint: Color = NoteriTheme.colors.accent) {
-    Canvas(modifier.fillMaxWidth().height(64.dp)) {
+    Canvas(modifier.fillMaxWidth().height(Sizes.tabBarHeight)) {
         val n = levels.size
         val slot = size.width / n
         val bw = slot * 0.56f

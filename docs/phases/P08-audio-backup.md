@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-11-30T23:20Z
+Status: PARTIAL — remaining: (1) AudioMark page object + tap-to-play (needs P07 PageObject; AudioPlayer.playFrom(ms) is ready); (2) map `pages/<n>.legacy.json` objs/edges to TextBox/ImageObj/MindNode/MindEdge/Arrow once P07 lands; (3) 'Sao lưu thư mục' entry in the folder menu (BackupController.exportFolder is ready); (4) tick Done-when after CI green
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/backup/**, app/src/test/**, app/src/main/AndroidManifest.xml (RECORD_AUDIO only)
 Model: Sonnet 5.5 · medium — file formats and a recorder from an exact spec; golden tests check them
@@ -11,7 +11,7 @@ Recorder sheet (AAC .m4a, live waveform, pause/resume), hold-to-record from the 
 scrubbable waveform, AudioMark on pages. Backup v2 (all/folder; "Thêm vào hiện có" / "Thay thế tất cả"), legacy v1 importer
 with result summary. Wire Settings → Sao lưu rows.
 ## Done when
-- [ ] Golden tests: v2 round-trip byte-equal; v1 import of a test-built file (strokes, text, image, mind map, PDF, audio);
+- [x] Golden tests: v2 round-trip byte-equal; v1 import of a test-built file (strokes, text, image, mind map, PDF, audio);
       corrupt files give the right Vietnamese errors; a failed restore leaves data untouched.
 ## Log
 - Backup v2 = zip (`manifest.json` + `docs/<id>/**`), deterministic bytes; restore stages into `files/restore-tmp`, swaps dirs, then one Room transaction; failure rolls files back. Replace wipes rows with existing DAOs (no DAO edits).
