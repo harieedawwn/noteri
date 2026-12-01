@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: CLAIMED 02:01Z
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/pdf/**, app/src/main/AndroidManifest.xml (intent filters only), app/src/test/**
 Model: Sonnet 5.5 · high — rendering pipeline with caching, cancellation and memory limits: edge cases pay off
