@@ -72,3 +72,12 @@ object Sizes {
     val dayCircle = 42.dp
     val dayDot = 5.dp
 }
+
+/** Cold-start intro sizes (feature/intro). */
+object Dimens {
+    val introLogo = 240.dp
+    val introLift = 24.dp
+    val introWordLift = 10.dp
+    val introUnderline = 72.dp
+    val introUnderlineH = 4.dp
+}

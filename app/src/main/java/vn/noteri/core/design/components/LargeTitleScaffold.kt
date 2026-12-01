@@ -1,5 +1,6 @@
 package vn.noteri.core.design.components
 
+import vn.noteri.core.sound.soundClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -131,7 +132,7 @@ internal fun IconTap(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier.size(Sizes.touch).clickable(onClick = onClick)
+        modifier.size(Sizes.touch).soundClick().clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

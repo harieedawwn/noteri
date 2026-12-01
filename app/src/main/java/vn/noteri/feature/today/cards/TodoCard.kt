@@ -75,7 +75,7 @@ private fun TodoRow(t: Todo, onToggle: () -> Unit, onDelete: () -> Unit) {
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v != SwipeToDismissBoxValue.Settled) { onDelete(); true } else false })
     SwipeToDismissBox(state, backgroundContent = { Box(Modifier.fillMaxWidth().background(c.danger.copy(alpha = 0.16f))) }, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().background(c.surface).heightIn(min = Sizes.touch), verticalAlignment = Alignment.CenterVertically) {
-            Check(t.done, onToggle)
+            Check(t.done) { if (!t.done) vn.noteri.core.sound.UiSound.Success.play(); onToggle() }
             Column(Modifier.padding(start = Space.m).weight(1f)) {
                 Text(
                     t.text, style = NoteriTheme.type.body, color = if (t.done) c.ink2 else c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis,

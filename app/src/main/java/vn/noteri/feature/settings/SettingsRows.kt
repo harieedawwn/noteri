@@ -26,6 +26,8 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
+import vn.noteri.core.sound.UiSound
+import vn.noteri.core.sound.soundClick
 
 /** Section heading (sentence case, no ALL-CAPS) + rounded group of rows. */
 @Composable
@@ -44,12 +46,13 @@ fun SettingsRow(
     value: String? = null,
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
+    sound: UiSound = UiSound.Tap,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val c = NoteriTheme.colors
     Row(
         modifier.fillMaxWidth().heightIn(min = Sizes.touch + Space.s)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.soundClick(sound).clickable(onClick = onClick) else Modifier)
             .padding(horizontal = Space.l, vertical = Space.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -87,7 +90,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
             val on = v == selected
             Box(
                 Modifier.weight(1f).heightIn(min = Sizes.touchMin - Space.s).clip(RoundedCornerShape(percent = 50))
-                    .background(if (on) c.surface else c.surface2).clickable { onSelect(v) },
+                    .background(if (on) c.surface else c.surface2).soundClick(UiSound.Tool).clickable { onSelect(v) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = NoteriTheme.type.label.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),

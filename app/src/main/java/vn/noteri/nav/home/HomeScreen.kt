@@ -1,5 +1,6 @@
 package vn.noteri.nav.home
 
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,16 @@ fun HomeScreen(
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {
     val scope = rememberCoroutineScope()
+    // A swipe that lands on the other page plays the page sound (tab taps have their own).
+    androidx.compose.runtime.LaunchedEffect(pagerState) {
+        var swiped = false
+        val drags = launch { pagerState.interactionSource.interactions.collect { if (it is androidx.compose.foundation.interaction.DragInteraction.Start) swiped = true } }
+        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.drop(1).collect {
+            if (swiped) vn.noteri.core.sound.UiSound.Page.play()
+            swiped = false
+        }
+        drags.cancel()
+    }
     val reduced = NoteriTheme.reducedMotion
     val tabs = listOf(
         TabSpec(stringResource(R.string.tab_library), NoteriIcons.Library),

@@ -1,5 +1,6 @@
 package vn.noteri.core.design.components
 
+import vn.noteri.core.sound.soundClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,7 @@ fun <T> FilterChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
             val on = value == selected
             Box(
                 Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else c.surface2, Shapes.chip)
-                    .clickable { onSelect(value) }.padding(horizontal = 14.dp)
+                    .soundClick().clickable { onSelect(value) }.padding(horizontal = 14.dp)
                     .semantics { role = Role.Tab; this.selected = on },
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = NoteriTheme.type.label, color = if (on) c.bg else c.ink) }

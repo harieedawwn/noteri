@@ -35,6 +35,7 @@ data class AppPrefs(
     val weekStartsMonday: Boolean = true,
     /** Minutes before an event/task that a new reminder fires; 0 = at the time. */
     val defaultReminderMin: Int = 10,
+    val uiSounds: Boolean = true,
 )
 
 /** DataStore-backed app settings. Writes are atomic (DataStore). */
@@ -56,6 +57,7 @@ class AppSettings(private val context: Context) {
             showRecent = p[SHOW_RECENT] ?: true,
             weekStartsMonday = p[WEEK_MON] ?: true,
             defaultReminderMin = p[REMIND_MIN] ?: 10,
+            uiSounds = p[UI_SOUNDS] ?: true,
         )
     }
 
@@ -72,6 +74,8 @@ class AppSettings(private val context: Context) {
     suspend fun setShowRecent(v: Boolean) = edit { it[SHOW_RECENT] = v }
     suspend fun setWeekStartsMonday(v: Boolean) = edit { it[WEEK_MON] = v }
     suspend fun setDefaultReminderMin(v: Int) = edit { it[REMIND_MIN] = v }
+
+    suspend fun setUiSounds(v: Boolean) = edit { it[UI_SOUNDS] = v }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.store.edit { block(it) }
@@ -92,6 +96,7 @@ class AppSettings(private val context: Context) {
         val NOTE_TYPING = booleanPreferencesKey("note_typing_first")
         val SHOW_RECENT = booleanPreferencesKey("show_recent")
         val WEEK_MON = booleanPreferencesKey("week_monday")
+        val UI_SOUNDS = booleanPreferencesKey("ui_sounds")
         val REMIND_MIN = intPreferencesKey("default_reminder_min")
     }
 }

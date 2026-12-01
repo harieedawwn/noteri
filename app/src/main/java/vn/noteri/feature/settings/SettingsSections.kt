@@ -1,5 +1,6 @@
 package vn.noteri.feature.settings
 
+import vn.noteri.core.sound.UiSound
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ class SettingsActions(
     val setPalm: (Boolean) -> Unit, val setFinger: (Boolean) -> Unit, val setSmoothing: (Float) -> Unit,
     val setKeepOn: (Boolean) -> Unit, val setNoteTyping: (Boolean) -> Unit,
     val setWeekMonday: (Boolean) -> Unit, val setReminder: (Int) -> Unit,
+    val setUiSounds: (Boolean) -> Unit,
 )
 
 @Composable
@@ -38,8 +40,11 @@ fun AppearanceSection(prefs: AppPrefs, a: SettingsActions) {
     SettingsRow(NoteriIcons.Palette, stringResource(R.string.settings_accent), chevron = false) {}
     AccentPicker(prefs, a.setAccent)
     SettingsDivider()
-    SettingsRow(NoteriIcons.Highlighter, stringResource(R.string.settings_reduce_effects), onClick = { a.setReduce(!prefs.reduceEffects) },
+    SettingsRow(NoteriIcons.Highlighter, stringResource(R.string.settings_reduce_effects), sound = UiSound.Toggle, onClick = { a.setReduce(!prefs.reduceEffects) },
         trailing = { SettingsSwitch(prefs.reduceEffects, a.setReduce) })
+    SettingsDivider()
+    SettingsRow(NoteriIcons.Bell, stringResource(R.string.settings_ui_sounds), sound = UiSound.Toggle, onClick = { a.setUiSounds(!prefs.uiSounds) },
+        trailing = { SettingsSwitch(prefs.uiSounds, a.setUiSounds) })
 }
 
 @Composable
@@ -56,17 +61,17 @@ fun LibrarySection(sort: SortMode, columns: Int, prefs: AppPrefs, a: SettingsAct
     SettingsRow(NoteriIcons.Shapes, stringResource(R.string.settings_columns), chevron = false) {}
     Inset { Segmented(listOf(2 to "2", 3 to "3"), columns, a.setColumns) }
     SettingsDivider()
-    SettingsRow(NoteriIcons.Pin, stringResource(R.string.settings_show_recent), onClick = { a.setShowRecent(!prefs.showRecent) },
+    SettingsRow(NoteriIcons.Pin, stringResource(R.string.settings_show_recent), sound = UiSound.Toggle, onClick = { a.setShowRecent(!prefs.showRecent) },
         trailing = { SettingsSwitch(prefs.showRecent, a.setShowRecent) })
 }
 
 @Composable
 fun WriteSection(ink: InkSettings, prefs: AppPrefs, a: SettingsActions, onCalibrate: () -> Unit) {
     val c = NoteriTheme.colors
-    SettingsRow(NoteriIcons.Lasso, stringResource(R.string.settings_palm), onClick = { a.setPalm(!ink.palmRejection) },
+    SettingsRow(NoteriIcons.Lasso, stringResource(R.string.settings_palm), sound = UiSound.Toggle, onClick = { a.setPalm(!ink.palmRejection) },
         trailing = { SettingsSwitch(ink.palmRejection, a.setPalm) })
     SettingsDivider()
-    SettingsRow(NoteriIcons.Pen, stringResource(R.string.settings_finger), onClick = { a.setFinger(!ink.drawWithFinger) },
+    SettingsRow(NoteriIcons.Pen, stringResource(R.string.settings_finger), sound = UiSound.Toggle, onClick = { a.setFinger(!ink.drawWithFinger) },
         trailing = { SettingsSwitch(ink.drawWithFinger, a.setFinger) })
     SettingsDivider()
     SettingsRow(NoteriIcons.Marker, stringResource(R.string.settings_smoothing), chevron = false) {}
@@ -77,10 +82,10 @@ fun WriteSection(ink: InkSettings, prefs: AppPrefs, a: SettingsActions, onCalibr
     SettingsDivider()
     SettingsRow(NoteriIcons.Pen, stringResource(R.string.settings_calibrate), onClick = onCalibrate)
     SettingsDivider()
-    SettingsRow(NoteriIcons.Unlock, stringResource(R.string.settings_keep_on), onClick = { a.setKeepOn(!prefs.keepScreenOn) },
+    SettingsRow(NoteriIcons.Unlock, stringResource(R.string.settings_keep_on), sound = UiSound.Toggle, onClick = { a.setKeepOn(!prefs.keepScreenOn) },
         trailing = { SettingsSwitch(prefs.keepScreenOn, a.setKeepOn) })
     SettingsDivider()
-    SettingsRow(NoteriIcons.Text, stringResource(R.string.settings_note_typing), onClick = { a.setNoteTyping(!prefs.noteTypingFirst) },
+    SettingsRow(NoteriIcons.Text, stringResource(R.string.settings_note_typing), sound = UiSound.Toggle, onClick = { a.setNoteTyping(!prefs.noteTypingFirst) },
         trailing = { SettingsSwitch(prefs.noteTypingFirst, a.setNoteTyping) })
 }
 
@@ -95,7 +100,7 @@ fun TodaySection(prefs: AppPrefs, a: SettingsActions, onCalendar: () -> Unit) {
         }, prefs.defaultReminderMin, a.setReminder)
     }
     SettingsDivider()
-    SettingsRow(NoteriIcons.Calendar, stringResource(R.string.settings_week_start), onClick = { a.setWeekMonday(!prefs.weekStartsMonday) },
+    SettingsRow(NoteriIcons.Calendar, stringResource(R.string.settings_week_start), sound = UiSound.Toggle, onClick = { a.setWeekMonday(!prefs.weekStartsMonday) },
         trailing = { SettingsSwitch(prefs.weekStartsMonday, a.setWeekMonday) })
 }
 

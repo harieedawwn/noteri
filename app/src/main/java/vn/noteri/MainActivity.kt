@@ -15,6 +15,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,6 +27,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import vn.noteri.core.design.AccentPalette
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.sound.UiSoundPlayer
+import vn.noteri.feature.intro.IntroGate
+import vn.noteri.feature.intro.IntroScreen
 import vn.noteri.feature.settings.AppPrefs
 import vn.noteri.feature.settings.ThemeMode
 import vn.noteri.feature.update.UpdateHost
@@ -61,10 +68,15 @@ class MainActivity : ComponentActivity() {
                     AccentPalette.CUSTOM_INDEX -> androidx.compose.ui.graphics.Color(p.customAccent)
                     else -> AccentPalette.presets[p.accentIndex]
                 }
+                SideEffect { UiSoundPlayer.setEnabled(p.uiSounds) }
+                // Cold start only: the intro plays once per process, never on return from background or rotation.
+                var intro by remember { mutableStateOf(!IntroGate.played) }
+                LaunchedEffect(intro) { if (!intro) UiSoundPlayer.load(applicationContext) }
                 NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, accentSeed = seed) {
                     Box(Modifier.fillMaxSize()) {
                         NoteriNavHost(onboardingDone = first.onboardingDone)
                         UpdateHost()
+                        if (intro) IntroScreen(onDone = { intro = false })
                     }
                 }
             }

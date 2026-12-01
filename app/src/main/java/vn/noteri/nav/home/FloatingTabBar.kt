@@ -1,5 +1,7 @@
 package vn.noteri.nav.home
 
+import vn.noteri.core.sound.UiSound
+import vn.noteri.core.sound.soundClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +77,7 @@ fun FloatingTabBar(
                         .width(itemWidth)
                         .height(Sizes.tabBarHeight)
                         .clip(Shapes.capsule)
-                        .clickable { onTab(i) }
+                        .soundClick(UiSound.Page).clickable { onTab(i) }
                         .semantics { role = Role.Tab; selected = near > 0.5f },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,

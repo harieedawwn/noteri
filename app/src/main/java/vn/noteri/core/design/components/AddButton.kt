@@ -18,13 +18,14 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.material
+import vn.noteri.core.sound.soundClick
 
 /** Floating circular "+" (Tạo mới) on the material surface. */
 @Composable
 fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val add = stringResource(R.string.add_new)
     Box(
-        modifier.size(Sizes.addButton).material(Shapes.capsule).clickable(onClick = onClick)
+        modifier.size(Sizes.addButton).material(Shapes.capsule).soundClick().clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = add },
         contentAlignment = Alignment.Center,
     ) { Icon(NoteriIcons.Plus, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.icon)) }

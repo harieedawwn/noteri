@@ -53,6 +53,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             setSmoothing = { scope.launch { container.inkPrefs.setSmoothing(it) } },
             setKeepOn = { scope.launch { container.settings.setKeepScreenOn(it) } }, setNoteTyping = { scope.launch { container.settings.setNoteTypingFirst(it) } },
             setWeekMonday = { scope.launch { container.settings.setWeekStartsMonday(it) } }, setReminder = { scope.launch { container.settings.setDefaultReminderMin(it) } },
+            setUiSounds = { scope.launch { container.settings.setUiSounds(it) } },
         )
     }
 
