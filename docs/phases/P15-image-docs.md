@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-01T08:17Z
 Needs: P11
 Touches: app/src/main/java/vn/noteri/feature/{library,editor,pdf,export}/**, app/src/main/java/vn/noteri/core/data/files/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — a new page background type touches render, thumbnails and export
