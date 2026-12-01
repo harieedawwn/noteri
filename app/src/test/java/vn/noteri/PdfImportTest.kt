@@ -99,8 +99,10 @@ class PdfImportTest {
     @Test fun cancelStopsCopyingAndRemovesThePartialFile() = runBlocking {
         val r = repo { Fake(listOf(PdfPageSize(595f, 842f))) }
         val uri = source(4 * 1024 * 1024)
-        lateinit var job: Job
-        job = async(Dispatchers.IO) { r.import(uri, null) { p -> if (p > 0.2f) job.cancel() } }
+        val ref = java.util.concurrent.atomic.AtomicReference<Job>()
+        val job = async(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) { r.import(uri, null) { p -> if (p > 0.2f) ref.get().cancel() } }
+        ref.set(job)
+        job.start()
         try { job.await(); fail("expected cancellation") } catch (e: CancellationException) { /* expected */ }
         assertFalse(files.dir("pdf1").exists())
         assertTrue(db.docs().observeAll().first().isEmpty())
