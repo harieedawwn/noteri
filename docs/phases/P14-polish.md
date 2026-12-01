@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-01 08:59 UTC
 Needs: P09, P10, P11, P12, P13
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — taste and performance review of the whole app; judgment over volume
