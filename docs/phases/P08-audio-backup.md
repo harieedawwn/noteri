@@ -1,4 +1,4 @@
-Status: PARTIAL — remaining: (1) AudioMark page object + tap-to-play (needs P07 PageObject; AudioPlayer.playFrom(ms) is ready); (2) map `pages/<n>.legacy.json` objs/edges to TextBox/ImageObj/MindNode/MindEdge/Arrow once P07 lands; (3) 'Sao lưu thư mục' entry in the folder menu (BackupController.exportFolder is ready); (4) tick Done-when after CI green
+Status: CLAIMED 02:15 UTC
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/backup/**, app/src/test/**, app/src/main/AndroidManifest.xml (RECORD_AUDIO only)
 Model: Sonnet 5.5 · medium — file formats and a recorder from an exact spec; golden tests check them
