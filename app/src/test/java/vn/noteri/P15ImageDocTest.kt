@@ -106,7 +106,7 @@ class P15ImageDocTest {
         val doc = InkDocument(listOf(PageInk(emptyList())), listOf(PageGeom(w, h, 0, "p")))
         val shot = photo()
         val decoded = java.util.concurrent.atomic.AtomicBoolean(false)
-        val backdrop = ImageBackdrop(doc.geom!!, CoroutineScope(Dispatchers.Main.immediate), { decoded.set(true); shot })
+        val backdrop = ImageBackdrop(doc.geom!!, CoroutineScope(Dispatchers.Main.immediate), { decoded.set(true); shot }, decodeContext = Dispatchers.Main.immediate)
         val ui = EditorUi(loading = false, title = "Ảnh bảng — lớp 12A3, thầy Nguyễn Thị Hồng Ánh", paper = Paper(), pageCount = 1, page = 0, pdf = true)
         rule.setContent {
             NoteriTheme(dark = dark) {

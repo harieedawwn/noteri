@@ -21,6 +21,7 @@ class ImageBackdrop(
     private val scope: CoroutineScope,
     private val decode: (fileId: String) -> Bitmap?,
     maxBytes: Int = 48 * 1024 * 1024,
+    private val decodeContext: kotlin.coroutines.CoroutineContext = Dispatchers.IO,
 ) : Backdrop {
     override var onChange: () -> Unit = {}
     override var reducedMotion = false
@@ -48,7 +49,7 @@ class ImageBackdrop(
         val bmp = cache.get(id)
         if (bmp != null) { dst.set(l, t, r, b); canvas.drawBitmap(bmp, null, dst, paint) }
         else if (loading.add(id)) scope.launch {
-            val loaded = withContext(Dispatchers.IO) { decode(id) }
+            val loaded = withContext(decodeContext) { decode(id) }
             if (!closed && loaded != null) cache.put(id, loaded)
             loading.remove(id)
             if (!closed) onChange()
