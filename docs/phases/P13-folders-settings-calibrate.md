@@ -1,4 +1,4 @@
-Status: CLAIMED 07:49Z 2026-12-01
+Status: DONE
 Needs: P11, P12
 Touches: app/src/main/java/vn/noteri/core/design/components/FolderPocket.kt, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/feature/settings/**, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/feature/editor/input/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — three user-reported UX problems; previews fix the look, but state/flow details need care
@@ -31,6 +31,10 @@ Read: preview canvas page "Giao diện app", row "Sửa theo góp ý 1/12" (artb
    or "Chưa hiệu chỉnh"). Verify end-to-end that the editor reads the saved offset immediately (no restart): add a test.
 4. Update release/notes.md.
 ## Done when
-- [ ] Screenshots match the four artboards (light + dark); folder states: subfolders+pages, pages only, subfolders only, empty.
-- [ ] Test: saving an offset in Calibrate changes the editor's input transform without restarting.
+- [x] Screenshots match the four artboards (light + dark); folder states: subfolders+pages, pages only, subfolders only, empty.
+- [x] Test: saving an offset in Calibrate changes the editor's input transform without restarting.
 ## Log
+- Folder bug causes: (1) pocket received only `Paper` so peeks were blank paper, never the real render (ink/PDF) — now FolderCell passes the newest docs through `LocalThumbnails`; (2) no signal for subfolders; (3) pages were sized from the page aspect so tall pages poked over the tab — now fixed-size cropped boxes. Pocket API changed: `FolderPocket(name, meta, colorIndex, subColors, peekCount, ..., peek = { i, m -> })`; library code uses `FolderCell(FolderUi)`.
+- Settings: root + `SettingsPage` sub-screens (state in SettingsScreen, Back leaves sub-page first). New: `snap` pref in InkPrefs (EditorViewModel seeds from it and saves changes), `StatusColors`, `SettingsTiles`, `SettingsDims`, icons Crosshair/Moon/Grid4/Download/Info (core/design, small additive edits outside Touches).
+- Calibration: autosave (120 ms debounce, flushed on Xong/back, written on appScope). Status uses the window centre as reference everywhere (`CalibrationStatus`, `penStatusText`); editor ⋯ menu got `calibrationStatus`. "Đã áp dụng độ lệch cho bút" snackbar shows inside the calibrate screen for 0.9 s before leaving (no cross-screen snackbar host exists).
+- Tests: P13LogicTest (status, smoothing, offset flow -> InkInput matrix, nudge+Xong saves, FolderUi), P13ScreenshotTest (6 shots). Known: at font scale 1.3 long meta ("2 thư mục, 12 trang") ellipsizes on the pocket.

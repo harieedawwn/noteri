@@ -43,7 +43,6 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.components.FolderPocket
 
 /** "Tìm trong ghi chú": titles and folder names, diacritic-insensitive. Typed text in notes joins after P04/P07. */
 @Composable
@@ -54,7 +53,7 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val folders = remember(data.folders, query) { searchFolders(data.folders, query) }
     val docs = remember(data.docs, query) { searchDocs(data.docs, query) }
-    val folderPockets = remember(folders) { folders.mapNotNull { folderUiFor(data, it.id) } }
+    val folderPockets = remember(folders) { folders.map { folderUiFor(data, it) } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize().background(c.bg)) {
         LazyVerticalStaggeredGrid(
@@ -70,8 +69,7 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (folders.isNotEmpty()) {
                 full("h-folders") { SectionHeading(stringResource(R.string.search_folders), null) }
                 items(folderPockets, key = { "f-" + it.folder.id }) { f ->
-                    FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                        icon = vn.noteri.core.design.FolderIcons.of(f.folder.icon))
+                    FolderCell(f, { actions.onOpenFolder(f.folder.id) })
                 }
             }
             if (docs.isNotEmpty()) {
@@ -104,11 +102,4 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             }
         }
     }
-}
-
-private fun folderUiFor(data: LibraryData, id: String): FolderUi? {
-    val f = data.folder(id) ?: return null
-    val ids = vn.noteri.core.data.library.descendantIds(data.folders, id).toSet()
-    val inside = data.docs.filter { it.folderId in ids }
-    return FolderUi(f, inside.size, inside.sortedByDescending { it.updatedAt }.take(2).map { it.paper })
 }

@@ -24,7 +24,6 @@ import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.components.FolderPocket
 import vn.noteri.core.design.components.LargeTitleGridScaffold
 import vn.noteri.core.data.library.SortMode
 import vn.noteri.core.data.library.sortedBy
@@ -63,9 +62,8 @@ fun FolderScreen(
         if (pockets.isNotEmpty()) {
             if (docs.isNotEmpty()) full("pockets-heading") { SectionHeading(stringResource(R.string.lib_folders), null) }
             items(pockets, key = { "f-" + it.folder.id }) { f ->
-                FolderPocket(f.folder.name, f.count, f.folder.colorIndex, f.peeks, { actions.onOpenFolder(f.folder.id) },
-                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) },
-                    icon = vn.noteri.core.design.FolderIcons.of(f.folder.icon))
+                FolderCell(f, { actions.onOpenFolder(f.folder.id) },
+                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
             }
         }
         if (docs.isNotEmpty()) {

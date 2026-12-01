@@ -123,4 +123,9 @@ object NoteriIcons {
     val Straight = icon("straight", "M4 20 20 4")
     val Curved = icon("curved", "M4 20C6 8 14 6 20 4")
     val Elbow = icon("elbow", "M4 20h8V4h8")
+    val Crosshair = icon("crosshair", "M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z", "M12 2v4M12 18v4M2 12h4M18 12h4")
+    val Moon = icon("moon", "M12 3a9 9 0 1 0 9 9c0-.7-.1-1.3-.2-2A6 6 0 0 1 12 3z")
+    val Grid4 = icon("grid4", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
+    val Download = icon("download", "M12 3v12M7 10l5 5 5-5M5 20h14")
+    val Info = icon("info", "M12 8v5M12 16h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")
 }

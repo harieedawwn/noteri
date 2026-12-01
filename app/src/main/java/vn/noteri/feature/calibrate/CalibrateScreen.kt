@@ -1,7 +1,6 @@
 package vn.noteri.feature.calibrate
 
 import android.view.MotionEvent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,9 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,13 +24,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -43,37 +42,41 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import vn.noteri.App
 import vn.noteri.R
 import vn.noteri.core.design.EditorTokens
+import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
+import vn.noteri.core.design.StatusColors
 import vn.noteri.core.design.components.IconTapBack
+import vn.noteri.core.design.components.UndoSnack
 import vn.noteri.core.design.components.pressScale
 import vn.noteri.core.model.PenOffset
 
-/** Route entry: loads the saved offsets and saves the chosen one. */
+/**
+ * Route entry. Every change is saved at once ([onSave] runs on the app scope, so it survives leaving the screen);
+ * the editor and settings read the same flow, so the new offset is live without a restart.
+ */
 @Composable
 fun CalibrateHost(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val container = (ctx.applicationContext as App).container
-    val scope = rememberCoroutineScope()
     var loaded by remember { mutableStateOf<Pair<PenOffset, PenOffset>?>(null) }
     LaunchedEffect(Unit) { container.inkPrefs.flow.first().let { loaded = it.stylusOffset to it.fingerOffset } }
     val l = loaded ?: return Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg))
-    val saved = stringResource(R.string.cal_saved)
     CalibrateContent(l.first, l.second, onBack, onSave = { stylus, offset ->
-        scope.launch {
-            container.inkPrefs.setOffset(stylus, offset)
-            Toast.makeText(ctx, saved, Toast.LENGTH_SHORT).show()
-            onBack()
-        }
+        container.appScope.launch { container.inkPrefs.setOffset(stylus, offset) }
     })
 }
+
+/** Offset as it is stored: identity = off. */
+internal fun PenOffset.stored(): PenOffset = if (isIdentity) PenOffset.Identity else copy(enabled = true)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -84,16 +87,24 @@ fun CalibrateContent(
     onSave: (stylus: Boolean, PenOffset) -> Unit,
     /** Screenshot tests: raw hits relative to each target, applied in order. */
     preset: List<Offset> = emptyList(),
+    /** Screenshot tests: start on this step (0 tap, 1 fine-tune, 2 try); null = by the saved offset. */
+    startStep: Int? = null,
 ) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
     val density = LocalDensity.current
     var stylus by remember { mutableStateOf(true) }
     var offset by remember(stylus) { mutableStateOf(if (stylus) stylusSaved else fingerSaved) }
+    var lastSaved by remember(stylus) { mutableStateOf(offset) }
+    var touched by remember { mutableStateOf(false) }
+    var measuring by remember(stylus) { mutableStateOf(startStep?.let { it == 0 } ?: offset.isIdentity) }
+    var wrote by remember(stylus) { mutableStateOf(startStep == 2) }
+    var closing by remember { mutableStateOf(false) }
     var board by remember { mutableStateOf(IntSize.Zero) }
     var boardPos by remember { mutableStateOf(Offset.Zero) }
-    var tryPos by remember { mutableStateOf(Offset.Zero) }
+    var padPos by remember { mutableStateOf(Offset.Zero) }
     var tick by remember { mutableIntStateOf(0) }
+    val centre = rememberWindowCentre()
     val nearPx = with(density) { EditorTokens.calTarget.toPx() }
     val targets = remember(board, boardPos) {
         CalibrationSession.LAYOUT.map { (fx, fy) -> boardPos.x + fx * board.width to boardPos.y + fy * board.height }
@@ -106,60 +117,93 @@ fun CalibrateContent(
         }
     }
     @Suppress("UNUSED_EXPRESSION") tick
-    val cx = boardPos.x + board.width / 2f; val cy = boardPos.y + board.height / 2f
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
-            IconTapBack(onBack)
-            Text(stringResource(R.string.settings_calibrate), style = type.headline, color = c.ink)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
-            verticalArrangement = Arrangement.spacedBy(Space.l)) {
-            Segmented(stylus) { stylus = it }
-            Box(
-                Modifier.fillMaxWidth().height(EditorTokens.calBoardHeight)
-                    .then(if (c.isDark) Modifier else Modifier.shadow(Sizes.shadow, Shapes.card, ambientColor = c.ink, spotColor = c.ink))
-                    .clip(Shapes.card).background(c.surface)
-                    .onGloballyPositioned { board = it.size; boardPos = it.positionInWindow() }
-                    .pointerInteropFilter { ev ->
-                        if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
-                            val i = ev.actionIndex
-                            session.tap(ev.getX(i) + boardPos.x, ev.getY(i) + boardPos.y, ev.eventTime)
-                            if (session.done) offset = session.fit()
-                            tick++
+    // Save a moment after the last change, at once when leaving.
+    LaunchedEffect(offset, stylus) {
+        if (offset != lastSaved) { delay(SAVE_DEBOUNCE_MS); onSave(stylus, offset.stored()); lastSaved = offset }
+    }
+    fun flush() { if (offset != lastSaved) { onSave(stylus, offset.stored()); lastSaved = offset } }
+    fun change(next: PenOffset) { offset = next; touched = true }
+    LaunchedEffect(closing) { if (closing) { delay(DONE_SNACK_MS); onBack() } }
+
+    val step = when { measuring -> 0; wrote -> 2; else -> 1 }
+    Box(Modifier.fillMaxSize().background(c.bg)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                IconTapBack(onBack = { flush(); onBack() })
+                Text(stringResource(R.string.settings_calibrate), style = type.headline, color = c.ink, modifier = Modifier.weight(1f))
+                if (lastSaved == offset && (touched || !offset.isIdentity)) SavedChip(Modifier.padding(end = Space.m))
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
+                verticalArrangement = Arrangement.spacedBy(Space.l)) {
+                Segmented(stylus) { stylus = it }
+                Steps(step)
+                if (measuring) {
+                    Board(session, targets, boardPos, stylus,
+                        Modifier.onGloballyPositioned { board = it.size; boardPos = it.positionInWindow() }
+                            .pointerInteropFilter { ev ->
+                                if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+                                    val i = ev.actionIndex
+                                    session.tap(ev.getX(i) + boardPos.x, ev.getY(i) + boardPos.y, ev.eventTime)
+                                    if (session.done) { change(session.fit()); measuring = false }
+                                    tick++
+                                }
+                                true
+                            })
+                } else {
+                    Box(Modifier.onGloballyPositioned { padPos = it.positionInWindow() }) {
+                        TryPad(stringResource(R.string.cal_try_here), offset, { padPos }, onDrawn = { wrote = true })
+                    }
+                    TryLegend(stringResource(R.string.cal_legend_raw), stringResource(R.string.cal_legend_fixed))
+                    Row(
+                        Modifier.fillMaxWidth().background(c.surface, Shapes.card).padding(Space.l),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l),
+                    ) {
+                        FineTunePad(listOf(stringResource(R.string.cal_up), stringResource(R.string.cal_down),
+                            stringResource(R.string.cal_left), stringResource(R.string.cal_right))) { dx, dy -> change(offset.nudged(dx, dy)) }
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                            Readout(stringResource(R.string.cal_horizontal), offset.shiftX(centre.x, centre.y))
+                            Readout(stringResource(R.string.cal_vertical), offset.shiftY(centre.x, centre.y))
+                            Text(stringResource(R.string.cal_reset_zero), style = type.label.copy(fontWeight = FontWeight.SemiBold), color = c.danger,
+                                modifier = Modifier.heightIn(min = Sizes.touchMin).pressScale({ change(PenOffset.Identity) }, role = Role.Button)
+                                    .padding(vertical = Space.m))
                         }
-                        true
-                    },
-            ) {
-                GridBackground(Modifier.matchParentSize())
-                Text(stringResource(if (stylus) R.string.cal_hint_stylus else R.string.cal_hint_finger), style = type.label,
-                    color = c.ink2, modifier = Modifier.padding(Space.l))
-                targets.forEachIndexed { i, (tx, ty) ->
-                    Target(Offset(tx - boardPos.x, ty - boardPos.y), active = i == session.active, measured = i < session.active,
-                        hits = session.hitsFor(i).map { Offset(it.first - tx, it.second - ty) })
-                }
-                Text(stringResource(R.string.cal_progress, session.measured, targets.size), style = type.label.copy(fontFeatureSettings = "tnum"),
-                    color = c.ink2, modifier = Modifier.align(Alignment.BottomEnd).padding(Space.m))
-            }
-            Row(
-                Modifier.fillMaxWidth().then(if (c.isDark) Modifier else Modifier.shadow(Sizes.shadow, Shapes.card, ambientColor = c.ink, spotColor = c.ink))
-                    .background(c.surface, Shapes.card).padding(Space.l),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l),
-            ) {
-                FineTunePad(listOf(stringResource(R.string.cal_up), stringResource(R.string.cal_down),
-                    stringResource(R.string.cal_left), stringResource(R.string.cal_right))) { dx, dy -> offset = offset.nudged(dx, dy) }
-                Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                    Readout(stringResource(R.string.cal_horizontal), offset.shiftX(cx, cy))
-                    Readout(stringResource(R.string.cal_vertical), offset.shiftY(cx, cy))
+                    }
                 }
             }
-            Box(Modifier.onGloballyPositioned { tryPos = it.positionInWindow() }) {
-                TryStrip(stringResource(R.string.cal_try), offset) { tryPos }
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                Button(stringResource(R.string.cal_redo), primary = false) {
+                    session.reset(); change(PenOffset.Identity); measuring = true; wrote = false; tick++
+                }
+                Button(stringResource(R.string.cal_done), primary = true, Modifier.weight(1f)) { flush(); closing = true }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Button(stringResource(R.string.cal_redo), primary = false) { session.reset(); offset = PenOffset.Identity; tick++ }
-            Button(stringResource(R.string.cal_save), primary = true, Modifier.weight(1f)) { onSave(stylus, offset.copy(enabled = true)) }
+        if (closing) UndoSnack(stringResource(R.string.cal_applied), null, {}, {},
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = EditorTokens.actionHeight + Space.xxl))
+    }
+}
+
+@Composable
+private fun SavedChip(modifier: Modifier = Modifier) {
+    val s = StatusColors.on
+    Row(modifier.height(Space.xl + Space.xs).background(s.bg, Shapes.capsule).padding(horizontal = Space.m),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Icon(NoteriIcons.Check, null, tint = s.fg, modifier = Modifier.size(Space.l))
+        Text(stringResource(R.string.cal_chip_saved), style = NoteriTheme.type.label.copy(fontWeight = FontWeight.Bold), color = s.fg)
+    }
+}
+
+@Composable
+private fun Steps(current: Int) {
+    val c = NoteriTheme.colors
+    val labels = listOf(R.string.cal_step_tap, R.string.cal_step_fine, R.string.cal_step_try)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        labels.forEachIndexed { i, l ->
+            Column(Modifier.weight(1f)) {
+                Box(Modifier.fillMaxWidth().height(Sizes.progress).background(if (i <= current) c.accent else c.line, Shapes.capsule))
+                Text(stringResource(l), style = NoteriTheme.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (i == current) c.ink else c.ink2, maxLines = 1, modifier = Modifier.padding(top = Space.s))
+            }
         }
     }
 }
@@ -203,3 +247,6 @@ private fun Button(label: String, primary: Boolean, modifier: Modifier = Modifie
         Text(label, style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = if (primary) c.onAccent else c.ink)
     }
 }
+
+private const val SAVE_DEBOUNCE_MS = 120L
+private const val DONE_SNACK_MS = 900L

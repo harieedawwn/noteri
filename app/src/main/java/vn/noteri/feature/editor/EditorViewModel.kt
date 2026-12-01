@@ -135,7 +135,11 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                 toolId = if (typing) "text" else it.toolId) }
             c.library.markOpened(docId, _ui.value.page)
         }
-        viewModelScope.launch { c.inkPrefs.flow.collect { s -> _ui.update { it.copy(ink = s) } } }
+        var snapSeeded = false
+        viewModelScope.launch { c.inkPrefs.flow.collect { s ->
+            _ui.update { it.copy(ink = s, snap = if (snapSeeded) it.snap else s.snap) }
+            snapSeeded = true
+        } }
     }
 
     fun selectTool(id: String) = _ui.update { it.copy(toolId = id) }
@@ -327,7 +331,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     }
     fun selectionSingle() = editing?.single()
     fun setShape(i: Int) = _ui.update { it.copy(shapeIndex = i) }
-    fun setSnap(i: Int) = _ui.update { it.copy(snap = i) }
+    fun setSnap(i: Int) { _ui.update { it.copy(snap = i) }; viewModelScope.launch { c.inkPrefs.setSnap(i) } }
     fun clearSelection() { selection.clear(); updateSelection() }
 
     /** [live] = the surface already shows the change (no refresh tick needed). */

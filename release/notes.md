@@ -1,5 +1,5 @@
-Logo mới: chiếc cặp có tờ giấy, kèm màn mở đầu chuyển động ngắn khi mở ứng dụng.
-Có âm thanh nhẹ khi chạm nút, đổi trang, mở/đóng ghi chú, xoá, hoàn thành; tắt được trong Cài đặt, mục "Âm thanh giao diện".
-Giấy có thể chọn độ thưa của dòng kẻ và có thêm bảng tối.
-Chọn đối tượng rồi bấm ba chấm: chỉnh độ mờ, lên trên hoặc xuống dưới, gộp nhóm, đổi kiểu mũi tên.
-Trang có nút Vừa khung và Khóa trang vào giữa; ghi âm có Nghe thử trước khi lưu.
+Thư mục nhìn rõ là thư mục: có thư mục con ở phía sau và trang mới nhất ló ra phía trước.
+Cài đặt gọn hơn: chọn giao diện bằng hình, các mục chia nhóm và có tóm tắt giá trị hiện tại.
+Độ mượt nét có hình xem trước ngay khi kéo.
+Hiệu chỉnh bút mới: tự lưu từng bước, có nét thử so sánh trước và sau khi chỉnh.
+Menu ⋯ trong sổ và Cài đặt cho biết bút đang được chỉnh bao nhiêu.

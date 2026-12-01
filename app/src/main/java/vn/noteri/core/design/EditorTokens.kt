@@ -35,7 +35,7 @@ object EditorTokens {
     val calBoardHeight = 320.dp
     val padSize = 132.dp
     val padCenter = 24.dp
-    val tryHeight = 72.dp
+    val tryPadHeight = 250.dp
     val actionHeight = 52.dp
     val debugText = 11.dp
 }

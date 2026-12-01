@@ -68,7 +68,10 @@ fun EditorMenu(
     drawWithFinger: Boolean, palm: Boolean, single: Boolean, pdf: Boolean = false,
     lockCenter: Boolean = false, onLockCenter: (Boolean) -> Unit = {}, onFit: () -> Unit = {},
     onNewPage: () -> Unit, onDeletePage: () -> Unit, onCalibrate: () -> Unit,
-    onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onExport: () -> Unit, onDismiss: () -> Unit,
+    onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onExport: () -> Unit,
+    /** Live pen-offset status under "Hiệu chỉnh bút" ("Đang bật: ngang +3,5 px, dọc −6,0 px" / "Chưa hiệu chỉnh"). */
+    calibrationStatus: String? = null,
+    onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
         ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)
@@ -76,6 +79,8 @@ fun EditorMenu(
             onDeletePage, danger = true)
         ActionRow(NoteriIcons.File, stringResource(R.string.editor_export), onExport)
         ActionRow(NoteriIcons.Pen, stringResource(R.string.editor_calibrate), onCalibrate)
+        if (calibrationStatus != null) Text(calibrationStatus, style = NoteriTheme.type.caption, color = NoteriTheme.colors.ink2,
+            modifier = Modifier.padding(start = Space.xxl + Space.m, bottom = Space.s))
         ActionRow(NoteriIcons.Fit, stringResource(R.string.editor_fit), onFit)
         SwitchRow(stringResource(R.string.editor_lock_center), lockCenter, onLockCenter)
         SwitchRow(stringResource(R.string.editor_draw_finger), drawWithFinger, onFinger)

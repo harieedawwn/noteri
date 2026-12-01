@@ -3,11 +3,15 @@ package vn.noteri.feature.calibrate
 import android.view.MotionEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.res.stringResource
+import vn.noteri.R
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,7 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.noteri.core.design.EditorTokens
-import vn.noteri.core.design.InkColors
+import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
@@ -77,6 +84,26 @@ fun GridBackground(modifier: Modifier) {
     }
 }
 
+/** The five-target board: [session] holds the taps, [targets] are window px, [boardPos] the board's window position. */
+@Composable
+fun Board(session: CalibrationSession, targets: List<Pair<Float, Float>>, boardPos: Offset, stylus: Boolean, modifier: Modifier) {
+    val c = NoteriTheme.colors
+    val type = NoteriTheme.type
+    Box(
+        Modifier.fillMaxWidth().height(EditorTokens.calBoardHeight).clip(Shapes.card).background(c.surface).then(modifier),
+    ) {
+        GridBackground(Modifier.matchParentSize())
+        Text(stringResource(if (stylus) R.string.cal_hint_stylus else R.string.cal_hint_finger), style = type.label,
+            color = c.ink2, modifier = Modifier.padding(Space.l))
+        targets.forEachIndexed { i, (tx, ty) ->
+            Target(Offset(tx - boardPos.x, ty - boardPos.y), active = i == session.active, measured = i < session.active,
+                hits = session.hitsFor(i).map { Offset(it.first - tx, it.second - ty) })
+        }
+        Text(stringResource(R.string.cal_progress, session.measured, targets.size), style = type.label.copy(fontFeatureSettings = "tnum"),
+            color = c.ink2, modifier = Modifier.align(Alignment.BottomEnd).padding(Space.m))
+    }
+}
+
 /** Arrow pad: 0.5px per tap, repeats while held. dx/dy in px. */
 @Composable
 fun FineTunePad(labels: List<String>, onNudge: (Float, Float) -> Unit) {
@@ -111,31 +138,60 @@ private fun RepeatButton(label: String, onStep: () -> Unit, modifier: Modifier, 
     ) { content() }
 }
 
-/** "Viết thử ở đây": draws with the offset applied live. [origin] = this strip's window position (px). */
+/**
+ * Test pad: the touch path as the screen reported it (grey, dotted) and the same stroke after the offset (blue), so the
+ * effect is visible. [origin] = this pad's window position (px); [onDrawn] fires when the user starts writing.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun TryStrip(label: String, offset: PenOffset, origin: () -> Offset) {
+fun TryPad(label: String, offset: PenOffset, origin: () -> Offset, modifier: Modifier = Modifier, onDrawn: () -> Unit = {}) {
     val c = NoteriTheme.colors
-    val pts = remember { mutableStateListOf<Offset>() }
+    val raw = remember { mutableStateListOf<Offset>() }
     val shape = RoundedCornerShape(Space.l)
     Box(
-        Modifier.fillMaxWidth().height(EditorTokens.tryHeight).border(Sizes.hairline, c.ink.copy(alpha = 0.22f), shape)
+        modifier.fillMaxWidth().height(EditorTokens.tryPadHeight).clip(shape).background(c.surface)
             .pointerInteropFilter { ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) pts.clear()
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) { raw.clear(); onDrawn() }
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_MOVE) {
-                    val o = origin()
-                    for (h in 0 until ev.historySize) pts += map(offset, o, ev.getHistoricalX(h), ev.getHistoricalY(h))
-                    pts += map(offset, o, ev.x, ev.y)
+                    for (h in 0 until ev.historySize) raw += Offset(ev.getHistoricalX(h), ev.getHistoricalY(h))
+                    raw += Offset(ev.x, ev.y)
                 }
                 true
             },
-        contentAlignment = Alignment.Center,
     ) {
-        if (pts.isEmpty()) Text(label, style = NoteriTheme.type.body, color = c.ink2)
+        GridBackground(Modifier.matchParentSize())
+        if (raw.isEmpty()) Text(label, style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(Space.l))
         Canvas(Modifier.matchParentSize()) {
-            if (pts.size < 2) return@Canvas
-            val p = Path().apply { moveTo(pts[0].x, pts[0].y); for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y) }
-            drawPath(p, InkColors.all[1], style = Stroke(Sizes.ring.toPx() * 1.3f, cap = StrokeCap.Round))
+            if (raw.size < 2) return@Canvas
+            val o = origin()
+            val w = Sizes.ring.toPx() * 1.3f
+            val rawPath = Path().apply { moveTo(raw[0].x, raw[0].y); for (i in 1 until raw.size) lineTo(raw[i].x, raw[i].y) }
+            val fixed = Path().apply {
+                val p0 = map(offset, o, raw[0].x, raw[0].y); moveTo(p0.x, p0.y)
+                for (i in 1 until raw.size) { val p = map(offset, o, raw[i].x, raw[i].y); lineTo(p.x, p.y) }
+            }
+            drawPath(rawPath, c.ink2.copy(alpha = 0.7f), style = Stroke(w, cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, w * 2.4f))))
+            drawPath(fixed, c.accent, style = Stroke(w * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** Two-item legend under the pad. */
+@Composable
+fun TryLegend(rawLabel: String, fixedLabel: String) {
+    val c = NoteriTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.l), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.size(Space.l, Sizes.ringBold)) {
+                drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, StrokeCap.Round,
+                    PathEffect.dashPathEffect(floatArrayOf(0.1f, size.height * 2.4f)))
+            }
+            Text(rawLabel, style = NoteriTheme.type.caption, color = c.ink2)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(Space.l, Sizes.ringBold).background(c.accent, Shapes.capsule))
+            Text(fixedLabel, style = NoteriTheme.type.caption, color = c.ink2)
         }
     }
 }

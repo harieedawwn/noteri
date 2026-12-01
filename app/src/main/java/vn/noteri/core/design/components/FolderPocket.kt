@@ -2,8 +2,9 @@ package vn.noteri.core.design.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,80 +12,114 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import vn.noteri.R
 import vn.noteri.core.design.FolderColors
 import vn.noteri.core.design.NoteriTheme
-import vn.noteri.core.design.Shapes
-import vn.noteri.core.model.Paper
 
 /**
- * Folder pocket (DESIGN.md): darker back panel with a tab, up to two pages of its newest docs peeking out tilted
- * −6° / +5°, front pocket in the folder colour with name and count. [peek] draws the page content (paper or thumbnail).
+ * Folder pocket v3 (docs/DESIGN.md, artboard "Folders"): back panel with a tab; up to two subfolders drawn as small
+ * folders (their own colours) standing at the back-left; up to two page thumbnails ([peek] draws page i) peeking in
+ * front of them; a front flap with a light lip strip, [name] and [meta]. Sizes are fractions of the width so the
+ * 148dp shelf cell and the grid cell look the same.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FolderPocket(
     name: String,
-    count: Int,
+    meta: String,
     colorIndex: Int,
-    peeks: List<Paper>,
+    subColors: List<Int>,
+    peekCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: ImageVector? = null,
+    peek: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     val colors = FolderColors.all[colorIndex.coerceIn(0, FolderColors.all.lastIndex)]
     val type = NoteriTheme.type
-    BoxWithConstraints(
-        modifier.fillMaxWidth().aspectRatio(POCKET_ASPECT).pressScale(onClick, onLongClick, Role.Button),
-    ) {
+    val isDark = NoteriTheme.colors.isDark
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(POCKET_ASPECT).pressScale(onClick, onLongClick, Role.Button)) {
         val w = maxWidth
+        val h = maxHeight
+        val subs = subColors.take(2)
+        val pages = minOf(peekCount, 2)
         // Back panel with tab.
-        Box(Modifier.align(Alignment.TopStart).width(w * 0.42f).height(TAB_H).background(colors.back, Shapes.folderTab))
-        Box(Modifier.padding(top = TAB_H - 1.dp).fillMaxWidth().fillMaxHeight().background(colors.back, Shapes.folder))
-        // Peeking pages, behind the front pocket.
-        peeks.take(2).forEachIndexed { i, paper ->
-            val second = i == 0
-            PaperPreview(
-                paper,
-                Modifier.align(Alignment.TopStart).width(w * 0.46f)
-                    .offset(x = w * (if (second) 0.12f else 0.40f), y = if (second) 6.dp else 10.dp)
-                    .graphicsLayer { rotationZ = if (second) -6f else 5f }
-                    .shadow(1.dp, Shapes.pageThumb.let { RoundedCornerShape(4.dp) })
-                    .clip(RoundedCornerShape(4.dp)),
-            )
+        Box(Modifier.width(w * 0.44f).height(w * 0.155f).background(colors.back, TAB_SHAPE))
+        Box(Modifier.padding(top = w * 0.07f).fillMaxWidth().fillMaxHeight().background(colors.back, BODY_SHAPE))
+        // Subfolders: small folders at the back-left.
+        subs.forEachIndexed { i, idx ->
+            MiniFolder(FolderColors.all[idx.coerceIn(0, FolderColors.all.lastIndex)].front, w,
+                Modifier.offset(x = w * (if (i == 0) 0.07f else 0.18f), y = w * (if (i == 0) 0.155f else 0.19f)), if (i == 0) -4f else 3f)
         }
-        // Front pocket.
+        // Newest pages, in front of the subfolders, behind the flap.
+        val xs = pageXs(pages, subs.isNotEmpty())
+        for (i in 0 until pages) {
+            Box(
+                Modifier.offset(x = w * xs[i], y = w * (if (i == 0) 0.18f else 0.14f)).size(w * PAGE_W, w * PAGE_H)
+                    .graphicsLayer { rotationZ = if (i == 0) -5f else 6f }
+                    .then(if (isDark) Modifier else Modifier.shadow(1.dp, PAGE_SHAPE)).clip(PAGE_SHAPE),
+                contentAlignment = Alignment.TopCenter,
+            ) { peek(i, Modifier.fillMaxWidth()) }
+        }
+        // Front flap with a light lip strip.
         Column(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().fillMaxHeight(FRONT_FRACTION)
-                .background(colors.front, Shapes.folder).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(h * FRONT_FRACTION)
+                .then(if (isDark) Modifier else Modifier.shadow(3.dp, FRONT_SHAPE, ambientColor = Color.Black, spotColor = Color.Black))
+                .clip(FRONT_SHAPE).background(colors.front).padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.Bottom,
         ) {
-            Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = androidx.compose.ui.graphics.Color.White,
+            Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = Color.White,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(pluralStringResource(R.plurals.item_count, count, count), style = type.caption,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 12.dp))
         }
-        if (icon != null) androidx.compose.material3.Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = FRONT_ICON_BOTTOM, end = 10.dp).width(20.dp).height(20.dp))
+        Box(Modifier.align(Alignment.BottomStart).offset(y = -(h * FRONT_FRACTION - 6.dp)).fillMaxWidth().height(6.dp)
+            .clip(LIP_SHAPE).background(Color.White.copy(alpha = 0.16f)))
+        if (icon != null) Icon(icon, null, tint = Color.White.copy(alpha = 0.9f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp, end = 10.dp).size(20.dp))
     }
 }
 
-private val FRONT_ICON_BOTTOM = 10.dp
-private const val POCKET_ASPECT = 148f / 124f
-private const val FRONT_FRACTION = 0.56f
-private val TAB_H = 14.dp
+@Composable
+private fun MiniFolder(color: Color, w: Dp, modifier: Modifier, rotation: Float) {
+    Box(modifier.size(w * 0.35f, w * 0.27f).graphicsLayer { rotationZ = rotation }) {
+        Box(Modifier.size(w * 0.14f, w * 0.07f).background(color, RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)))
+        Box(Modifier.padding(top = w * 0.04f).fillMaxWidth().fillMaxHeight().shadow(1.dp, MINI_SHAPE).background(color, MINI_SHAPE))
+    }
+}
+
+/** Left edge (as a fraction of the width) of page thumbnail 0/1: further right when subfolders occupy the left. */
+internal fun pageXs(count: Int, hasSubs: Boolean): List<Float> = when {
+    hasSubs && count >= 2 -> listOf(0.42f, 0.57f)
+    hasSubs -> listOf(0.50f)
+    count >= 2 -> listOf(0.14f, 0.44f)
+    else -> listOf(0.30f)
+}
+
+private const val POCKET_ASPECT = 168f / 150f
+private const val FRONT_FRACTION = 0.52f
+private const val PAGE_W = 0.32f
+private const val PAGE_H = 0.40f
+private val TAB_SHAPE = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+private val BODY_SHAPE = RoundedCornerShape(18.dp)
+private val FRONT_SHAPE = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+private val LIP_SHAPE = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+private val PAGE_SHAPE = RoundedCornerShape(5.dp)
+private val MINI_SHAPE = RoundedCornerShape(7.dp)

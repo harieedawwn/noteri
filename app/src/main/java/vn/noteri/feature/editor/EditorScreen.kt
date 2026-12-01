@@ -221,6 +221,7 @@ fun EditorContent(
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
             onExport = { sheet = Sheet.EXPORT },
+            calibrationStatus = vn.noteri.feature.calibrate.penStatusText(ui.ink.stylusOffset, ui.ink.fingerOffset),
         ) { sheet = Sheet.NONE }
         Sheet.EXPORT -> exportSource()?.let { src ->
             vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
