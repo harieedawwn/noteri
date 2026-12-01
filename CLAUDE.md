@@ -43,6 +43,7 @@ is the update check (docs/spec/update-and-permissions.md).
 - `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri) · `feature/export/`
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
 - `feature/reminders/` alarms + notifications · `widget/` Glance widgets, config activity, `peek/` popup viewer
+- `feature/intro/` animated logo on cold start · `core/sound/` UI sounds (SoundPool) · logo/sound sources in `assets-src/`
 
 ## Hard rules
 - Files ≤ ~300 lines, one purpose each. New card/tool/object type = 1 file + 1 registry line.
@@ -56,7 +57,7 @@ is the update check (docs/spec/update-and-permissions.md).
 
 ## Docs
 - Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
-- Look and motion: `docs/DESIGN.md` (locked). Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
+- Look and motion: `docs/DESIGN.md` (locked). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
 - Design preview (v2, Apple-Music-like): https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — compare your screenshots with it.
 
 ## Compact instructions

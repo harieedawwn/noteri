@@ -31,4 +31,9 @@ Design preview (approved direction, iterate there first for UI questions): https
 2. Allow Claude Code network domains (see CLAUDE.md) so executors can build and screenshot locally.
 
 ## Next
-P01 → P02 → P03 → (P04 ∥ P05) → (P06 ∥ P07 ∥ P08, at most 2 at once) → (P09 ∥ P10) → P11. No phase has run yet (2026-12-01).
+State 2026-12-01 (later): P01–P08 DONE, P10 PARTIAL (prefs not yet read by consumers), P09 TODO.
+New phases: P11 legacy parity (gaps in docs/spec/legacy-behaviour.md), P12 logo + animated intro + UI sounds
+(user picks logo A/B/C and sound set A/B in the canvas page "Logo và âm thanh"; record picks in docs/spec/brand-and-sound.md),
+P13 polish (Opus). Order: (P09 ∥ P10 rest) → (P11 ∥ P12) → P13.
+User wants: warm, short, satisfying UI sounds incl. a card-like sound on transitions; logo like the old backpack with an accent;
+animated logo at launch.
