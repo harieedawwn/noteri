@@ -97,7 +97,7 @@ internal fun DayTile(context: Context, cell: DayCell, pal: WidgetPalette, scale:
             val innerBg = if (ring && fill == null) inner.background(pal.bgP()) else inner
             Column(innerBg.padding(horizontal = WidgetDims.d2, vertical = Sizes.hairline), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(cell.date.dayOfMonth.toString(), style = textStyle(number, 11f, scale, if (ring) FontWeight.Bold else FontWeight.Medium))
-                for (l in cell.labels) Text(l, GlanceModifier.fillMaxWidth(), textStyle(if (fill != null) fixed(onDayColor(fill)) else pal.text2P(), 8f, scale).copy(textAlign = TextAlign.Center), maxLines = 1)
+                for (l in cell.labels) Text(l, GlanceModifier.fillMaxWidth(), textStyle(if (fill != null) fixed(onDayColor(fill)) else pal.text2P(), 8f, scale).copy(textAlign = TextAlign.Center), maxLines = if (cell.labels.size == 1) 2 else 1)
             }
         }
     }

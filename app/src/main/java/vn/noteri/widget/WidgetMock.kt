@@ -67,10 +67,10 @@ fun WidgetMock(kind: WidgetKind, style: WidgetStyle, dark: Boolean, content: Moc
     }
 }
 
-private fun sp(v: Float, s: Float): TextUnit = (v * s).sp
+private fun sp(v: Float, s: Float): TextUnit = (v * s * systemScaleCap()).sp
 
 @Composable
-private fun Hint(t: String, pal: WidgetPalette, dark: Boolean) = Box(Modifier.fillMaxSize(), Alignment.Center) { Text(t, color = pal.text2(dark), fontSize = 13.sp) }
+private fun Hint(t: String, pal: WidgetPalette, dark: Boolean) = Box(Modifier.fillMaxSize(), Alignment.Center) { Text(t, Modifier.padding(Space.s), color = pal.text2(dark), fontSize = sp(13f, 1f), textAlign = TextAlign.Center) }
 
 private val sampleMarks = mapOf(
     LocalDate.now().plusDays(2).toString() to DayMark(LocalDate.now().plusDays(2).toString(), 1, null),
@@ -100,7 +100,7 @@ private fun MockMonth(pal: WidgetPalette, dark: Boolean, s: Float) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("${cell.date.dayOfMonth}", color = num, fontSize = sp(11f, s), fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Medium)
-                    for (l in cell.labels) Text(l, color = fill?.let { onDayColor(it) } ?: pal.text2(dark), fontSize = sp(8f, s), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    for (l in cell.labels) Text(l, color = fill?.let { onDayColor(it) } ?: pal.text2(dark), fontSize = sp(8f, s), maxLines = if (cell.labels.size == 1) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -111,17 +111,17 @@ private fun MockMonth(pal: WidgetPalette, dark: Boolean, s: Float) {
 private fun MockWeek(pal: WidgetPalette, dark: Boolean, s: Float) {
     val today = LocalDate.now()
     val week = WidgetGrid.week(today, today, sampleMarks, sampleLabels())
-    Row(Modifier.fillMaxSize().padding(WidgetDims.d6)) {
+    Row(Modifier.fillMaxSize().padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d3)) {
         for (cell in week) {
             val fill = cell.color?.let { DayColors.all.getOrNull(it) }
             Column(Modifier.weight(1f).padding(horizontal = WidgetDims.d2), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(CalendarText.weekday(cell.date.dayOfWeek), color = pal.text2(dark), fontSize = sp(10f, s))
                 Box(
-                    Modifier.padding(vertical = WidgetDims.d2).clip(RoundedCornerShape(WidgetDims.d10)).background(fill ?: if (cell.isToday) pal.line(dark) else Color.Transparent).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2),
-                ) { Text("${cell.date.dayOfMonth}", color = fill?.let { onDayColor(it) } ?: if (cell.isToday) pal.accent(dark) else pal.text(dark), fontSize = sp(14f, s), fontWeight = FontWeight.Bold) }
-                cell.labels.firstOrNull()?.let {
-                    Box(Modifier.fillMaxWidth().size(WidgetDims.d3).background(fill ?: pal.accent(dark), RoundedCornerShape(WidgetDims.d2)))
-                    Text(it, color = pal.text(dark), fontSize = sp(9f, s), textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Modifier.padding(top = WidgetDims.d2, bottom = WidgetDims.d2 / 2).clip(RoundedCornerShape(WidgetDims.d10)).background(fill ?: if (cell.isToday) pal.line(dark) else Color.Transparent).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2 / 2),
+                ) { Text("${cell.date.dayOfMonth}", color = fill?.let { onDayColor(it) } ?: if (cell.isToday) pal.accent(dark) else pal.text(dark), fontSize = sp(13f, s), fontWeight = FontWeight.Bold) }
+                if (cell.labels.isNotEmpty()) Box(Modifier.fillMaxWidth().size(WidgetDims.d3).background(fill ?: pal.accent(dark), RoundedCornerShape(WidgetDims.d2)))
+                for (l in cell.labels.take(WEEK_LABELS)) {
+                    Text(l, Modifier.padding(top = WidgetDims.d2), color = pal.text(dark), fontSize = sp(9f, s), lineHeight = sp(10f, s), textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

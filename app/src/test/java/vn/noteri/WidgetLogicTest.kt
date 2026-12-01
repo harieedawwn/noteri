@@ -32,6 +32,13 @@ class WidgetLogicTest {
     private val zone = ZoneId.of("Asia/Ho_Chi_Minh")
 
     // --- style serialization ---
+    @Test fun widgetTextCapsSystemFontScale() {
+        assertEquals(1f, vn.noteri.widget.systemScaleCap(1f), 0f)
+        assertEquals(1f, vn.noteri.widget.systemScaleCap(1.15f), 0f)
+        // 9sp label at system scale 1.3 ends up 9 * 1.3 * cap = 9 * 1.15
+        assertEquals(1.15f, 1.3f * vn.noteri.widget.systemScaleCap(1.3f), 1e-4f)
+    }
+
     @Test fun styleRoundTrips() {
         val s = WidgetStyle("doc-1", 3, 60, WidgetBorder.THICK, 0xFF3E8E8A.toInt(), 30, WidgetBg.PAPER, 1.2f, 0xFFC8643F.toInt(), false)
         assertEquals(s, WidgetStyle.decode(WidgetStyle.encode(s)))

@@ -27,8 +27,18 @@ internal fun WidgetPalette.text2P() = DayNight(text2Day, text2Night)
 internal fun WidgetPalette.accentP() = DayNight(accentDay, accentNight)
 internal fun WidgetPalette.lineP() = DayNight(lineDay, lineNight)
 
+/**
+ * Widget text follows the widget's own size slider; the system font scale is capped at [MAX_SYSTEM_SCALE] so a large
+ * phone font setting does not turn every label into "…" in the small cells (user report after P13).
+ */
 internal fun textStyle(color: ColorProvider, size: Float, scale: Float = 1f, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(color = color, fontSize = (size * scale).sp, fontWeight = weight)
+    TextStyle(color = color, fontSize = (size * scale * systemScaleCap()).sp, fontWeight = weight)
+
+internal const val MAX_SYSTEM_SCALE = 1.15f
+
+/** Factor that undoes the part of the system font scale above [MAX_SYSTEM_SCALE] (sp already includes the full scale). */
+internal fun systemScaleCap(fontScale: Float = android.content.res.Resources.getSystem().configuration.fontScale): Float =
+    if (fontScale <= MAX_SYSTEM_SCALE) 1f else MAX_SYSTEM_SCALE / fontScale
 
 /** Rounded background with the optional border (Glance has no border modifier: a coloured box with an inset child). */
 @Composable

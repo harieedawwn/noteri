@@ -93,11 +93,11 @@ private fun AgendaRow(item: AgendaItem, onClick: () -> Unit) {
         if (!item.allDay) durationLabel((item.end - item.begin) / 60_000) else null,
     ).joinToString(" · ")
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Sizes.touch).clickable(onClick = onClick).padding(vertical = Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().heightIn(min = Sizes.touch).clickable(onClick = onClick).padding(vertical = Space.s),
+        verticalAlignment = Alignment.Top,
     ) {
-        Text(time, style = NoteriTheme.type.label, color = c.ink2, maxLines = 1, modifier = Modifier.width(Sizes.agendaTime))
-        Row(Modifier.size(Sizes.agendaDot).background(Color(item.color or ALPHA), CircleShape)) {}
+        Text(time, style = NoteriTheme.type.label, color = c.ink2, maxLines = 1, modifier = Modifier.width(Sizes.agendaTime).padding(top = Space.xs / 2))
+        Row(Modifier.padding(top = Space.s).size(Sizes.agendaDot).background(Color(item.color or ALPHA), CircleShape)) {}
         Column(Modifier.padding(start = Space.m).weight(1f)) {
             Text(item.title.ifBlank { "—" }, style = NoteriTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, style = NoteriTheme.type.caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)

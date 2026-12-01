@@ -46,22 +46,23 @@ class WeekWidget : GlanceAppWidget() {
         val pal = WidgetPalette.of(style)
         val s = style.textScale
         WidgetFrame(style, pal) {
-            Row(GlanceModifier.fillMaxSize().padding(WidgetDims.d6)) {
+            Row(GlanceModifier.fillMaxSize().padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d3)) {
                 for (cell in week) {
                     val fill = cell.color?.let { DayColors.all.getOrNull(it) }
                     val num = if (fill != null) fixed(onDayColor(fill)) else if (cell.isToday) pal.accentP() else pal.textP()
                     Column(GlanceModifier.defaultWeight().fillMaxSize().padding(horizontal = WidgetDims.d2).clickable(actionStartActivity(WidgetIntents.day(context, cell.date))), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(CalendarText.weekday(cell.date.dayOfWeek), style = textStyle(pal.text2P(), 10f, s))
-                        Box(GlanceModifier.padding(vertical = WidgetDims.d2)) {
-                            val m = GlanceModifier.cornerRadius(WidgetDims.d10).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2)
+                        Box(GlanceModifier.padding(top = WidgetDims.d2, bottom = WidgetDims.d2 / 2)) {
+                            val m = GlanceModifier.cornerRadius(WidgetDims.d10).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2 / 2)
                             Box(if (fill != null) m.background(fixed(fill)) else if (cell.isToday) m.background(pal.lineP()) else m) {
-                                Text(cell.date.dayOfMonth.toString(), style = textStyle(num, 14f, s, FontWeight.Bold))
+                                Text(cell.date.dayOfMonth.toString(), style = textStyle(num, 13f, s, FontWeight.Bold))
                             }
                         }
-                        val label = cell.labels.firstOrNull()
-                        if (label != null) {
+                        if (cell.labels.isNotEmpty()) {
                             Box(GlanceModifier.fillMaxWidth().height(WidgetDims.d3).cornerRadius(WidgetDims.d2).background(fill?.let { fixed(it) } ?: pal.accentP())) {}
-                            Text(label, GlanceModifier.fillMaxWidth().padding(top = WidgetDims.d2), textStyle(pal.textP(), 9f, s).copy(textAlign = TextAlign.Center), maxLines = 4)
+                            for (l in cell.labels.take(WEEK_LABELS)) {
+                                Text(l, GlanceModifier.fillMaxWidth().padding(top = WidgetDims.d2), textStyle(pal.textP(), 9f, s).copy(textAlign = TextAlign.Center), maxLines = 3)
+                            }
                         }
                     }
                 }
@@ -69,3 +70,6 @@ class WeekWidget : GlanceAppWidget() {
         }
     }
 }
+
+/** Labels shown under a day in the week widget (events first, then to-dos); each wraps up to 3 lines. */
+internal const val WEEK_LABELS = 2

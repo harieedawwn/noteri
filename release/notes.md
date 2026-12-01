@@ -1,3 +1,3 @@
-Nút "Ảnh" trong menu tạo mới đã dùng được: chọn hoặc chụp một tấm ảnh rồi viết, vẽ lên trên.
-Tài liệu ảnh xuất được ra PNG/PDF và có ảnh bìa trong thư viện.
-Tài liệu ảnh nhập từ bản cũ giờ hiện đúng tấm ảnh.
+Widget lịch tuần và tháng: tên sự kiện xuống dòng, không còn bị "…" ngay.
+Chữ trong widget không phình quá to khi điện thoại để cỡ chữ lớn.
+Thẻ Việc cần làm và Lịch hôm nay thoáng hơn, việc dài nhiều dòng dễ đọc hơn.

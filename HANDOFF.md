@@ -31,6 +31,10 @@ Design preview (approved direction, iterate there first for UI questions): https
 2. Allow Claude Code network domains (see CLAUDE.md) so executors can build and screenshot locally.
 
 ## Next
+State 2026-12-01 (P14): P01–P15 DONE. Next: P16 theme palettes (user asked for "Nền xám" + old palettes back; overrides the
+"intentionally dropped" note). User also asked for "more features if possible" without naming any: ask, or pick from INBOX.
+Keystore: still the dev key; only matters before Google Play.
+
 State 2026-12-01 (later): P01–P08 DONE, P10 PARTIAL (prefs not yet read by consumers), P09 TODO.
 New phases: P11 legacy parity (gaps in docs/spec/legacy-behaviour.md), P12 logo + animated intro + UI sounds
 (user picks logo A/B/C and sound set A/B in the canvas page "Logo và âm thanh"; record picks in docs/spec/brand-and-sound.md),
