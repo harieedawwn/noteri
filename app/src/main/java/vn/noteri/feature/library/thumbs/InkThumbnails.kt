@@ -19,6 +19,7 @@ import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
+import vn.noteri.feature.pdf.PdfThumbnails
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -29,6 +30,7 @@ import java.io.File
 class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
     @Composable
     override fun Thumbnail(doc: Doc, modifier: Modifier) {
+        if (doc.kind == DocKind.PDF) return PdfThumbnails.Thumbnail(c, doc, modifier)
         if (doc.kind != DocKind.NOTEBOOK && doc.kind != DocKind.NOTE) return PaperThumbnails.Thumbnail(doc, modifier)
         val bmp by produceState<ImageBitmap?>(null, doc.id, doc.updatedAt) { value = load(c, doc) }
         val b = bmp
@@ -57,6 +59,7 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
         /** Renders page 0 and stores it atomically. Returns the bitmap, or null for an empty page. */
         suspend fun write(c: AppContainer, doc: Doc, page0: PageInk): Bitmap? = withContext(Dispatchers.Default) {
             val f = file(c, doc.id)
+            if (doc.kind == DocKind.PDF) return@withContext PdfThumbnails.write(c, doc, page0, f, WIDTH_PX, QUALITY)
             if (page0.isEmpty) { f.delete(); return@withContext null }
             val w = PageLayout.PAGE_W
             val h = w / doc.paper.aspect

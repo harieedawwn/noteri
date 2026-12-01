@@ -45,7 +45,7 @@ class PageLayers(
     }
 
     /** Makes sure [page] will be (or is) rendered at [pxPerPt] for [version]. */
-    fun request(page: Int, version: Int, pxPerPt: Float, paper: Paper, w: Float, h: Float, strokes: () -> List<InkStroke>) {
+    fun request(page: Int, version: Int, pxPerPt: Float, paper: Paper, w: Float, h: Float, withPaper: Boolean = true, strokes: () -> List<InkStroke>) {
         val e = entries.getOrPut(page) { Entry(null, 0f, -1) }
         if (!needsRender(e, version, pxPerPt)) return
         if (e.job?.isActive == true && e.wantedVersion == version && e.wantedScale == pxPerPt) return
@@ -55,7 +55,7 @@ class PageLayers(
         e.job = scope.launch {
             val bmp = withContext(RENDER) {
                 val r = tls.get() ?: PageRenderer().also { tls.set(it) }
-                r.renderBitmap(paper, w, h, snapshot, (w * pxPerPt).toInt().coerceAtLeast(1))
+                r.renderBitmap(paper, w, h, snapshot, (w * pxPerPt).toInt().coerceAtLeast(1), withPaper)
             }
             // Old bitmap is left to the GC: the render thread may still be drawing the previous frame with it.
             e.bitmap = bmp; e.pxPerPt = pxPerPt; e.version = version

@@ -2,6 +2,7 @@ package vn.noteri.feature.editor.undo
 
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.pdf.PageGeom
 
 /**
  * One undoable edit. Each command knows its page so undo can scroll there. Commands are applied with [redo]
@@ -37,8 +38,9 @@ class AddPage(override val page: Int) : Command {
 
 class DeletePage(override val page: Int) : Command {
     private var ink: List<InkStroke> = emptyList()
-    override fun redo(doc: InkDocument) { ink = doc.deletePage(page) }
-    override fun undo(doc: InkDocument) = doc.insertPage(page, ink)
+    private var geom: PageGeom? = null
+    override fun redo(doc: InkDocument) { ink = doc.deletePage(page); geom = doc.removedGeom }
+    override fun undo(doc: InkDocument) = doc.insertPage(page, ink, geom)
 }
 
 /** Linear history, at most [max] steps; pushing after undo drops the redo branch. */

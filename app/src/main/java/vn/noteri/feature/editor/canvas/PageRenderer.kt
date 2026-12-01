@@ -34,8 +34,8 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
      * Draws page content into [canvas] whose current matrix maps page points → pixels ([toScreen] is that same
      * matrix, passed so Ink can choose anti-aliasing). [w]×[h] = page size in points.
      */
-    fun draw(canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix) {
-        drawPaper(canvas, paper, w, h)
+    fun draw(canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true) {
+        if (withPaper) drawPaper(canvas, paper, w, h)
         drawInk(canvas, w, h, strokes, toScreen)
     }
 
@@ -82,14 +82,14 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         for (i in strokes.indices) if (strokes[i].tool != InkTool.HIGHLIGHTER) painter.draw(canvas, strokes[i], toScreen)
     }
 
-    /** Off-screen render for thumbnails/widgets/export: [pxWidth] wide bitmap of a page. */
-    fun renderBitmap(paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int): Bitmap {
+    /** Off-screen render for thumbnails/widgets/export: [pxWidth] wide bitmap of a page ([withPaper] false = transparent, for PDF pages). */
+    fun renderBitmap(paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         tmp.setScale(s, s)
         c.concat(tmp)
-        draw(c, paper, w, h, strokes, tmp)
+        draw(c, paper, w, h, strokes, tmp, withPaper)
         return bmp
     }
 

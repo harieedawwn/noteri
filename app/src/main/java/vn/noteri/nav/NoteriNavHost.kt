@@ -36,8 +36,10 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
     val openDoc: (String) -> Unit = { nav.navigate(Route.Editor(it)) }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
+    val pdfImport = vn.noteri.feature.pdf.rememberPdfImport(container, openDoc)
     val thumbs = remember(container) { InkThumbnails(container) }
-    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc, LocalThumbnails provides thumbs) {
+    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc, LocalThumbnails provides thumbs,
+        vn.noteri.feature.pdf.LocalPdfImport provides pdfImport) {
     SharedTransitionLayout {
         NavHost(
             navController = nav,
@@ -78,6 +80,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             }
         }
     }
+    vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
     }
 }
 

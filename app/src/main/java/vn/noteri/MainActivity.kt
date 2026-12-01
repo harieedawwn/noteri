@@ -1,5 +1,7 @@
 package vn.noteri
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
         splash.setKeepOnScreenCondition { loaded.value == null }
         lifecycleScope.launch { loaded.value = settings.current() }
         requestHighestRefreshRate()
+        takePdf(intent)
         val reduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
             val prefs by settings.flow.collectAsState(initial = null)
@@ -58,6 +61,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takePdf(intent)
+    }
+
+    /** A PDF opened or shared from another app becomes a new document (feature/pdf imports it). */
+    @Suppress("DEPRECATION")
+    private fun takePdf(i: Intent?) {
+        i ?: return
+        val uri: Uri? = when (i.action) {
+            Intent.ACTION_VIEW -> i.data
+            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                else i.getParcelableExtra(Intent.EXTRA_STREAM)
+            else -> null
+        }
+        if (uri != null && (i.type == "application/pdf" || contentResolver.getType(uri) == "application/pdf")) {
+            (application as App).container.incomingPdf.value = uri
+            setIntent(Intent(this, MainActivity::class.java))
         }
     }
 

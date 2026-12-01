@@ -222,4 +222,7 @@
     <string name="audio_hold_recording">Đang ghi · thả để lưu</string>
     <string name="audio_import">Nhập tệp âm thanh</string>
     <string name="audio_import_failed">Không đọc được tệp âm thanh này.</string>
+    <string name="pdf_importing">Đang nhập PDF</string>
+    <string name="pdf_open_failed">Không mở được PDF này. Tệp có thể bị hỏng hoặc có mật khẩu</string>
+    <string name="pdf_new_blank">Thêm trang trống</string>
 </resources>

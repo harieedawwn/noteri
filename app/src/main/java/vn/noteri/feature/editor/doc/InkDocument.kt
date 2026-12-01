@@ -2,13 +2,19 @@ package vn.noteri.feature.editor.doc
 
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.PageInk
+import vn.noteri.feature.pdf.PageGeom
 
 /**
  * The open notebook in memory: one mutable stroke list per page, touched only on the main thread.
  * [version] of a page bumps on every change so render caches know when to re-record; [dirty] / [erased]
  * tell autosave what to write.
  */
-class InkDocument(initial: List<PageInk>) {
+class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null) {
+    /** PDF documents: size and background of every page, parallel to the ink pages. Null for notebooks. */
+    val geom: MutableList<PageGeom>? = pdfPages?.toMutableList()
+    /** Geometry of the page [deletePage] removed last, so undo can put it back. */
+    var removedGeom: PageGeom? = null; private set
+
     private val pages: MutableList<MutableList<InkStroke>> =
         initial.map { it.strokes.toMutableList() }.ifEmpty { listOf(mutableListOf()) }.toMutableList()
     private val versions = MutableList(pages.size) { 0 }
@@ -56,14 +62,23 @@ class InkDocument(initial: List<PageInk>) {
         touch(page)
     }
 
-    fun insertPage(index: Int, ink: List<InkStroke> = emptyList()) {
+    /** [g] is the geometry for PDF documents; a blank page defaults to the size of the page before it. */
+    fun insertPage(index: Int, ink: List<InkStroke> = emptyList(), g: PageGeom? = null) {
         pages.add(index, ink.toMutableList()); versions.add(index, 0)
+        geom?.let { it.add(index, g ?: it.getOrNull(index - 1)?.copy(src = -1) ?: PageGeom(595f, 842f, -1)) }
         markShifted(index)
     }
 
+    /** Heights of every page laid out [width] wide (PDF pages differ in size); null when all pages are alike. */
+    fun worldHeights(width: Float): FloatArray? = geom?.let { g -> FloatArray(g.size) { g[it].worldHeight(width) } }
+
     fun deletePage(index: Int): List<InkStroke> {
         val gone = pages.removeAt(index); versions.removeAt(index)
-        if (pages.isEmpty()) { pages.add(mutableListOf()); versions.add(0) }
+        removedGeom = geom?.removeAt(index)
+        if (pages.isEmpty()) {
+            pages.add(mutableListOf()); versions.add(0)
+            geom?.add(removedGeom?.copy(src = -1) ?: PageGeom(595f, 842f, -1))
+        }
         markShifted(index)
         return gone
     }

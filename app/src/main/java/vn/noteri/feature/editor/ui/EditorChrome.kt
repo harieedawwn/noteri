@@ -60,12 +60,12 @@ fun EditorTopBar(
 /** ⋯ menu: page actions, calibration and the two input switches. */
 @Composable
 fun EditorMenu(
-    drawWithFinger: Boolean, palm: Boolean, single: Boolean,
+    drawWithFinger: Boolean, palm: Boolean, single: Boolean, pdf: Boolean = false,
     onNewPage: () -> Unit, onDeletePage: () -> Unit, onCalibrate: () -> Unit,
     onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
-        ActionRow(NoteriIcons.Plus, stringResource(R.string.editor_new_page), onNewPage)
+        ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)
         ActionRow(NoteriIcons.Trash, stringResource(if (single) R.string.editor_clear_page else R.string.editor_delete_page),
             onDeletePage, danger = true)
         ActionRow(NoteriIcons.Pen, stringResource(R.string.editor_calibrate), onCalibrate)

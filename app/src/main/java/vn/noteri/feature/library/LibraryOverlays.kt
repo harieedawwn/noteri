@@ -82,6 +82,7 @@ fun LibraryOverlays(
     snackPadding: PaddingValues,
 ) {
     val soon = stringResource(R.string.soon)
+    val pdfImport = vn.noteri.feature.pdf.LocalPdfImport.current
     val ov = state.current
     when (ov) {
         null -> Unit
@@ -95,7 +96,7 @@ fun LibraryOverlays(
                 onAudioHold = hold, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
                 onNote = { state.close(); vm.createNote(parentId, onOpen) },
-                onPdf = { state.close(); state.message = soon },
+                onPdf = { state.close(); if (pdfImport != null) pdfImport.pick(parentId) else state.message = soon },
                 onImage = { state.close(); state.message = soon },
                 onAudio = { state.open(Overlay.Record) },
                 onFolder = { state.open(Overlay.NewFolder) },

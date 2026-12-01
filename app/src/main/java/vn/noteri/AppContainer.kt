@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.files.DocFiles
 import vn.noteri.core.data.files.PageStore
@@ -16,6 +17,7 @@ import vn.noteri.feature.audio.AudioLibrary
 import vn.noteri.feature.audio.AudioRecorder
 import vn.noteri.feature.backup.BackupController
 import vn.noteri.feature.backup.BackupService
+import vn.noteri.feature.pdf.PdfRepository
 import vn.noteri.feature.reminders.AlarmManagerScheduler
 import vn.noteri.feature.reminders.AlarmScheduler
 import vn.noteri.feature.settings.AppSettings
@@ -35,6 +37,9 @@ class AppContainer(val context: Context) {
     val libraryPrefs = LibraryPrefs(context)
     val pages = PageStore(docFiles)
     val inkPrefs = InkPrefs(context)
+    val pdf by lazy { PdfRepository(context, db, docFiles) }
+    /** A PDF shared or opened from another app; the import host consumes it. */
+    val incomingPdf = MutableStateFlow<android.net.Uri?>(null)
     val updates = UpdateController(context, settings, appScope)
     val recorder by lazy { AudioRecorder(context, appScope) }
     val audio by lazy { AudioLibrary(context, library, docFiles) }

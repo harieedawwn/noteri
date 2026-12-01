@@ -56,7 +56,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
     EditorContent(
-        ui = ui, document = vm.document, callbacks = vm, docId = docId,
+        ui = ui, document = vm.document, callbacks = vm, docId = docId, backdrop = vm.backdrop,
         onBack = { vm.save(thumbnail = true); onBack() },
         onTool = vm::selectTool, onBrush = vm::setBrush, onAddPage = vm::addPage, onDeletePage = vm::deletePage,
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
@@ -81,6 +81,7 @@ fun EditorContent(
     onCalibrate: () -> Unit,
     onFinger: (Boolean) -> Unit,
     onPalm: (Boolean) -> Unit,
+    backdrop: vn.noteri.feature.pdf.PdfBackdrop? = null,
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -110,7 +111,7 @@ fun EditorContent(
                     modifier = Modifier.fillMaxSize(),
                     update = { v ->
                         v.config = config
-                        if (bound !== document) { v.bind(document, ui.paper, ui.page); bound = document }
+                        if (bound !== document) { v.bind(document, ui.paper, ui.page, backdrop); bound = document }
                     },
                 )
                 LaunchedEffect(ui.tick) { view?.refresh() }
@@ -131,7 +132,7 @@ fun EditorContent(
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE }) { sheet = Sheet.NONE }
         Sheet.MENU -> EditorMenu(
-            ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1,
+            ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1, pdf = ui.pdf,
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
         ) { sheet = Sheet.NONE }

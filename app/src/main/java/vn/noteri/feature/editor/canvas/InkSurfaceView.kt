@@ -13,7 +13,9 @@ import androidx.ink.brush.Brush
 import androidx.ink.strokes.Stroke
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import androidx.compose.ui.graphics.toArgb
 import vn.noteri.core.design.EditorTokens
+import vn.noteri.core.design.PaperColors
 import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.doc.InkDocument
@@ -22,6 +24,7 @@ import vn.noteri.feature.editor.input.InputRouter
 import vn.noteri.feature.editor.input.ZoomPan
 import vn.noteri.feature.editor.tools.HoldToShape
 import vn.noteri.feature.editor.tools.ToolKind
+import vn.noteri.feature.pdf.PdfBackdrop
 
 /**
  * The notebook canvas: a vertical column of pages under a pan/zoom camera, committed ink from cached page
@@ -43,6 +46,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         }
 
     private var doc: InkDocument? = null
+    /** PDF documents only: draws the PDF page under the ink (owned by the ViewModel). */
+    private var backdrop: PdfBackdrop? = null
     private var paper = Paper()
     var layout = PageLayout(paper, 1); private set
     private var structure = -1
@@ -97,9 +102,14 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     private fun px(dp: androidx.compose.ui.unit.Dp) = dp.value * density
 
-    fun bind(document: InkDocument, paper: Paper, page: Int) {
+    fun bind(document: InkDocument, paper: Paper, page: Int, backdrop: PdfBackdrop? = null) {
         doc = document; this.paper = paper
+        this.backdrop = backdrop?.also {
+            it.onChange = { postInvalidateOnAnimation() }
+            it.paperArgb = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
+        }
         layout = PageLayout(paper, document.pageCount)
+        document.worldHeights(layout.width)?.let { layout.setCount(document.pageCount, it) }
         structure = document.structureVersion
         startPage = page.coerceIn(0, document.pageCount - 1)
         if (layout.infinite) growForInk(0)
@@ -112,8 +122,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val d = doc ?: return
         if (d.structureVersion != structure) {
             structure = d.structureVersion
-            layout.setCount(d.pageCount)
-            layers.clear()
+            layout.setCount(d.pageCount, d.worldHeights(layout.width))
+            layers.clear(); backdrop?.reset()
         }
         invalidate()
     }
@@ -151,6 +161,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         layout.visibleRange(transform.toWorldY(0f), transform.toWorldY(height.toFloat()), range)
         val first = range[0]; val last = range[1]
         if (first >= 0) {
+            backdrop?.let { b ->
+                b.reducedMotion = config.reducedMotion; b.skeletonArgb = config.lineArgb
+                b.update(layout, first, last, transform.toWorldX(0f), transform.toWorldY(0f), transform.toWorldX(width.toFloat()),
+                    transform.toWorldY(height.toFloat()), transform.scale, fitScale())
+            }
             pagePaint.color = config.lineArgb; pagePaint.strokeWidth = 1f
             for (p in first..last) drawPage(canvas, d, p)
             layers.trim(first - 1, last + 1)
@@ -168,8 +183,9 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val l = transform.toScreenX(0f); val t = transform.toScreenY(layout.top(p))
         val r = transform.toScreenX(w); val b = transform.toScreenY(layout.bottom(p))
         val version = d.version(p)
+        val pdf = backdrop?.draw(canvas, p, l, t, r, b) == true
         if (settled || !layers.hasCurrent(p, version)) {
-            layers.request(p, version, layers.scaleFor(transform.scale, w, h), paper, w, h) { d.strokes(p) }
+            layers.request(p, version, layers.scaleFor(transform.scale, w, h), paper, w, h, withPaper = !pdf) { d.strokes(p) }
         }
         val current = layers.hasCurrent(p, version)
         val strokes = d.strokes(p)
@@ -180,7 +196,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             canvas.clipRect(l, t, r, b)
             drawM.setScale(transform.scale, transform.scale); drawM.postTranslate(l, t)
             canvas.concat(drawM)
-            vector.draw(canvas, paper, w, h, strokes, drawM)
+            vector.draw(canvas, paper, w, h, strokes, drawM, withPaper = !pdf)
             canvas.restore()
         }
         canvas.drawRect(l, t, r, b, pagePaint)
