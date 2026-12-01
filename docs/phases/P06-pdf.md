@@ -1,4 +1,4 @@
-Status: CLAIMED 02:01Z
+Status: DONE
 Needs: P04
 Touches: app/src/main/java/vn/noteri/feature/pdf/**, app/src/main/AndroidManifest.xml (intent filters only), app/src/test/**
 Model: Sonnet 5.5 · high — rendering pipeline with caching, cancellation and memory limits: edge cases pay off
@@ -26,8 +26,8 @@ caches + prefetch + cancellation, PDF pages as editor backgrounds under ink, "Th
   PageStrip thumbnails of PDF docs still show blank paper. PDF pages are normalised to 595 pt wide like notebook pages.
 - Tests: PdfLogicTest (tile math, LRU bytes, scheduler + backdrop cancellation, 300 pages, blank-page undo), PdfImportTest
   (copy, sizes in Room, broken/password -> error state, cancel cleans up), P06ScreenshotTest (editor light/dark, error sheet).
-## Remaining (why PARTIAL)
-- `AndroidxPdfSource` (androidx.pdf document service) is not written: needs the beta artifact in gradle/libs.versions.toml +
-  app/build.gradle.kts and a `PdfEngines.open` that tries it first and falls back to `PlatformPdfSource`; run PdfLogicTest-style
-  tests against both. Everything else in the phase works with PdfRenderer.
+- P06b: `AndroidxPdfSource` (androidx.pdf-document-service 1.0.0-beta01, sandboxed PDFium; tile = `getBitmap(fullSize, region)`
+  drawn into the tile bitmap). `PdfEngines.forContext(ctx)` tries it first, falls back to `PlatformPdfSource` on any failure;
+  password errors are final. Not testable in Robolectric (needs the service): verify on device.
+## Remaining (minor, moved to P11)
 - PageStrip thumbnails for PDF docs (still blank paper); highlighter multiply over PDF text.

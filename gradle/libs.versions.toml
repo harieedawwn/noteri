@@ -15,6 +15,7 @@ robolectric = "4.18.1"
 roborazzi = "1.80.0"
 room = "2.8.5"
 ink = "1.0.0"
+androidxPdf = "1.0.0-beta01"
 motionprediction = "1.0.1"
 
 [libraries]
@@ -42,6 +43,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
+pdf-document-service = { module = "androidx.pdf:pdf-document-service", version.ref = "androidxPdf" }
 ink-authoring = { module = "androidx.ink:ink-authoring", version.ref = "ink" }
 ink-brush = { module = "androidx.ink:ink-brush", version.ref = "ink" }
 ink-geometry = { module = "androidx.ink:ink-geometry", version.ref = "ink" }

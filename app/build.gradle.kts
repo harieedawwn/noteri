@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.pdf.document.service)
     implementation(libs.ink.authoring)
     implementation(libs.ink.brush)
     implementation(libs.ink.geometry)

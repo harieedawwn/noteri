@@ -26,7 +26,7 @@ class PdfRepository(
     private val context: Context,
     private val db: AppDatabase,
     private val files: DocFiles,
-    private val opener: PdfOpener = PdfEngines,
+    private val opener: PdfOpener = PdfEngines.forContext(context),
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
