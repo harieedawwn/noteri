@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-01T05:32Z
 Needs: P10
 Touches: app/src/main/java/vn/noteri/feature/{editor,library,pdf,audio}/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — auditing a dense legacy codebase against the new one and fixing many small gaps; checking pays off
