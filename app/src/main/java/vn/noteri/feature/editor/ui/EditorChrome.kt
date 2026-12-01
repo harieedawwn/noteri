@@ -62,12 +62,13 @@ fun EditorTopBar(
 fun EditorMenu(
     drawWithFinger: Boolean, palm: Boolean, single: Boolean, pdf: Boolean = false,
     onNewPage: () -> Unit, onDeletePage: () -> Unit, onCalibrate: () -> Unit,
-    onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onDismiss: () -> Unit,
+    onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onExport: () -> Unit, onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
         ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)
         ActionRow(NoteriIcons.Trash, stringResource(if (single) R.string.editor_clear_page else R.string.editor_delete_page),
             onDeletePage, danger = true)
+        ActionRow(NoteriIcons.File, stringResource(R.string.editor_export), onExport)
         ActionRow(NoteriIcons.Pen, stringResource(R.string.editor_calibrate), onCalibrate)
         SwitchRow(stringResource(R.string.editor_draw_finger), drawWithFinger, onFinger)
         SwitchRow(stringResource(R.string.editor_palm), palm, onPalm)

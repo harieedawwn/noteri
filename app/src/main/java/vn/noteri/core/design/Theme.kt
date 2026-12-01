@@ -15,9 +15,11 @@ fun NoteriTheme(
     dark: Boolean = isSystemInDarkTheme(),
     reducedMotion: Boolean = false,
     family: FontFamily = GoogleSansFlex,
+    accentSeed: androidx.compose.ui.graphics.Color? = null,
     content: @Composable () -> Unit,
 ) {
-    val c = if (dark) DarkColors else LightColors
+    val base = if (dark) DarkColors else LightColors
+    val c = if (accentSeed == null) base else AccentPalette.apply(base, accentSeed)
     val m3 = if (dark) {
         darkColorScheme(primary = c.accent, onPrimary = c.onAccent, background = c.bg, surface = c.surface,
             onBackground = c.ink, onSurface = c.ink, surfaceVariant = c.surface2, outline = c.line, error = c.danger)

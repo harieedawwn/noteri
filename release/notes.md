@@ -1,3 +1,5 @@
-Giữ ngón tay lên một thẻ ở trang Hôm nay để sửa bố cục, rồi kéo để đổi chỗ.
-Thẻ Ghi nhanh có nút Viết tay: viết bằng bút ngay trên một trang ghi chú riêng.
-Nhắc việc đã hoãn 10 phút vẫn còn nguyên sau khi khởi động lại điện thoại.
+Xuất sổ ra PDF hoặc ảnh PNG: chọn trang này, một đoạn hoặc tất cả.
+Chọn màu nhấn cho cả ứng dụng, có thể tự chọn sắc độ.
+Cài đặt đầy đủ hơn: thư viện, viết và vẽ, nhắc việc.
+Có thể giữ màn hình luôn sáng khi viết.
+Nút "Gửi báo lỗi" sao chép thông tin để gửi cho mình.

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import vn.noteri.core.design.AccentPalette
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.feature.settings.AppPrefs
 import vn.noteri.feature.settings.ThemeMode
@@ -54,7 +55,12 @@ class MainActivity : ComponentActivity() {
                     val s = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                     enableEdgeToEdge(s, s)
                 }
-                NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects) {
+                val seed = when (p.accentIndex) {
+                    0 -> null
+                    AccentPalette.CUSTOM_INDEX -> androidx.compose.ui.graphics.Color(p.customAccent)
+                    else -> AccentPalette.presets[p.accentIndex]
+                }
+                NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, accentSeed = seed) {
                     Box(Modifier.fillMaxSize()) {
                         NoteriNavHost(onboardingDone = first.onboardingDone)
                         UpdateHost()

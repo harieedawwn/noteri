@@ -44,6 +44,9 @@ object Sizes {
     val toolTile = 46.dp
     val iconStroke = 1.8.dp
     val hairline = 1.dp
+    val swatchRing = 2.dp
+    val none = androidx.compose.ui.unit.Dp.Hairline.times(0f)
+    val swatchInset = 5.dp
     val tabBarGap = 16.dp
     val tabIconGap = 2.dp
     val topBar = 56.dp

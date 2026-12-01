@@ -33,6 +33,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import vn.noteri.App
 import vn.noteri.core.data.settings.BrushPref
@@ -72,6 +73,9 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
+    val keepOn by remember { container.settings.flow.map { it.keepScreenOn } }.collectAsState(false)
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(keepOn) { view.keepScreenOn = keepOn; onDispose { view.keepScreenOn = false } }
     val context = LocalContext.current
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
@@ -116,6 +120,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             val marks by vm.marks.collectAsState()
             vn.noteri.feature.editor.ui.RecordMarkBar(marks, vm::addMark, vm::flushMarks, m)
         },
+        exportSource = vm::exportSource,
     )
 }
 
@@ -140,6 +145,7 @@ fun EditorContent(
     images: ImageStore? = null,
     actions: ObjectActions = ObjectActions.None,
     recordBar: @Composable (Modifier) -> Unit = {},
+    exportSource: () -> vn.noteri.feature.export.ExportSource? = { null },
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -202,7 +208,11 @@ fun EditorContent(
             ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1, pdf = ui.pdf,
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
+            onExport = { sheet = Sheet.EXPORT },
         ) { sheet = Sheet.NONE }
+        Sheet.EXPORT -> exportSource()?.let { src ->
+            vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
+        } ?: run { sheet = Sheet.NONE }
         Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
         Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }
         Sheet.NONE -> Unit
@@ -212,5 +222,5 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR }
+private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR, EXPORT }
 private const val TABLET_DP = 600

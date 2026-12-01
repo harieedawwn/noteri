@@ -346,13 +346,34 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         }
     }
 
+    private var exportPdf: vn.noteri.feature.pdf.PdfSource? = null
+
+    /** Snapshot-free view of the open document for the export sheet (reads the live in-memory state). */
+    fun exportSource(): vn.noteri.feature.export.ExportSource? {
+        val d = document ?: return null
+        val geom = d.geom
+        return vn.noteri.feature.export.ExportSource(
+            paper = _ui.value.paper, pageCount = d.pageCount, geom = geom?.toList(),
+            strokes = { d.renderStrokes(it) }, objects = { d.renderObjects(it) },
+            ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None,
+            pdfPage = pdf@{ srcPage, widthPx ->
+                val g = geom?.firstOrNull { it.src == srcPage } ?: return@pdf null
+                val src = exportPdf ?: kotlinx.coroutines.runBlocking { c.pdf.open(docId) }?.also { exportPdf = it } ?: return@pdf null
+                val h = (widthPx * g.heightPt / g.widthPt).toInt().coerceAtLeast(1)
+                val bmp = android.graphics.Bitmap.createBitmap(widthPx, h, android.graphics.Bitmap.Config.ARGB_8888)
+                kotlinx.coroutines.runBlocking { src.render(srcPage, bmp, widthPx / g.widthPt, 0, 0) }
+                bmp
+            },
+        )
+    }
+
     private suspend fun openBackdrop(document: InkDocument, geom: List<vn.noteri.feature.pdf.PageGeom>) {
         val source = c.pdf.open(docId) ?: return
         val mem = (c.context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass
         backdrop = PdfBackdrop(source, document.geom ?: geom, viewModelScope, c.pdf.cacheDir(docId), PdfBackdrop.budgetBytes(mem))
     }
 
-    override fun onCleared() { save(thumbnail = true); backdrop?.close(); markPlayer?.release() }
+    override fun onCleared() { save(thumbnail = true); backdrop?.close(); exportPdf?.close(); markPlayer?.release() }
 
     companion object {
         const val AUTOSAVE_MS = 1000L

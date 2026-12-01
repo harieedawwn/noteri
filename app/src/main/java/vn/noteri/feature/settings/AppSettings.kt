@@ -26,6 +26,15 @@ data class AppPrefs(
     val lastCheck: Long = 0,
     val lastInfoJson: String = "",
     val lastSeenCode: Int = 0,
+    /** 0 = default blue, 1..5 presets, [vn.noteri.core.design.AccentPalette.CUSTOM_INDEX] = [customAccent]. */
+    val accentIndex: Int = 0,
+    val customAccent: Int = 0xFF2F4FD0.toInt(),
+    val keepScreenOn: Boolean = false,
+    val noteTypingFirst: Boolean = false,
+    val showRecent: Boolean = true,
+    val weekStartsMonday: Boolean = true,
+    /** Minutes before an event/task that a new reminder fires; 0 = at the time. */
+    val defaultReminderMin: Int = 10,
 )
 
 /** DataStore-backed app settings. Writes are atomic (DataStore). */
@@ -40,6 +49,13 @@ class AppSettings(private val context: Context) {
             lastCheck = p[LAST_CHECK] ?: 0,
             lastInfoJson = p[LAST_INFO] ?: "",
             lastSeenCode = p[LAST_SEEN] ?: 0,
+            accentIndex = (p[ACCENT] ?: 0).coerceIn(0, 6),
+            customAccent = p[ACCENT_CUSTOM] ?: 0xFF2F4FD0.toInt(),
+            keepScreenOn = p[KEEP_ON] ?: false,
+            noteTypingFirst = p[NOTE_TYPING] ?: false,
+            showRecent = p[SHOW_RECENT] ?: true,
+            weekStartsMonday = p[WEEK_MON] ?: true,
+            defaultReminderMin = p[REMIND_MIN] ?: 10,
         )
     }
 
@@ -50,6 +66,12 @@ class AppSettings(private val context: Context) {
     suspend fun snooze(code: Int, until: Long) = edit { it[SNOOZE_CODE] = code; it[SNOOZE_UNTIL] = until }
     suspend fun setLastCheck(now: Long, infoJson: String) = edit { it[LAST_CHECK] = now; it[LAST_INFO] = infoJson }
     suspend fun setLastSeen(code: Int) = edit { it[LAST_SEEN] = code }
+    suspend fun setAccent(index: Int, custom: Int = 0) = edit { it[ACCENT] = index; if (index == 6) it[ACCENT_CUSTOM] = custom }
+    suspend fun setKeepScreenOn(v: Boolean) = edit { it[KEEP_ON] = v }
+    suspend fun setNoteTypingFirst(v: Boolean) = edit { it[NOTE_TYPING] = v }
+    suspend fun setShowRecent(v: Boolean) = edit { it[SHOW_RECENT] = v }
+    suspend fun setWeekStartsMonday(v: Boolean) = edit { it[WEEK_MON] = v }
+    suspend fun setDefaultReminderMin(v: Int) = edit { it[REMIND_MIN] = v }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.store.edit { block(it) }
@@ -64,5 +86,12 @@ class AppSettings(private val context: Context) {
         val LAST_CHECK = longPreferencesKey("last_check")
         val LAST_INFO = stringPreferencesKey("last_info")
         val LAST_SEEN = intPreferencesKey("last_seen")
+        val ACCENT = intPreferencesKey("accent")
+        val ACCENT_CUSTOM = intPreferencesKey("accent_custom")
+        val KEEP_ON = booleanPreferencesKey("keep_screen_on")
+        val NOTE_TYPING = booleanPreferencesKey("note_typing_first")
+        val SHOW_RECENT = booleanPreferencesKey("show_recent")
+        val WEEK_MON = booleanPreferencesKey("week_monday")
+        val REMIND_MIN = intPreferencesKey("default_reminder_min")
     }
 }

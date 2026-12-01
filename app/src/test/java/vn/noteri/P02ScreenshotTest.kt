@@ -43,5 +43,6 @@ class P02ScreenshotTest {
     @Test fun updateAvailableLight() = shot("update_available_light", false) { UpdateDialog(UpdateUi.Available(info), null, noop) }
     @Test fun updateDownloadingDark() = shot("update_downloading_dark", true) { UpdateDialog(UpdateUi.Downloading(info, 0.42f), null, noop) }
     @Test fun onboardingDark() = shot("onboarding_dark", true) { PermissionsScreen(firstRun = true, onDone = {}) }
+    @Test fun settingsDark() = shot("settings_dark", true) { SettingsScreen(onBack = {}, onPermissions = {}) }
     @Test fun settingsLight() = shot("settings_light", false) { SettingsScreen(onBack = {}, onPermissions = {}) }
 }
