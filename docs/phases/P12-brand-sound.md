@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: CLAIMED 2026-12-01T07:14Z (was PARTIAL)
 Needs: P10
 Touches: app/src/main/res/{drawable,mipmap-anydpi-v26,raw}/**, app/src/main/java/vn/noteri/core/sound/**, app/src/main/java/vn/noteri/feature/intro/**, app/src/main/java/vn/noteri/MainActivity.kt, app/src/main/java/vn/noteri/feature/settings/**, app/src/test/**, assets/**
 Model: Sonnet 5.5 · medium — logo paths, timeline and sound slots are fully specified; the user already picked them
