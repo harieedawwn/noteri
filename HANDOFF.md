@@ -31,6 +31,10 @@ Design preview (approved direction, iterate there first for UI questions): https
 2. Allow Claude Code network domains (see CLAUDE.md) so executors can build and screenshot locally.
 
 ## Next
+State 2026-12-01 (P14 done): P01–P15 DONE. Next: P16 theme palettes. Compose stability: `app/compose_stability.conf`
+marks java.time stable; `./gradlew compileDebugKotlin -PcomposeReports` writes reports to app/build/compose_reports.
+Baseline profile skipped (no emulator CI job yet). Keystore: still the dev key; only matters before Google Play.
+
 State 2026-12-01 (P14): P01–P15 DONE. Next: P16 theme palettes (user asked for "Nền xám" + old palettes back; overrides the
 "intentionally dropped" note). User also asked for "more features if possible" without naming any: ask, or pick from INBOX.
 Keystore: still the dev key; only matters before Google Play.

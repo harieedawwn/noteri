@@ -9,4 +9,5 @@
 - (tuỳ chọn) Tẩy cắt một phần nét (androidx.ink 1.1 khi ổn định).
 
 ## Đã xong
+- (P14) Đọc màn hình (TalkBack) nhận ra tiêu đề lớn; bật "Giảm hiệu ứng" thì hộp thoại cập nhật không co giãn nữa.
 - (P14) Widget lịch/tuần/tháng: chữ không còn phóng theo cỡ chữ hệ thống quá 1.15×, nhãn sự kiện xuống dòng (tối đa 3 dòng) thay vì "…" ngay.
