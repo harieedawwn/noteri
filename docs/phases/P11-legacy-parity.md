@@ -72,5 +72,5 @@ Read: docs/spec/legacy-behaviour.md (all), docs/DESIGN.md (bans still apply), le
 - The only edits outside the listed Touches are the small ones this needed: `core/model/Library.kt`, `core/data/{db,settings,library}`, `core/design` (icons, dark board, `FolderIcons`, `FolderPocket` icon slot, `PaperPreview` density). `FolderPocket` got one optional `icon` parameter only, so P13 can restyle it freely.
 - Ink on the dark board: the default black pen is hard to see, the user picks a light colour. Not auto-switched.
 - Selection ⋯ sheet exists only for objects; strokes keep colour/size only.
-- Could not run Robolectric locally (Maven Central returned 429 for `nativeruntime-dist-compat`); main + test sources compile, tests and screenshots ran on CI (see below).
+- Could not run Robolectric locally (Maven Central returned 429 for `nativeruntime-dist-compat`); main + test sources compile, tests and screenshots ran on CI only: run 46585858535 green (first run failed on two text-measuring tests that need Robolectric; moved to `P11TextLogicTest`). Screenshots checked: `p11_editor_board`, `p11_paper_icons_360_light`, `p11_options_text_dark_font13`, `p11_options_line_light`.
 
