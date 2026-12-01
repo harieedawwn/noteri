@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -78,20 +79,20 @@ fun FolderPocket(
                 contentAlignment = Alignment.TopCenter,
             ) { peek(i, Modifier.fillMaxWidth()) }
         }
-        // Front flap with a light lip strip.
-        Column(
+        // Front flap; the light lip strip is drawn inside the flap so it follows its rounded corners exactly.
+        Box(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().height(h * FRONT_FRACTION)
                 .then(if (isDark) Modifier else Modifier.shadow(3.dp, FRONT_SHAPE, ambientColor = Color.Black, spotColor = Color.Black))
-                .clip(FRONT_SHAPE).background(colors.front).padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.Bottom,
+                .clip(FRONT_SHAPE).background(colors.front),
         ) {
-            Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = Color.White,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 12.dp))
+            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = 0.16f)))
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.Bottom) {
+                Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = Color.White,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 12.dp))
+            }
         }
-        Box(Modifier.align(Alignment.BottomStart).offset(y = -(h * FRONT_FRACTION - 6.dp)).fillMaxWidth().height(6.dp)
-            .clip(LIP_SHAPE).background(Color.White.copy(alpha = 0.16f)))
         if (icon != null) Icon(icon, null, tint = Color.White.copy(alpha = 0.9f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp, end = 10.dp).size(20.dp))
     }
@@ -118,8 +119,8 @@ private const val FRONT_FRACTION = 0.52f
 private const val PAGE_W = 0.32f
 private const val PAGE_H = 0.40f
 private val TAB_SHAPE = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-private val BODY_SHAPE = RoundedCornerShape(18.dp)
+// Square top-left: the tab sits there, a rounded corner would leave a notch under it.
+private val BODY_SHAPE = RoundedCornerShape(topStart = 0.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
 private val FRONT_SHAPE = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-private val LIP_SHAPE = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
 private val PAGE_SHAPE = RoundedCornerShape(5.dp)
 private val MINI_SHAPE = RoundedCornerShape(7.dp)
