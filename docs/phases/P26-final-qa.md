@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: CLAIMED 2026-12-02T21:59Z
 Needs: P21, P22, P25
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — whole-app taste, parity and performance review; judgment over volume
