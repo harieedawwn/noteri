@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Picture
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -14,6 +15,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.ink.authoring.InProgressStrokesView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * Page open/close with a live ink surface (docs/spec/v3/motion.md, root cause 1): Ink's wet layer is a front-buffered
@@ -26,9 +30,22 @@ import androidx.ink.authoring.InProgressStrokesView
  */
 @Composable
 fun rememberSurfaceSnapshot(view: ViewGroup?, moving: Boolean): ImageBitmap? {
-    DisposableEffect(view, moving) {
-        view?.let { showWetLayer(it, !moving) }
-        onDispose { }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // The wet layer also hides while the window has no focus or the screen is not resumed: a swipe home or to recents
+    // scales the app window, and a front-buffered surface does not follow that system animation (it lags, tears or
+    // flashes). Drawing is impossible then anyway; it reappears when the editor is back in front.
+    DisposableEffect(view, moving, lifecycle) {
+        val v = view ?: return@DisposableEffect onDispose { }
+        val apply = { showWetLayer(v, !moving && v.hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+        val focus = ViewTreeObserver.OnWindowFocusChangeListener { apply() }
+        val events = LifecycleEventObserver { _, _ -> apply() }
+        v.viewTreeObserver.addOnWindowFocusChangeListener(focus)
+        lifecycle.addObserver(events)
+        apply()
+        onDispose {
+            if (v.viewTreeObserver.isAlive) v.viewTreeObserver.removeOnWindowFocusChangeListener(focus)
+            lifecycle.removeObserver(events)
+        }
     }
     return remember(view, moving) {
         if (moving && view != null) { showWetLayer(view, false); captureViewport(view)?.asImageBitmap() } else null

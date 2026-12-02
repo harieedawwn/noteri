@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-02T21:59Z
+Status: PARTIAL
 Needs: P21, P22, P25
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — whole-app taste, parity and performance review; judgment over volume
@@ -31,3 +31,10 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
   defaults off until a stylus is first seen (explicit user choice wins). Week widget: columns used fillMaxSize →
   only Monday rendered; now defaultWeight + fillMaxHeight, with month title + "Tuần n". Countdown/page/sticky/folder
   widgets drop `configuration_optional`. Rest of the widget wishes → P27.
+- 2026-12-02 (part 1c, user: swipe home from a page lags): Ink's wet layer (front-buffered SurfaceView) now also
+  hides while the window has no focus or the editor is not RESUMED (SurfaceSnapshot.kt: focus listener + lifecycle
+  observer), so the system home/recents animation scales a plain window. ON_PAUSE writes ink only; the thumbnail is
+  drawn at ON_STOP (after the system animation) via a `thumbStale` flag; a no-change thumbnail save returns early.
+  Folder colour/icon pickers: unpicked icons on surface2, picked = folder colour + ring with gap + spring pop, colour
+  dot shows a check, "none" is a diagonal stroke (Pickers.kt PickChip). Gotcha: the user's reference photo did not
+  come with the message; the create sheet was kept as in part 1.

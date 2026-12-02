@@ -427,6 +427,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     /** Set when ink was written with [save] `quiet = true`: the library row and thumbnail still need updating. */
     private var libraryStale = false
+    /** Set when ink was written without redrawing the thumbnail (pause saves it, stop draws it). */
+    private var thumbStale = false
 
     /**
      * Writes dirty pages now. Runs in the app scope so leaving the editor never drops ink. [quiet] writes the ink
@@ -438,6 +440,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val docModel = doc ?: return
         val changes = d.changeCount
         if (changes == savedChanges && !thumbnail && !libraryStale) return
+        if (changes == savedChanges && thumbnail && !thumbStale && !libraryStale && d.structureVersion == savedStructure && InkThumbnails.exists(c, docId)) return
         val dirty = d.dirty.associateWith { d.snapshot(it) }
         val objectBytes = d.dirty.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
         val erased = d.erased.toSet()
@@ -451,6 +454,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val notify = !quiet && (wrote || libraryStale)
         libraryStale = quiet && (wrote || libraryStale)
         savedChanges = changes
+        val drawThumb = thumbnail && !quiet && (notify || thumbStale || wrote)
+        thumbStale = !drawThumb && (thumbStale || wrote)
         c.appScope.launch {
             if (wrote || notify) {
                 try {
@@ -465,7 +470,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                     }
                 }
             }
-            if (!quiet && thumbnail && (notify || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
+            if (drawThumb || (thumbnail && !quiet && !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
         }
     }
 

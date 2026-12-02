@@ -84,7 +84,10 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val vm: EditorViewModel = viewModel(key = "editor-$docId", factory = EditorViewModel.factory(container, docId, page))
     val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
+    // Pause (also the start of a swipe home / to recents) only writes ink; the thumbnail is drawn at stop, after the
+    // system animation, so its CPU work does not compete with that animation's frames.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.save(thumbnail = true) }
     // Back (arrow or gesture, same path) starts the exit transition: save the ink now, but quietly; the library row
     // and thumbnail update in onCleared, after the transition, so the grid does not re-sort under the moving page.
     val anim = vn.noteri.feature.library.LocalAnimatedScope.current

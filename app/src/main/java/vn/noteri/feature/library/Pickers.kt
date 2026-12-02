@@ -23,6 +23,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.Motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,16 +152,17 @@ fun FolderColorPicker(selected: Int, onPick: (Int) -> Unit, modifier: Modifier =
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         FolderColors.all.forEachIndexed { i, fc ->
             val on = i == selected
-            Box(
-                Modifier.size(Sizes.touch).background(fc.front, CircleShape)
-                    .border(if (on) Sizes.ringBold else Sizes.hairline, if (on) c.accent else c.line, CircleShape).clickable { onPick(i) }
-                    .semantics { role = Role.RadioButton; this.selected = on },
-            )
+            PickChip(on, onPick = { onPick(i) }, fill = fc.front, ring = fc.front, gap = c.bg) {
+                if (on) Icon(NoteriIcons.Check, null, tint = Color.White, modifier = Modifier.size(Sizes.iconSmall))
+            }
         }
     }
 }
 
-/** Icon chooser for a folder (legacy "Chọn biểu tượng"): none + the [FolderIcons] glyphs, drawn on the folder's colour. */
+/**
+ * Icon chooser for a folder (legacy "Chọn biểu tượng"): none + the [FolderIcons] glyphs. Unpicked glyphs sit on a
+ * quiet surface; the picked one takes the folder's colour, so the row reads like the folder it will become.
+ */
 @Composable
 fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = NoteriTheme.colors
@@ -160,14 +171,32 @@ fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modi
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         FolderIcons.all.forEachIndexed { i, glyph ->
             val on = i == selected
-            Box(
-                Modifier.size(Sizes.touch).background(fill, CircleShape)
-                    .border(if (on) Sizes.ringBold else Sizes.hairline, if (on) c.accent else c.line, CircleShape).clickable { onPick(i) }
-                    .semantics { role = Role.RadioButton; this.selected = on; if (glyph == null) contentDescription = none },
-                contentAlignment = Alignment.Center,
-            ) { if (glyph != null) Icon(glyph, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(Sizes.iconSmall)) }
+            val tint = if (on) Color.White else c.ink2
+            PickChip(on, onPick = { onPick(i) }, fill = if (on) fill else c.surface2, ring = fill, gap = c.bg, label = if (glyph == null) none else null) {
+                if (glyph != null) Icon(glyph, null, tint = tint, modifier = Modifier.size(Sizes.iconSmall))
+                else Box(Modifier.size(Sizes.iconSmall).drawBehind {
+                    // "None": a single diagonal stroke, the usual no-icon mark.
+                    drawLine(tint, Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), Sizes.ring.toPx(), StrokeCap.Round)
+                })
+            }
         }
     }
+}
+
+/** Round radio chip: picked = a coloured ring with a gap, plus a short spring pop (scale only, off with reduced motion). */
+@Composable
+private fun PickChip(on: Boolean, onPick: () -> Unit, fill: Color, ring: Color, gap: Color, label: String? = null, content: @Composable () -> Unit) {
+    val reduced = NoteriTheme.reducedMotion
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(on) { if (on && !reduced) { scale.snapTo(Motion.PRESS_SCALE); scale.animateTo(1f, Motion.settle()) } }
+    Box(
+        Modifier.size(Sizes.touch).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .border(Sizes.ring, if (on) ring else Color.Transparent, CircleShape)
+            .padding(Sizes.ringBold).border(Sizes.ring, if (on) gap else Color.Transparent, CircleShape)
+            .clip(CircleShape).background(fill).clickable(onClick = onPick)
+            .semantics { role = Role.RadioButton; selected = on; if (label != null) contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable
