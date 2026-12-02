@@ -18,6 +18,9 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxHeight
+import vn.noteri.R
+import vn.noteri.feature.calendar.weekNumber
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -46,11 +49,19 @@ class WeekWidget : GlanceAppWidget() {
         val pal = WidgetPalette.of(style)
         val s = style.textScale
         WidgetFrame(style, pal) {
-            Row(GlanceModifier.fillMaxSize().padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d3)) {
+          Column(GlanceModifier.fillMaxSize().padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d6)) {
+            // Month title over the week (P26, like the user's reference); the week number sits on the right.
+            Row(GlanceModifier.fillMaxWidth().padding(start = WidgetDims.d6, bottom = WidgetDims.d6), verticalAlignment = Alignment.CenterVertically) {
+                Text(CalendarText.monthTitle(java.time.YearMonth.from(week.first().date)), GlanceModifier.defaultWeight(), textStyle(pal.textP(), 14f, s, FontWeight.Bold))
+                Text(context.getString(R.string.widget_week_no, weekNumber(week.first().date, style.mondayFirst)), style = textStyle(pal.text2P(), 10f, s))
+            }
+            // Each day is defaultWeight() + fillMaxHeight(): fillMaxSize() here let the first column take the whole
+            // row in RemoteViews, so only "T2" showed.
+            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 for (cell in week) {
                     val fill = cell.color?.let { DayColors.all.getOrNull(it) }
                     val num = if (fill != null) fixed(onDayColor(fill)) else if (cell.isToday) pal.accentP() else pal.textP()
-                    Column(GlanceModifier.defaultWeight().fillMaxSize().padding(horizontal = WidgetDims.d2).clickable(actionStartActivity(WidgetIntents.day(context, cell.date))), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = WidgetDims.d2).clickable(actionStartActivity(WidgetIntents.day(context, cell.date))), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(CalendarText.weekday(cell.date.dayOfWeek), style = textStyle(pal.text2P(), 10f, s))
                         Box(GlanceModifier.padding(top = WidgetDims.d2, bottom = WidgetDims.d2 / 2)) {
                             val m = GlanceModifier.cornerRadius(WidgetDims.d10).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2 / 2)
@@ -67,6 +78,7 @@ class WeekWidget : GlanceAppWidget() {
                     }
                 }
             }
+          }
         }
     }
 }

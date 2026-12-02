@@ -41,7 +41,8 @@ data class InkSettings(
     val stylusOffset: PenOffset = PenOffset.Identity,
     val fingerOffset: PenOffset = PenOffset.Identity,
     val drawWithFinger: Boolean = false,
-    val palmRejection: Boolean = true,
+    /** Off until a stylus is first seen (not everyone starts with a pen); the user's own choice always wins. */
+    val palmRejection: Boolean = false,
     val stylusSeen: Boolean = false,
     /** 0 = crisp (default) … 1 = very smooth. Maps to brush epsilon. */
     val smoothing: Float = 0f,
@@ -66,7 +67,7 @@ class InkPrefs(private val context: Context) {
             stylusOffset = PenOffset.fromFloats(floats(p[STYLUS]), p[STYLUS_ON] ?: false),
             fingerOffset = PenOffset.fromFloats(floats(p[FINGER]), p[FINGER_ON] ?: false),
             drawWithFinger = p[FINGER_DRAW] ?: false,
-            palmRejection = p[PALM] ?: true,
+            palmRejection = p[PALM] ?: (p[STYLUS_SEEN] ?: false),
             stylusSeen = p[STYLUS_SEEN] ?: false,
             smoothing = p[SMOOTH] ?: 0f,
             brushes = InkTool.entries.mapNotNull { t ->

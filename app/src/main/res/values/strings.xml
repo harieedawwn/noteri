@@ -106,6 +106,7 @@
     <string name="create_folder_sub">Gom mọi thứ cho gọn</string>
     <string name="folder_color_label">Màu</string>
     <string name="folder_icon_label">Biểu tượng</string>
+    <string name="widget_week_no">Tuần %1$d</string>
     <string name="paper_color">Màu giấy</string>
     <string name="paper_pattern">Kiểu giấy</string>
     <string name="paper_size">Khổ giấy</string>

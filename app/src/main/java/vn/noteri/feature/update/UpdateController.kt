@@ -39,6 +39,8 @@ class UpdateController(
     /** Real state; the dialog ([ui]) only shows an available/downloading/ready update after the user tapped the capsule. */
     private val _state = MutableStateFlow<UpdateUi>(UpdateUi.None)
     private val _open = MutableStateFlow(false)
+    /** Version the user put off with "Để sau" in this process: no auto pop-up for it again until restart. */
+    private var dismissedCode: Int? = null
     val ui: StateFlow<UpdateUi> = combine(_state, _open) { s, open -> UpdateRules.dialogState(s, open) }
         .stateIn(scope, SharingStarted.Eagerly, UpdateUi.None)
     /** Library header capsule: "Bản mới đã sẵn sàng" (downloaded) or "Có bản mới" (metered, tap to download). */
@@ -84,14 +86,17 @@ class UpdateController(
 
     /** Fetch update.json. [manual] ignores the snooze and reports no-update through [checkResult]. */
     suspend fun check(manual: Boolean): CheckResult {
+        if (!manual && _checking.value) return CheckResult.UpToDate // launch + resume fired together: one fetch
         _checking.value = true
         try {
             val text = UpdateChecker.fetch() ?: return CheckResult.Failed
             val info = UpdateRules.parse(text) ?: return CheckResult.Failed
             settings.setLastCheck(clock(), UpdateRules.encode(info))
             val newer = evaluate(info, honourSnooze = false)
-            if (newer && manual) _open.value = true
-            else if (newer && _state.value is UpdateUi.Available && !metered()) download()
+            // A new build pops the dialog at once (P26, user request), unless "Để sau" was tapped for this version in
+            // this session; launch/resume checks are throttled by UpdateRules.CHECK_EVERY_MS so this costs ~nothing.
+            if (newer && (manual || info.versionCode != dismissedCode)) _open.value = true
+            if (newer && !manual && _state.value is UpdateUi.Available && !metered()) download()
             return if (newer) CheckResult.Available else CheckResult.UpToDate
         } finally {
             _checking.value = false
@@ -175,6 +180,8 @@ class UpdateController(
     /** "Để sau": hide the dialog; the capsule stays. */
     fun later() {
         _open.value = false
+        dismissedCode = (_state.value as? UpdateUi.Available)?.info?.versionCode
+            ?: (_state.value as? UpdateUi.Ready)?.info?.versionCode ?: (_state.value as? UpdateUi.Downloading)?.info?.versionCode ?: dismissedCode
         if (_state.value is UpdateUi.Updated) _state.value = UpdateUi.None
     }
 
@@ -197,6 +204,11 @@ class UpdateController(
     }
 
     fun onResume() {
+        // Returning to the app also checks, but only when the last check is older than CHECK_EVERY_MS.
+        scope.launch {
+            if (_state.value !is UpdateUi.Downloading && !_checking.value &&
+                UpdateRules.shouldCheck(settings.current().lastCheck, clock())) check(manual = false)
+        }
         val f = pendingInstall ?: return
         if (ApkInstaller.canInstall(context)) {
             pendingInstall = null

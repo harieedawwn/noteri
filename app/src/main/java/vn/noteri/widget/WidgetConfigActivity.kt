@@ -76,7 +76,7 @@ class WidgetConfigActivity : ComponentActivity() {
     private suspend fun pickItems(kind: WidgetKind): List<PickItem> {
         val c = container
         return when (kind.pick) {
-            Pick.PAGE -> c.library.docs.first().filter { it.kind == DocKind.NOTEBOOK || it.kind == DocKind.PDF }.sortedByDescending { it.updatedAt }.map { PickItem(it.id, it.title, "${it.pageCount} trang") }
+            Pick.PAGE -> c.library.docs.first().filter { it.kind == DocKind.NOTEBOOK || it.kind == DocKind.PDF || it.kind == DocKind.IMAGE }.sortedByDescending { it.updatedAt }.map { PickItem(it.id, it.title, "${it.pageCount} trang") }
             Pick.NOTE -> c.library.docs.first().filter { it.kind == DocKind.NOTE }.sortedByDescending { it.updatedAt }.map { PickItem(it.id, it.title) }
             Pick.FOLDER -> c.library.folders.first().map { PickItem(it.id, it.name) }
             Pick.COUNTDOWN -> c.today.cards.first().filter { it.cardType() == CardType.COUNTDOWN }.map { PickItem(it.id, it.text.ifBlank { getString(vn.noteri.R.string.today_countdown_default) }, it.date) }

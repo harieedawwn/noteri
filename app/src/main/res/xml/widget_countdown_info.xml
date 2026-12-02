@@ -11,7 +11,7 @@
     android:updatePeriodMillis="1800000"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:widgetFeatures="reconfigurable"
     android:configure="vn.noteri.widget.WidgetConfigActivity"
     android:description="@string/widget_countdown_desc"
     android:initialLayout="@layout/widget_preview_countdown"

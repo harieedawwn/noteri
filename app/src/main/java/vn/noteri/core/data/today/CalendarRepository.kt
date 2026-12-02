@@ -33,13 +33,17 @@ class CalendarRepository(private val context: Context) {
             ContentUris.appendId(it, b); ContentUris.appendId(it, e); it.build()
         }
         val rows = ArrayList<InstanceRow>()
-        runCatching {
-            context.contentResolver.query(uri, PROJECTION, null, null, null)?.use { c ->
+        fun read(selection: String?) = runCatching {
+            rows.clear()
+            context.contentResolver.query(uri, PROJECTION, selection, null, null)?.use { c ->
                 while (c.moveToNext()) {
                     rows += InstanceRow(c.getLong(0), c.getString(1), c.getLong(2), c.getLong(3), c.getInt(4) == 1, c.getString(5), c.getInt(6), c.getString(7))
                 }
             }
-        }
+        }.isSuccess
+        // Hidden calendars and public holiday calendars never show (P26: the user cannot delete Google's holiday
+        // calendar, only hide it). Some providers reject the join columns: then fall back to everything.
+        if (!read(VISIBLE_NO_HOLIDAYS)) read(null)
         groupByDay(rows.map { it.toItem() }, from, to, zone)
     }
 
@@ -88,6 +92,8 @@ class CalendarRepository(private val context: Context) {
 
     private companion object {
         const val DAY_MS = 86_400_000L
+        val VISIBLE_NO_HOLIDAYS = "${CalendarContract.Instances.VISIBLE} = 1 AND (${CalendarContract.Instances.OWNER_ACCOUNT} IS NULL OR " +
+            "${CalendarContract.Instances.OWNER_ACCOUNT} NOT LIKE '%#holiday@group.v.calendar.google.com')"
         val PROJECTION = arrayOf(
             CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,

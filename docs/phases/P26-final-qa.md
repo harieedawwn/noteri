@@ -24,3 +24,10 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
   tests are flaky on a loaded container (timing / CME), they pass alone.
 - Remaining (exact): Do 1 (walk every screen vs v3 artboards), Do 2 (legacy parity re-run), Do 3 (perf + Baseline
   Profile job), Do 4 (HANDOFF.md), INBOX item "folder lid colour → folder header", the 10-line device checklist.
+- 2026-12-02 (part 1b, user message mid-session): update check now pops the dialog as soon as a newer build is found
+  (launch + ON_RESUME, throttled by CHECK_EVERY_MS 6h; "Để sau" mutes that version for the process; launch+resume
+  share one fetch). Calendar query filters `visible = 1` and Google holiday calendars (ownerAccount LIKE
+  '%#holiday@group.v.calendar.google.com'), falling back to no filter if the provider rejects it. Palm rejection
+  defaults off until a stylus is first seen (explicit user choice wins). Week widget: columns used fillMaxSize →
+  only Monday rendered; now defaultWeight + fillMaxHeight, with month title + "Tuần n". Countdown/page/sticky/folder
+  widgets drop `configuration_optional`. Rest of the widget wishes → P27.
