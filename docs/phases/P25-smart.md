@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02T15:13Z
 Needs: P24
 Touches: app/src/main/java/vn/noteri/feature/recognize/**, app/src/main/java/vn/noteri/feature/library/search/**, app/src/main/java/vn/noteri/feature/capture/**, app/src/main/java/vn/noteri/feature/backup/auto/**, app/src/main/java/vn/noteri/core/data/db/**, app/src/main/res/xml/shortcuts.xml, app/src/main/AndroidManifest.xml, app/src/test/**, release/**
 Model: Sonnet 5.5 · high — ML Kit integration, FTS search and background work with consent and battery care
