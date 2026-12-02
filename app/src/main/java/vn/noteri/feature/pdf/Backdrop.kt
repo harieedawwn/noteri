@@ -19,5 +19,8 @@ interface Backdrop {
     /** Draws page [page] into the screen rectangle; false means "plain paper" (a blank inserted page). */
     fun draw(canvas: Canvas, page: Int, l: Float, t: Float, r: Float, b: Float): Boolean
 
+    /** Average luminance (0..1) of page [page]'s background, sampled once; picks the highlighter blend. */
+    fun luminance(page: Int): Float = 1f
+
     fun close()
 }

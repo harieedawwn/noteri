@@ -311,6 +311,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         return androidx.core.content.FileProvider.getUriForFile(c.context, "${c.context.packageName}.files", f)
     }
 
+    fun setEraserWhole(v: Boolean) { viewModelScope.launch { c.inkPrefs.setEraserWhole(v) } }
     fun selectionDelete() { editing?.delete(); updateSelection() }
     fun selectionDuplicate() { editing?.duplicate(); updateSelection() }
     fun selectionRecolor(argb: Int) = editing?.recolor(argb)
@@ -332,6 +333,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun selectionLine(style: vn.noteri.feature.editor.objects.ArrowStyle?, head: vn.noteri.feature.editor.objects.HeadStyle?, width: Float?, argb: Int?) {
         editing?.lineStyle(style, head, width, argb); updateSelection()
     }
+    fun selectionTidyInk(straighten: Boolean) { editing?.tidyInk(straighten); updateSelection() }
     fun selectionAutoLayout() { editing?.autoLayout() }
     fun selectionCrop(c: Crop) { editing?.crop(c) }
     fun openCrop(open: Boolean) = _ui.update { it.copy(cropOpen = open) }

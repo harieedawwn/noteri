@@ -20,6 +20,7 @@ class ObjectActions(
     val onFit: () -> Unit = {},
     val onRename: (String) -> Unit = {},
     val onToggleSaved: (Int) -> Unit = {},
+    val onEraserWhole: (Boolean) -> Unit = {},
 ) {
     companion object { val None = ObjectActions() }
 }

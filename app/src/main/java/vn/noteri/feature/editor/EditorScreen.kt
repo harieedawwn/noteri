@@ -103,6 +103,8 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
                     SelAction.CROP -> vm.openCrop(true)
                     SelAction.EDIT_TEXT -> vm.selectionEditText()
                     SelAction.TIDY -> vm.selectionAutoLayout()
+                    SelAction.STRAIGHTEN -> vm.selectionTidyInk(true)
+                    SelAction.NEATEN -> vm.selectionTidyInk(false)
                     SelAction.COLOR, SelAction.MORE -> Unit
                 }
             },
@@ -112,7 +114,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             onImageDismiss = vm::dismissImage,
             cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
-            onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor,
+            onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor, onEraserWhole = vm::setEraserWhole,
             options = vn.noteri.feature.editor.select.ObjectOptionOps(
                 onAlpha = vm::selectionAlpha, onOrder = vm::selectionOrder, onTextStep = vm::selectionTextStep,
                 onGroup = vm::selectionGroup, onUngroup = vm::selectionUngroup, onGroupStyle = vm::selectionGroupStyle,
@@ -166,6 +168,7 @@ fun EditorContent(
     val config = SurfaceConfig(
         kind = tool.kind, ink = tool.ink ?: vn.noteri.core.model.InkTool.PEN, argb = brush.argb, size = brush.size,
         eraserRadius = if (tool.kind == ToolKind.ERASER) ui.ink.eraserSize.takeIf { it > 0f } ?: brush.size else brush.size,
+        eraserWhole = ui.ink.eraserWhole,
         stylusOffset = ui.ink.stylusOffset, fingerOffset = ui.ink.fingerOffset,
         drawWithFinger = ui.ink.drawWithFinger, palmRejection = ui.ink.palmRejection, smoothing = ui.ink.smoothing,
         reducedMotion = NoteriTheme.reducedMotion, deskArgb = c.bg.toArgb(), lineArgb = c.line.toArgb(),
@@ -217,7 +220,8 @@ fun EditorContent(
         }
     }
     when (sheet) {
-        Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }, { sheet = Sheet.NONE }, ui.ink.savedColors, actions.onToggleSaved)
+        Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }, { sheet = Sheet.NONE }, ui.ink.savedColors, actions.onToggleSaved,
+            ui.ink.eraserWhole, actions.onEraserWhole)
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE }) { sheet = Sheet.NONE }
         Sheet.MENU -> EditorMenu(

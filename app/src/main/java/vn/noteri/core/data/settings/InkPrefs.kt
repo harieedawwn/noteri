@@ -33,6 +33,8 @@ data class InkSettings(
     /** Colours the user kept with "Lưu màu hiện tại"; unlike [recentColors] they stay until removed. */
     val savedColors: List<Int> = emptyList(),
     val eraserSize: Float = 16f,
+    /** Eraser popup: "Cả nét" (true, whole strokes) or "Từng phần". */
+    val eraserWhole: Boolean = true,
     /** "Hít căn chỉnh": 0 off, 1 medium, 2 strong ([vn.noteri.feature.editor.select.SnapLevel] ordinal). */
     val snap: Int = 1,
 )
@@ -53,6 +55,7 @@ class InkPrefs(private val context: Context) {
             recentColors = p[RECENT]?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList(),
             savedColors = p[SAVED]?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList(),
             eraserSize = p[ERASER] ?: 16f,
+            eraserWhole = p[ERASER_WHOLE] ?: true,
             snap = (p[SNAP] ?: 1).coerceIn(0, 2),
         )
     }
@@ -74,6 +77,7 @@ class InkPrefs(private val context: Context) {
         it[SAVED] = next.joinToString(",") { c -> (c.toLong() and 0xFFFFFFFFL).toString() }
     }
     suspend fun setEraserSize(v: Float) = edit { it[ERASER] = v }
+    suspend fun setEraserWhole(v: Boolean) = edit { it[ERASER_WHOLE] = v }
     suspend fun setSnap(v: Int) = edit { it[SNAP] = v.coerceIn(0, 2) }
 
     suspend fun setBrush(tool: InkTool, pref: BrushPref, recent: List<Int>) = edit {
@@ -99,6 +103,7 @@ class InkPrefs(private val context: Context) {
         val SAVED = stringPreferencesKey("saved_colors")
         const val MAX_SAVED = 24
         val ERASER = floatPreferencesKey("eraser_size")
+        val ERASER_WHOLE = booleanPreferencesKey("eraser_whole")
         val SNAP = intPreferencesKey("snap_level")
     }
 }

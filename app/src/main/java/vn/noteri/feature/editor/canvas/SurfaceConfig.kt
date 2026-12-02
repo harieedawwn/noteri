@@ -14,6 +14,8 @@ data class SurfaceConfig(
     val argb: Int = android.graphics.Color.BLACK,
     val size: Float = 2f,
     val eraserRadius: Float = 16f,
+    /** "Cả nét" = whole strokes, otherwise "Từng phần". */
+    val eraserWhole: Boolean = true,
     val stylusOffset: PenOffset = PenOffset.Identity,
     val fingerOffset: PenOffset = PenOffset.Identity,
     val drawWithFinger: Boolean = false,

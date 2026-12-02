@@ -28,7 +28,6 @@ import vn.noteri.core.model.PenOffset
 import vn.noteri.feature.calibrate.CalibrateContent
 import vn.noteri.feature.editor.EditorContent
 import vn.noteri.feature.editor.EditorUi
-import vn.noteri.feature.editor.canvas.PageLayers
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.editor.canvas.PathStrokePainter
 import vn.noteri.feature.editor.canvas.StrokeMeshCache
@@ -97,12 +96,9 @@ class P04ScreenshotTest {
         val m = Matrix().apply { setScale(300 / 595f, 300 / 595f) }
         renderer.drawInk(Canvas(bmp).apply { concat(m) }, 595f, 842f, listOf(strokes[0].translated(5f, 5f)), m)
         assertEquals(2001L, renderer.painter.tessellations)
-        // Layer cache: same version and scale = no new render.
-        val e = PageLayers.Entry(bmp, 1.5f, 7)
-        assertFalse(PageLayers.needsRender(e, 7, 1.5f))
-        assertTrue(PageLayers.needsRender(e, 8, 1.5f))
-        assertTrue(PageLayers.needsRender(e, 7, 2f))
-        assertEquals(1.5f, PageLayers.quantise(1.31f), 0f)
+        // Display-list cache: a stroke appended to the page list keeps the recorded prefix.
+        assertTrue(vn.noteri.feature.editor.canvas.PageNodes.samePrefix(strokes + strokes[0], strokes))
+        assertFalse(vn.noteri.feature.editor.canvas.PageNodes.samePrefix(strokes.drop(1), strokes.take(5)))
     }
 
     /** Cursive-looking words: loops along each ruled line, a highlight on line 3, a red underline. */

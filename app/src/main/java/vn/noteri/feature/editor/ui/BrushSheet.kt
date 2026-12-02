@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.feature.settings.Segmented
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import vn.noteri.feature.library.NoteriSheet
 fun BrushSheet(
     tool: ToolSpec, pref: BrushPref, recent: List<Int>, onChange: (BrushPref) -> Unit, onDismiss: () -> Unit,
     saved: List<Int> = emptyList(), onToggleSaved: (Int) -> Unit = {},
+    eraserWhole: Boolean = true, onEraserWhole: (Boolean) -> Unit = {},
 ) {
     val c = NoteriTheme.colors
     var cur by remember(tool.id) { mutableStateOf(pref) }
@@ -80,7 +83,12 @@ fun BrushSheet(
                         modifier = Modifier.pressScale({ more = true }, role = Role.Button).padding(vertical = Space.s))
                 }
             } else {
-                Text(stringResource(R.string.editor_eraser_hint), style = NoteriTheme.type.body, color = c.ink2)
+                Segmented(
+                    listOf(false to stringResource(R.string.editor_eraser_partial), true to stringResource(R.string.editor_eraser_whole)),
+                    eraserWhole, onEraserWhole, Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(if (eraserWhole) R.string.editor_eraser_hint else R.string.editor_eraser_partial_hint),
+                    style = NoteriTheme.type.body, color = c.ink2)
             }
             Label(stringResource(if (tool.colors.isEmpty()) R.string.editor_eraser_size else R.string.editor_size))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -124,6 +124,15 @@ class ObjectEditing(
     fun flip(horizontal: Boolean) { val d = doc() ?: return; SelectionActions.flip(d, selection, horizontal)?.let(push) }
     fun crop(c: Crop) { val d = doc() ?: return; SelectionActions.crop(d, selection, c)?.let(push) }
 
+    /** "Làm thẳng dòng" / "Làm gọn" on the selected strokes: one undo step. */
+    fun tidyInk(straighten: Boolean) {
+        val d = doc() ?: return
+        val src = selection.selectedStrokes(d)
+        val out = if (straighten) InkTidy.straighten(src) else InkTidy.neaten(src)
+        val changes = src.indices.filter { out[it] !== src[it] }.map { Change(src[it], out[it]) }
+        if (changes.isNotEmpty()) push(EditItems(selection.page, changes))
+    }
+
     fun autoLayout() {
         val d = doc() ?: return
         val all = SelectionActions.mindMapOf(d, selection.page, selection.selectedObjects(d))

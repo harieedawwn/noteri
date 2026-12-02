@@ -47,7 +47,7 @@ object Brushes {
 
     fun create(tool: InkTool, argb: Int, size: Float, epsilon: Float = epsilon(0f)): Brush {
         val family = when (tool) {
-            InkTool.PEN -> StockBrushes.pressurePen()
+            InkTool.PEN -> InkPenBrush.family
             InkTool.MARKER -> StockBrushes.marker()
             InkTool.HIGHLIGHTER -> StockBrushes.highlighter(SelfOverlap.DISCARD)
         }

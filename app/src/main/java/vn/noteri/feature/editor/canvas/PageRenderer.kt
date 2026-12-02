@@ -1,13 +1,9 @@
 package vn.noteri.feature.editor.canvas
 
 import android.graphics.Bitmap
-import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.os.Build
 import androidx.compose.ui.graphics.toArgb
 import vn.noteri.core.design.PaperColors
 import vn.noteri.core.model.InkStroke
@@ -27,10 +23,8 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     private val fill = Paint()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val multiply = Paint().apply {
-        if (Build.VERSION.SDK_INT >= 29) blendMode = BlendMode.MULTIPLY
-        else xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
-    }
+    private val lightBlend = HighlightBlend.paint(light = true)
+    private val darkBlend = HighlightBlend.paint(light = false)
     private val tmp = Matrix()
 
     /**
@@ -40,14 +34,19 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     fun draw(
         canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
     ) {
         if (withPaper) drawPaper(canvas, paper, w, h)
-        drawInk(canvas, w, h, strokes, toScreen)
         ObjectRegistry.drawAll(canvas, objects, ctx)
+        drawInk(canvas, w, h, strokes, toScreen, light)
     }
 
+    fun paperLuminance(paper: Paper) = HighlightBlend.luminance(paperArgb(paper))
+
+    fun paperArgb(paper: Paper) = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
+
     fun drawPaper(canvas: Canvas, paper: Paper, w: Float, h: Float) {
-        fill.color = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
+        fill.color = paperArgb(paper)
         canvas.drawRect(0f, 0f, w, h, fill)
         val mm = PageLayout.PAGE_W / A4_WIDTH_MM
         line.strokeWidth = 0.6f
@@ -80,17 +79,30 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         }
     }
 
-    /** Highlighters first in one multiply layer (under the ink, like a real marker on paper), then pens. */
-    fun drawInk(canvas: Canvas, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix) {
+    /**
+     * Order on a page: paper → PDF/photo → objects → highlighter layer (blended with everything below, see
+     * [HighlightBlend]) → pen ink, so the user's own ink is never under a highlight.
+     */
+    fun drawInk(canvas: Canvas, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, light: Boolean = true) {
+        drawHighlights(canvas, w, h, strokes, toScreen, light)
+        drawPens(canvas, strokes, toScreen)
+    }
+
+    fun drawHighlights(canvas: Canvas, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, light: Boolean) {
         var hasHighlight = false
         for (i in strokes.indices) if (strokes[i].tool == InkTool.HIGHLIGHTER) { hasHighlight = true; break }
-        if (hasHighlight) {
-            val save = canvas.saveLayer(0f, 0f, w, h, multiply)
-            for (i in strokes.indices) if (strokes[i].tool == InkTool.HIGHLIGHTER) painter.draw(canvas, strokes[i], toScreen)
-            canvas.restoreToCount(save)
-        }
+        if (!hasHighlight) return
+        val save = canvas.saveLayer(0f, 0f, w, h, if (light) lightBlend else darkBlend)
+        for (i in strokes.indices) if (strokes[i].tool == InkTool.HIGHLIGHTER) painter.draw(canvas, strokes[i], toScreen)
+        canvas.restoreToCount(save)
+    }
+
+    fun drawPens(canvas: Canvas, strokes: List<InkStroke>, toScreen: Matrix) {
         for (i in strokes.indices) if (strokes[i].tool != InkTool.HIGHLIGHTER) painter.draw(canvas, strokes[i], toScreen)
     }
+
+    /** Layer paint for highlights over a light or dark background (shared with [PageNodes]). */
+    fun blend(light: Boolean): Paint = if (light) lightBlend else darkBlend
 
     /** Off-screen render for thumbnails/widgets/export: [pxWidth] wide bitmap of a page ([withPaper] false = transparent, for PDF pages). */
     fun renderBitmap(

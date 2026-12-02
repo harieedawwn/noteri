@@ -32,6 +32,7 @@ class ImageBackdrop(
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val loading = HashSet<String>()
+    private val luma = HashMap<String, Float>()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val fill = Paint()
     private val dst = RectF()
@@ -53,8 +54,8 @@ class ImageBackdrop(
         if (bmp != null) { dst.set(l, t, r, b); canvas.drawBitmap(bmp, null, dst, paint) }
         else if (loading.add(id)) scope.launch {
             try {
-                val loaded = withContext(decodeContext) { decode(id) }
-                if (!closed && loaded != null) cache.put(id, loaded)
+                val loaded = withContext(decodeContext) { decode(id)?.let { it to averageLuminance(it) } }
+                if (!closed && loaded != null) { luma[id] = loaded.second; cache.put(id, loaded.first) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 error = e
                 throw e
@@ -68,5 +69,18 @@ class ImageBackdrop(
         return true
     }
 
+    override fun luminance(page: Int): Float = geom.getOrNull(page)?.image?.let { luma[it] } ?: 1f
+
     override fun close() { closed = true; cache.evictAll() }
+
+    companion object {
+        /** Mean luminance of a 16×16 downscale (a photo of a blackboard is dark, a scanned page light). */
+        fun averageLuminance(bmp: Bitmap): Float {
+            val small = Bitmap.createScaledBitmap(bmp, 16, 16, true)
+            var sum = 0f
+            for (y in 0 until 16) for (x in 0 until 16) sum += vn.noteri.feature.editor.canvas.HighlightBlend.luminance(small.getPixel(x, y))
+            if (small !== bmp) small.recycle()
+            return sum / 256f
+        }
+    }
 }

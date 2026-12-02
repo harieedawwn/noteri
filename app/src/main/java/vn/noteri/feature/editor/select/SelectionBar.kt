@@ -30,7 +30,7 @@ import vn.noteri.core.design.components.pressScale
 import vn.noteri.core.design.material
 import vn.noteri.core.design.NoteriIcons
 
-enum class SelAction { DELETE, DUPLICATE, COLOR, COPY_IMAGE, LOCK, FLIP, CROP, EDIT_TEXT, TIDY, MORE }
+enum class SelAction { DELETE, DUPLICATE, COLOR, COPY_IMAGE, LOCK, FLIP, CROP, EDIT_TEXT, TIDY, STRAIGHTEN, NEATEN, MORE }
 
 /** Floating action bar above the dock while something is selected. Scrolls sideways on narrow phones. */
 @Composable
@@ -45,6 +45,8 @@ fun SelectionBar(info: SelectionInfo, onAction: (SelAction) -> Unit, modifier: M
                 maxLines = 1, modifier = Modifier.padding(horizontal = Space.s))
             if (info.canEditText) Item(NoteriIcons.Edit, R.string.sel_edit) { onAction(SelAction.EDIT_TEXT) }
             if (info.mindNodes > 0) Item(NoteriIcons.Tidy, R.string.sel_tidy) { onAction(SelAction.TIDY) }
+            if (info.strokes > 1) Item(NoteriIcons.Straight, R.string.sel_straighten) { onAction(SelAction.STRAIGHTEN) }
+            if (info.strokes > 0) Item(NoteriIcons.Pen, R.string.sel_neaten) { onAction(SelAction.NEATEN) }
             if (info.isImage) { Item(NoteriIcons.Flip, R.string.sel_flip) { onAction(SelAction.FLIP) }; Item(NoteriIcons.Crop, R.string.sel_crop) { onAction(SelAction.CROP) } }
             if (info.hasColor) Item(NoteriIcons.Palette, R.string.sel_color) { onAction(SelAction.COLOR) }
             Item(NoteriIcons.Copy, R.string.sel_duplicate) { onAction(SelAction.DUPLICATE) }

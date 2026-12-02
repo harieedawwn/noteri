@@ -162,6 +162,8 @@
     <string name="sel_crop">Cắt ảnh</string>
     <string name="sel_edit">Sửa chữ</string>
     <string name="sel_tidy">Sắp xếp tự động</string>
+    <string name="sel_straighten">Làm thẳng dòng</string>
+    <string name="sel_neaten">Làm gọn</string>
     <string name="crop_h">Ngang</string>
     <string name="crop_v">Dọc</string>
     <string name="text_sheet_title">Chữ</string>
@@ -191,6 +193,9 @@
     <string name="editor_size">Cỡ nét</string>
     <string name="editor_eraser_size">Cỡ tẩy</string>
     <string name="editor_eraser_hint">Chạm vào nét nào thì xoá cả nét đó.</string>
+    <string name="editor_eraser_partial">Từng phần</string>
+    <string name="editor_eraser_whole">Cả nét</string>
+    <string name="editor_eraser_partial_hint">Chỉ xoá phần nét mà tẩy đi qua.</string>
     <string name="editor_page_n">Trang %d</string>
     <string name="editor_size_n">Cỡ %d</string>
     <string name="editor_not_found">Không mở được trang này. Quay lại thư viện và thử lại.</string>
