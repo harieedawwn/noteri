@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02 10:43 UTC
 Needs: P17
 Touches: app/src/main/java/vn/noteri/feature/editor/canvas/**, app/src/main/java/vn/noteri/feature/editor/input/**, app/src/main/java/vn/noteri/feature/editor/tools/{PenTool.kt,HighlighterTool.kt,EraserTool.kt,BrushSheet*.kt}, app/src/main/java/vn/noteri/feature/editor/select/**, app/src/main/java/vn/noteri/feature/pdf/**, app/src/test/**, release/**
 Model: Opus 5.5 · medium — rendering pipeline + writing feel: perf and taste trade-offs no spec fully pins down
