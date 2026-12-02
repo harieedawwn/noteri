@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,23 +72,23 @@ fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit)
                 .clip(Shapes.sheet).background(c.surface)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                Text(stringResource(R.string.capture_title), style = NoteriTheme.type.title, color = c.ink, modifier = Modifier.weight(1f))
-                CAPTURE_COLORS.forEach { col ->
-                    Box(
-                        Modifier.size(Sizes.touchMin).clip(CircleShape).clickable { color = col }.semantics { role = Role.RadioButton; contentDescription = "" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.size(if (color == col) Sizes.icon else Sizes.iconSmall).clip(CircleShape).background(Color(col)))
-                    }
-                }
-                Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable(enabled = session.canUndo) { session.undo(); tick++ }, contentAlignment = Alignment.Center) {
-                    Icon(NoteriIcons.Undo, stringResource(R.string.editor_undo), tint = if (session.canUndo) c.ink else c.ink2.copy(alpha = 0.4f), modifier = Modifier.size(Sizes.icon))
-                }
+            Row(Modifier.fillMaxWidth().padding(start = Space.l, end = Space.l, top = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.capture_title), style = NoteriTheme.type.title, color = c.ink, maxLines = 1, modifier = Modifier.weight(1f))
                 Box(
                     Modifier.heightIn(min = Sizes.touchMin).clip(Shapes.capsule).background(c.accent).clickable(onClick = onDone).padding(horizontal = Space.l),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.capture_done), style = NoteriTheme.type.label, color = c.onAccent) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.m), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                CAPTURE_COLORS.forEach { col ->
+                    Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable { color = col }.semantics { role = Role.RadioButton }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(if (color == col) Sizes.icon else Sizes.iconSmall).clip(CircleShape).background(Color(col)))
+                    }
+                }
+                Box(Modifier.weight(1f))
+                Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable(enabled = session.canUndo) { session.undo(); tick++ }, contentAlignment = Alignment.Center) {
+                    Icon(NoteriIcons.Undo, stringResource(R.string.editor_undo), tint = if (session.canUndo) c.ink else c.ink2.copy(alpha = 0.4f), modifier = Modifier.size(Sizes.icon))
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AndroidView(
