@@ -85,7 +85,7 @@ class P13LogicTest {
         rule.waitForIdle()
         assertTrue("nothing saved", saved.isNotEmpty())
         val (stylus, o) = saved.last()
-        assertTrue(stylus); assertTrue(o.enabled); assertEquals(0.5f, o.c, 0.001f)
+        assertFalse("finger tab is the default", stylus); assertTrue(o.enabled); assertEquals(0.5f, o.c, 0.001f)
     }
 
     @Test fun folderUiCountsSubfoldersPagesAndPicksNewestDocs() {
