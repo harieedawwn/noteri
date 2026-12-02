@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
@@ -33,6 +35,8 @@ import vn.noteri.feature.settings.AppPrefs
 import vn.noteri.feature.update.UpdateHost
 import vn.noteri.nav.NoteriNavHost
 
+private const val INTRO_FROM_SCALE = 0.96f
+
 class MainActivity : ComponentActivity() {
     private val loaded = MutableStateFlow<AppPrefs?>(null)
 
@@ -42,6 +46,8 @@ class MainActivity : ComponentActivity() {
         val settings = (application as App).container.settings
         splash.setKeepOnScreenCondition { loaded.value == null }
         lifecycleScope.launch { loaded.value = settings.current() }
+        // Edge-to-edge from the first frame, so the intro's centre is the splash icon's centre (no jump at handoff).
+        enableEdgeToEdge()
         requestHighestRefreshRate()
         takePdf(intent)
         takeLink(intent)
@@ -61,12 +67,19 @@ class MainActivity : ComponentActivity() {
                 SideEffect { UiSoundPlayer.setEnabled(p.uiSounds); UiSoundPlayer.setMuteInSilent(p.muteInSilent) }
                 // Cold start only: the intro plays once per process, never on return from background or rotation.
                 var intro by remember { mutableStateOf(!IntroGate.played) }
+                val reveal = remember { mutableFloatStateOf(if (intro) 0f else 1f) }
                 LaunchedEffect(intro) { if (!intro) UiSoundPlayer.load(applicationContext) }
                 NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, look = look) {
                     Box(Modifier.fillMaxSize()) {
-                        NoteriNavHost(onboardingDone = first.onboardingDone)
-                        UpdateHost()
-                        if (intro) IntroScreen(onDone = { intro = false })
+                        // The app scales 0.96 → 1 and fades in behind the contracting intro (read in the layer only).
+                        Box(Modifier.fillMaxSize().graphicsLayer {
+                            val r = reveal.floatValue
+                            if (r < 1f) { alpha = r; val s = INTRO_FROM_SCALE + (1f - INTRO_FROM_SCALE) * r; scaleX = s; scaleY = s }
+                        }) {
+                            NoteriNavHost(onboardingDone = first.onboardingDone)
+                            UpdateHost()
+                        }
+                        if (intro) IntroScreen(onDone = { intro = false }, reveal = reveal)
                     }
                 }
             }

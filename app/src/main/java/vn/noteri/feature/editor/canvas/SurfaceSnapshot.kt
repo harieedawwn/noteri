@@ -1,0 +1,63 @@
+package vn.noteri.feature.editor.canvas
+
+import android.graphics.Bitmap
+import android.graphics.Picture
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.ink.authoring.InProgressStrokesView
+
+/**
+ * Page open/close with a live ink surface (docs/spec/v3/motion.md, root cause 1): Ink's wet layer is a front-buffered
+ * SurfaceView, which does not follow Compose scale/clip and shows as a pop or a black hole mid-transition.
+ *
+ * While the editor's destination is moving: the wet layer is hidden (no surface to punch through), and if the page was
+ * already on screen (closing, predictive back) its viewport is frozen into a bitmap that is scaled instead of the view.
+ * Everything is restored when the transition settles. A Picture recording is used rather than PixelCopy: it is
+ * synchronous (ready for the very first transition frame) and captures exactly the committed layer, without chrome.
+ */
+@Composable
+fun rememberSurfaceSnapshot(view: ViewGroup?, moving: Boolean): ImageBitmap? {
+    DisposableEffect(view, moving) {
+        view?.let { showWetLayer(it, !moving) }
+        onDispose { }
+    }
+    return remember(view, moving) {
+        if (moving && view != null) { showWetLayer(view, false); captureViewport(view)?.asImageBitmap() } else null
+    }
+}
+
+/** The frozen viewport, drawn where the live view sits (the view itself is faded to 0 meanwhile). */
+@Composable
+fun SnapshotImage(snap: ImageBitmap?) {
+    if (snap != null) Image(snap, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+}
+
+/** Shows or hides Ink's front-buffered wet layer; committed ink is drawn by the parent and is unaffected. */
+fun showWetLayer(root: ViewGroup, show: Boolean) {
+    val want = if (show) View.VISIBLE else View.INVISIBLE
+    for (i in 0 until root.childCount) {
+        val child = root.getChildAt(i)
+        if (child is InProgressStrokesView && child.visibility != want) child.visibility = want
+    }
+}
+
+/** Records the view (wet layer already hidden) into a bitmap the size of the viewport; null if it is not laid out. */
+fun captureViewport(view: View): Bitmap? {
+    if (view.width <= 0 || view.height <= 0) return null
+    return runCatching {
+        val picture = Picture()
+        val canvas = picture.beginRecording(view.width, view.height)
+        view.draw(canvas)
+        picture.endRecording()
+        Bitmap.createBitmap(picture)
+    }.getOrNull()
+}

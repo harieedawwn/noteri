@@ -22,7 +22,7 @@ object LogoPaths {
     private val rule = c("#E4E8F4")
     private val cream = c("#FBF3DC")
     private val shade = c("#E6D8B8")
-    private val gold = c("#FFD640")
+    val gold = c("#FFD640")
     private val seam = c("#C8B994")
 
     private val flap by lazy {

@@ -28,7 +28,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.feature.intro.IntroFrame
-import vn.noteri.feature.intro.IntroTimeline
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,23 +35,18 @@ import vn.noteri.feature.intro.IntroTimeline
 class BrandScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
-    /** Key frames t=0, 600, 1200, end side by side (each cell is a scaled-down phone column). */
+    /** Intro v3 key frames: splash match, hop peak, paper out, wordmark + line, contracting, fading (each a phone column). */
     @Test fun introFrames() {
         rule.setContent {
             NoteriTheme(dark = false) {
                 Row(Modifier.background(Color.Gray)) {
-                    listOf(0, 600, 1200, IntroTimeline.TOTAL_MS).forEach { t ->
-                        Box(Modifier.size(360.dp, 600.dp).padding(2.dp)) { IntroFrame(t, 0f, false) }
+                    listOf(0f, 360f, 820f, 1060f, 1300f, 1560f).forEach { t ->
+                        Box(Modifier.size(240.dp, 520.dp).padding(2.dp).background(Color.White)) { IntroFrame({ t }) }
                     }
                 }
             }
         }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/P12_intro_frames.png")
-    }
-
-    @Test fun introFrameDark() {
-        rule.setContent { NoteriTheme(dark = true) { Box(Modifier.size(360.dp, 640.dp)) { IntroFrame(IntroTimeline.TOTAL_MS, 0f, false) } } }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/P12_intro_end_dark.png")
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/P24_intro_frames.png")
     }
 
     /** Adaptive icon: background tile + foreground under circle, squircle, square masks, and the monochrome layer. */

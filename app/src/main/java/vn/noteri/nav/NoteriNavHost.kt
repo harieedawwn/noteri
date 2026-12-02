@@ -39,6 +39,8 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
     val openDoc: (String) -> Unit = { UiSound.Open.play(); nav.navigate(Route.Editor(it)) }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
+    val back = rememberSystemBack()
+    CloseSoundOnPop(nav)
     val pdfImport = vn.noteri.feature.pdf.rememberPdfImport(container, openDoc)
     val thumbs = remember(container) { InkThumbnails(container) }
     CompositionLocalProvider(LocalThumbnails provides thumbs,
@@ -59,19 +61,19 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             }
             composable<Route.FolderView> { e ->
                 val args = e.toRoute<Route.FolderView>()
-                Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, { UiSound.Close.play(); nav.popBackStack() }, openDoc, openFolder) }
+                Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, back, openDoc, openFolder) }
             }
             composable<Route.Search> {
-                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, { nav.popBackStack() }, openDoc, openFolder) }
+                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder) }
             }
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
                 Scoped(this@SharedTransitionLayout, this) {
-                    EditorHost(args.docId, args.page, onBack = { UiSound.Close.play(); nav.popBackStack() }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                    EditorHost(args.docId, args.page, onBack = back, onCalibrate = { nav.navigate(Route.Calibrate) })
                 }
             }
             composable<Route.Settings> {
-                SettingsScreen(onBack = { nav.popBackStack() }, onPermissions = { nav.navigate(Route.Permissions) },
+                SettingsScreen(onBack = back, onPermissions = { nav.navigate(Route.Permissions) },
                     onCalibrate = { nav.navigate(Route.Calibrate) })
             }
             composable<Route.Permissions> { PermissionsScreen(firstRun = false, onDone = { nav.popBackStack() }) }

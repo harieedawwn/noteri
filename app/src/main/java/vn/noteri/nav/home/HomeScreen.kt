@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -36,6 +37,9 @@ import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.AddButton
 
 private const val TAB_COUNT = 2
+/** Shared-axis tab change: how much a page fades and lags behind the pager at one full page away. */
+private const val SHARED_AXIS_FADE = 0.6f
+private const val SHARED_AXIS_PARALLAX = 0.15f
 
 /** Home = pager (Thư viện, Hôm nay) + floating tab bar bottom-left + floating "+" bottom-right. */
 @Composable
@@ -51,15 +55,9 @@ fun HomeScreen(
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {
     val scope = rememberCoroutineScope()
-    // A swipe that lands on the other page plays the page sound (tab taps have their own).
+    // ui_page once the pager settles on another tab (swipe or tab tap), never mid-swipe.
     androidx.compose.runtime.LaunchedEffect(pagerState) {
-        var swiped = false
-        val drags = launch { pagerState.interactionSource.interactions.collect { if (it is androidx.compose.foundation.interaction.DragInteraction.Start) swiped = true } }
-        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.drop(1).collect {
-            if (swiped) vn.noteri.core.sound.UiSound.Page.play()
-            swiped = false
-        }
-        drags.cancel()
+        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.drop(1).collect { vn.noteri.core.sound.UiSound.Page.play() }
     }
     val reduced = NoteriTheme.reducedMotion
     val tabs = listOf(
@@ -71,7 +69,15 @@ fun HomeScreen(
     androidx.compose.runtime.CompositionLocalProvider(vn.noteri.core.design.components.LocalGearDot provides (capsule != vn.noteri.feature.update.UpdateCapsule.None)) {
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
-            if (page == 0) library() else today()
+            // Shared X axis: the pager slides; each page also fades and parallaxes a little with its distance.
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                if (!reduced) {
+                    val d = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                    val f = kotlin.math.abs(d).coerceIn(0f, 1f)
+                    alpha = 1f - f * SHARED_AXIS_FADE
+                    translationX = d * size.width * SHARED_AXIS_PARALLAX
+                }
+            }) { if (page == 0) library() else today() }
         }
         val chromePad = Modifier.align(Alignment.BottomStart)
             .padding(start = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)

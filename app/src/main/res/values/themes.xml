@@ -8,7 +8,8 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
     <style name="Theme.Noteri.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <!-- Ink-blue splash = intro frame 0 (feature/intro), so Compose takes over without a jump. -->
+        <item name="windowSplashScreenBackground">@color/icon_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/icon_bg</item>
         <item name="postSplashScreenTheme">@style/Theme.Noteri</item>

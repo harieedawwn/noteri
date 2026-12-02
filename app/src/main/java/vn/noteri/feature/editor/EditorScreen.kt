@@ -72,6 +72,10 @@ import vn.noteri.feature.editor.ui.EditorTopBar
 import vn.noteri.feature.editor.ui.PageStrip
 import vn.noteri.feature.editor.ui.ToolDock
 import vn.noteri.feature.library.docBounds
+import vn.noteri.feature.library.isMoving
+import vn.noteri.feature.editor.canvas.SnapshotImage
+import vn.noteri.feature.editor.canvas.rememberSurfaceSnapshot
+import androidx.compose.ui.graphics.graphicsLayer
 
 /** Route entry: owns the ViewModel, saves on pause. */
 @Composable
@@ -81,6 +85,12 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
+    // Back (arrow or gesture, same path) starts the exit transition: save now so the thumbnail it lands on is fresh.
+    val anim = vn.noteri.feature.library.LocalAnimatedScope.current
+    if (anim != null) LaunchedEffect(anim) {
+        androidx.compose.runtime.snapshotFlow { anim.transition.targetState }
+            .collect { if (it == androidx.compose.animation.EnterExitState.PostExit) vm.save(thumbnail = true) }
+    }
     val keepOn by remember { container.settings.flow.map { it.keepScreenOn } }.collectAsState(false)
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(keepOn) { view.keepScreenOn = keepOn; onDispose { view.keepScreenOn = false } }
@@ -130,7 +140,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     }
     EditorContent(
         ui = ui, document = vm.document, callbacks = vm, docId = docId, backdrop = vm.backdrop, selection = vm.selection, images = vm.images, actions = actions,
-        onBack = { vm.save(thumbnail = true); onBack() },
+        onBack = onBack,
         onTool = vm::selectTool, onBrush = vm::setBrush, onAddPage = vm::addPage, onDeletePage = vm::deletePage,
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
         onFinger = { scope.launch { container.inkPrefs.setDrawWithFinger(it) } },
@@ -186,18 +196,22 @@ fun EditorContent(
     Column(Modifier.fillMaxSize().background(c.bg)) {
         if (!ui.chromeHidden) EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
             callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU }, onRename = { sheet = Sheet.RENAME })
-        Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().docBounds(docId)) {
+        Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().docBounds(docId, page = true)) {
             if (document != null) {
                 var bound by remember { mutableStateOf<InkDocument?>(null) }
                 var view by remember { mutableStateOf<InkSurfaceView?>(null) }
+                // While the page opens/closes, a bitmap of the viewport stands in for the live (front-buffered) surface.
+                val moving = vn.noteri.feature.library.LocalAnimatedScope.current?.isMoving() == true
+                val snap = rememberSurfaceSnapshot(view, moving)
                 AndroidView(
                     factory = { InkSurfaceView(it).also { v -> v.callbacks = callbacks; v.selection = selection; v.images = images; view = v } },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (snap != null) 0f else 1f },
                     update = { v ->
                         v.config = config
                         if (bound !== document) { v.bind(document, ui.paper, ui.page, backdrop); bound = document }
                     },
                 )
+                SnapshotImage(snap)
                 LaunchedEffect(ui.tick) { view?.refresh() }
                 LaunchedEffect(ui.fitTick) { if (ui.fitTick > 0) view?.fitPage() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
