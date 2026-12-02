@@ -43,7 +43,7 @@ class FolderWidget : GlanceAppWidget() {
     private fun Content(context: Context, wid: Int, style: WidgetStyle, info: Info?) {
         val pal = WidgetPalette.of(style.copy(bg = if (style.bg == WidgetBg.SYSTEM) WidgetBg.TRANSPARENT else style.bg))
         val s = style.textScale
-        val colors = FolderColors.all[(info?.color ?: 6).coerceIn(0, FolderColors.all.lastIndex)]
+        val colors = FolderColors.of(info?.color ?: 6)
         WidgetFrame(style, pal) {
             val tap = if (info == null) WidgetIntents.config(context, wid) else WidgetIntents.link(context, "noteri://folder/${info.id}")
             Box(GlanceModifier.fillMaxSize().padding(Space.s).clickable(actionStartActivity(tap)), Alignment.BottomCenter) {

@@ -38,3 +38,6 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
   Folder colour/icon pickers: unpicked icons on surface2, picked = folder colour + ring with gap + spring pop, colour
   dot shows a check, "none" is a diagonal stroke (Pickers.kt PickChip). Gotcha: the user's reference photo did not
   come with the message; the create sheet was kept as in part 1.
+- 2026-12-02 (part 1d, user): 14 more folder icons; "Màu khác" chip opens 30 custom swatches (10 hues × 3 tones)
+  stored as opaque ARGB in Folder.colorIndex (negative); FolderColors.of(code) resolves preset index or custom (back =
+  25% darker). Gotcha: P15ImageDocTest photoEditor fails in this container even on untouched main; CI passes it.

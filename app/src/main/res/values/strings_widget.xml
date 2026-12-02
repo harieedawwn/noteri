@@ -20,6 +20,16 @@
     <string name="widget_pick_countdown">Chạm để chọn ngày đếm ngược</string>
     <string name="widget_pick_folder">Chạm để chọn thư mục</string>
     <string name="widget_pick_empty">Chưa có gì để chọn</string>
+    <string name="widget_countdown_new">Tạo ngày đếm ngược mới</string>
+    <string name="widget_countdown_name">Tên sự kiện</string>
+    <string name="widget_countdown_name_hint">Thi cuối kỳ</string>
+    <string name="widget_countdown_date">Ngày %1$s</string>
+    <string name="widget_countdown_create">Tạo và chọn</string>
+    <string name="widget_countdown_empty">Chưa có ngày nào. Tạo một ngày ở trên rồi bấm Xong.</string>
+    <string name="widget_pick_search">Tìm theo tên</string>
+    <string name="widget_pick_none_found">Không thấy mục nào khớp</string>
+    <string name="widget_kind_note">Giấy note</string>
+    <string name="widget_pages">%1$d trang</string>
     <string name="widget_pick_notebook">Chọn sổ</string>
     <string name="widget_pick_note_title">Chọn ghi chú</string>
     <string name="widget_pick_folder_title">Chọn thư mục</string>

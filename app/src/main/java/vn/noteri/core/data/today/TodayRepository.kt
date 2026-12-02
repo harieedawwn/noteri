@@ -48,9 +48,11 @@ class TodayRepository(private val db: AppDatabase, private val onTodosChanged: (
         )
     }
 
-    suspend fun addCard(type: CardType, text: String = "", date: LocalDate? = null, after: List<TodayCard>) {
+    /** Adds a card at the end and returns its id. */
+    suspend fun addCard(type: CardType, text: String = "", date: LocalDate? = null, after: List<TodayCard>): String {
         val id = if (type.unique) type.name.lowercase() else UUID.randomUUID().toString()
         db.todayCards().upsert(TodayCard(id, type.name, (after.maxOfOrNull { it.sort } ?: 0) + 1, text, date?.toString()))
+        return id
     }
 
     suspend fun updateCard(c: TodayCard) = db.todayCards().upsert(c)

@@ -46,7 +46,8 @@ class WidgetConfigActivity : ComponentActivity() {
             WidgetTheme(this) {
                 val dark = isSystemInDarkTheme()
                 var style by remember { mutableStateOf<WidgetStyle?>(null) }
-                val items by produceState(emptyList<PickItem>(), kind) { value = pickItems(kind) }
+                var reload by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                val items by produceState(emptyList<PickItem>(), kind, reload) { value = pickItems(kind) }
                 androidx.compose.runtime.LaunchedEffect(Unit) {
                     val first = !c.widgetStyles.has(id)
                     var s = if (first) defaultStyle(kind) else c.widgetStyles.get(id)
@@ -67,7 +68,14 @@ class WidgetConfigActivity : ComponentActivity() {
                             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                             finish()
                         }
-                    }, onCancel = { finish() })
+                    }, onCancel = { finish() }, onCreateCountdown = { title, date ->
+                        scope.launch {
+                            val cards = c.today.cards.first()
+                            val newId = c.today.addCard(CardType.COUNTDOWN, title, date, cards)
+                            style = style?.copy(contentId = newId)
+                            reload++
+                        }
+                    })
                 }
             }
         }
@@ -76,8 +84,14 @@ class WidgetConfigActivity : ComponentActivity() {
     private suspend fun pickItems(kind: WidgetKind): List<PickItem> {
         val c = container
         return when (kind.pick) {
-            Pick.PAGE -> c.library.docs.first().filter { it.kind == DocKind.NOTEBOOK || it.kind == DocKind.PDF || it.kind == DocKind.IMAGE }.sortedByDescending { it.updatedAt }.map { PickItem(it.id, it.title, "${it.pageCount} trang") }
-            Pick.NOTE -> c.library.docs.first().filter { it.kind == DocKind.NOTE }.sortedByDescending { it.updatedAt }.map { PickItem(it.id, it.title) }
+            // Any doc can show on a page or note widget (PageBitmaps renders them all): newest first, the widget's own
+            // kind ahead of the rest, so an empty list never blocks the pick.
+            Pick.PAGE, Pick.NOTE -> {
+                val notesFirst = kind.pick == Pick.NOTE
+                c.library.docs.first().filter { it.kind != DocKind.AUDIO }
+                    .sortedWith(compareBy<vn.noteri.core.model.Doc> { (it.kind == DocKind.NOTE) != notesFirst }.thenByDescending { it.updatedAt })
+                    .map { PickItem(it.id, it.title, if (it.kind == DocKind.NOTE) getString(vn.noteri.R.string.widget_kind_note) else getString(vn.noteri.R.string.widget_pages, it.pageCount)) }
+            }
             Pick.FOLDER -> c.library.folders.first().map { PickItem(it.id, it.name) }
             Pick.COUNTDOWN -> c.today.cards.first().filter { it.cardType() == CardType.COUNTDOWN }.map { PickItem(it.id, it.text.ifBlank { getString(vn.noteri.R.string.today_countdown_default) }, it.date) }
             Pick.NONE -> emptyList()

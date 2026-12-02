@@ -53,7 +53,7 @@ fun FolderPocket(
     icon: ImageVector? = null,
     peek: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
-    val colors = FolderColors.all[colorIndex.coerceIn(0, FolderColors.all.lastIndex)]
+    val colors = FolderColors.of(colorIndex)
     val type = NoteriTheme.type
     val isDark = NoteriTheme.colors.isDark
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(POCKET_ASPECT).pressScale(onClick, onLongClick, Role.Button)) {
@@ -66,7 +66,7 @@ fun FolderPocket(
         Box(Modifier.padding(top = w * 0.07f).fillMaxWidth().fillMaxHeight().background(colors.back, BODY_SHAPE))
         // Subfolders: small folders at the back-left.
         subs.forEachIndexed { i, idx ->
-            MiniFolder(FolderColors.all[idx.coerceIn(0, FolderColors.all.lastIndex)].front, w,
+            MiniFolder(FolderColors.of(idx).front, w,
                 Modifier.offset(x = w * (if (i == 0) 0.07f else 0.18f), y = w * (if (i == 0) 0.155f else 0.19f)), if (i == 0) -4f else 3f)
         }
         // Newest pages, in front of the subfolders, behind the flap.

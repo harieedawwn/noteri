@@ -20,6 +20,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,9 +54,13 @@ data class ConfigState(val kind: WidgetKind, val style: WidgetStyle, val items: 
 
 /** Config screen: live preview over the wallpaper, then the per-widget options (docs/spec/widgets.md). */
 @Composable
-fun WidgetConfigScreen(s: ConfigState, onStyle: (WidgetStyle) -> Unit, onDone: () -> Unit, onCancel: () -> Unit) {
+fun WidgetConfigScreen(
+    s: ConfigState, onStyle: (WidgetStyle) -> Unit, onDone: () -> Unit, onCancel: () -> Unit,
+    onCreateCountdown: ((String, java.time.LocalDate) -> Unit)? = null,
+) {
     val c = NoteriTheme.colors
     val st = s.style
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
             TextAction(stringResource(R.string.cancel), onCancel)
@@ -65,8 +71,7 @@ fun WidgetConfigScreen(s: ConfigState, onStyle: (WidgetStyle) -> Unit, onDone: (
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.screen), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             if (s.kind.pick != Pick.NONE) {
                 item { Label(stringResource(pickTitle(s.kind.pick))) }
-                items(s.items, key = { it.id }) { PickRow(it, it.id == st.contentId) { onStyle(st.copy(contentId = it.id)) } }
-                if (s.items.isEmpty()) item { Text(stringResource(R.string.widget_pick_empty), style = NoteriTheme.type.body, color = c.ink2) }
+                pickSection(s, query, { query = it }, { onStyle(st.copy(contentId = it)) }, onCreateCountdown) { i, on, click -> PickRow(i, on, click) }
             }
             if (s.kind == WidgetKind.PAGE) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {

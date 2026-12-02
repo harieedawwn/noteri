@@ -23,6 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.Motion
 import androidx.compose.ui.graphics.graphicsLayer
@@ -149,15 +155,47 @@ fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modi
 @Composable
 fun FolderColorPicker(selected: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = NoteriTheme.colors
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        FolderColors.all.forEachIndexed { i, fc ->
-            val on = i == selected
-            PickChip(on, onPick = { onPick(i) }, fill = fc.front, ring = fc.front, gap = c.bg) {
-                if (on) Icon(NoteriIcons.Check, null, tint = Color.White, modifier = Modifier.size(Sizes.iconSmall))
+    val custom = FolderColors.isCustom(selected)
+    var more by remember { mutableStateOf(custom) }
+    Column(modifier) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+            FolderColors.all.forEachIndexed { i, fc ->
+                val on = i == selected
+                PickChip(on, onPick = { onPick(i) }, fill = fc.front, ring = fc.front, gap = c.bg) {
+                    if (on) Icon(NoteriIcons.Check, null, tint = Color.White, modifier = Modifier.size(Sizes.iconSmall))
+                }
+            }
+            // "Màu khác": shows the picked custom colour, or a palette glyph; toggles the swatch panel below.
+            val label = stringResource(R.string.folder_color_more)
+            val fill = if (custom) FolderColors.of(selected).front else c.surface2
+            PickChip(custom || more, onPick = { more = !more }, fill = fill, ring = if (custom) fill else c.ink2, gap = c.bg, label = label) {
+                Icon(if (custom) NoteriIcons.Check else NoteriIcons.Palette, null, tint = if (custom) Color.White else c.ink2, modifier = Modifier.size(Sizes.iconSmall))
+            }
+        }
+        val reduced = NoteriTheme.reducedMotion
+        AnimatedVisibility(
+            more,
+            enter = if (reduced) fadeIn(Motion.standard(0)) else fadeIn(Motion.standard()) + expandVertically(Motion.emphasized(Motion.MEDIUM_MS)),
+            exit = if (reduced) fadeOut(Motion.exit(0)) else fadeOut(Motion.exit()) + shrinkVertically(Motion.exit()),
+        ) {
+            FlowRow(
+                Modifier.padding(top = Space.m).clip(Shapes.card).background(c.surface).padding(Space.m),
+                horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s),
+                maxItemsInEachRow = CUSTOM_PER_ROW,
+            ) {
+                FolderColors.customs.forEach { col ->
+                    val code = col.toArgb()
+                    val on = code == selected
+                    PickChip(on, onPick = { onPick(code) }, fill = col, ring = col, gap = c.surface) {
+                        if (on) Icon(NoteriIcons.Check, null, tint = Color.White, modifier = Modifier.size(Sizes.iconSmall))
+                    }
+                }
             }
         }
     }
 }
+
+private const val CUSTOM_PER_ROW = 5
 
 /**
  * Icon chooser for a folder (legacy "Chọn biểu tượng"): none + the [FolderIcons] glyphs. Unpicked glyphs sit on a
@@ -166,7 +204,7 @@ fun FolderColorPicker(selected: Int, onPick: (Int) -> Unit, modifier: Modifier =
 @Composable
 fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = NoteriTheme.colors
-    val fill = FolderColors.all[colorIndex.coerceIn(0, FolderColors.all.lastIndex)].front
+    val fill = FolderColors.of(colorIndex).front
     val none = stringResource(R.string.icon_none)
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         FolderIcons.all.forEachIndexed { i, glyph ->

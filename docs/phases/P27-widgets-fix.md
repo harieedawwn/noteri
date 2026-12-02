@@ -1,4 +1,4 @@
-Status: TODO
+Status: PARTIAL
 Needs: P26
 Touches: app/src/main/java/vn/noteri/widget/**, app/src/main/res/xml/widget_*.xml, app/src/main/res/values/strings.xml, app/src/main/java/vn/noteri/feature/calendar/** (countdown entry only), app/src/test/**
 Model: Opus 5.5 · medium — Glance layout limits + a small data gap; needs a look at real widget renders
@@ -28,3 +28,10 @@ Read: docs/spec/widgets.md, P22 Log, this file
 - [ ] Week widget shows 7 columns with events on a 4×2 cell.
 - [ ] Page and note widgets can pick any doc; empty widget tap opens the picker.
 ## Log
+- 2026-12-02 (part 1, done in the P26 session at the user's request): countdown config creates one inline
+  (WidgetPickSection.kt CountdownCreator: name + vi-VN date dialog, "Tạo và chọn" selects it; TodayRepository.addCard
+  returns the id; the activity reloads items). Pickers: page and note widgets list every non-audio doc, the widget's own
+  kind first, newest first; search field above 20 items. Empty page/sticky/folder/countdown widgets already open the
+  config on tap. Screenshots: widget-config-countdown-empty, widget-config-note-many-dark.
+- Remaining (exact): Do 2 (week widget v2: dividers, ring on today, up to 3 events/day, "+n"); check on a real HyperOS
+  launcher that tapping an empty widget opens the config (user said "bấm không có gì xảy ra").

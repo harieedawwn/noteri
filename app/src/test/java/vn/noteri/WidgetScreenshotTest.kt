@@ -59,6 +59,13 @@ class WidgetScreenshotTest {
         WidgetConfigScreen(ConfigState(WidgetKind.PAGE, WidgetStyle(contentId = "d2", bg = WidgetBg.PAPER), items, MockContent(), null, false), {}, {}, {})
     }
 
+    @Test fun configCountdownEmpty() = shot("widget-config-countdown-empty", false, 1.3f) {
+        WidgetConfigScreen(ConfigState(WidgetKind.COUNTDOWN, WidgetStyle(), emptyList(), MockContent(), null, false), {}, {}, {}, onCreateCountdown = { _, _ -> })
+    }
+    @Test fun configNoteManyDark() = shot("widget-config-note-many-dark", true) {
+        val many = (1..60).map { PickItem("n$it", "Ghi chú ôn tập chương $it — Sinh học tế bào và di truyền", "Giấy note") }
+        WidgetConfigScreen(ConfigState(WidgetKind.STICKY, WidgetStyle(contentId = "n3"), many, MockContent(), null, true), {}, {}, {})
+    }
     @Test fun widgetsLight() = shot("widgets-light", false, 1.3f) {
         Collage(false)
     }

@@ -20,6 +20,7 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Space
 import vn.noteri.feature.library.CreateTiles
 import vn.noteri.feature.library.NewFolderBody
+import androidx.compose.ui.graphics.toArgb
 
 /** P26: the redesigned "Tạo mới" sheet and the new-folder sheet, 360dp, light/dark, font 1.3. */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +35,10 @@ class P26ScreenshotTest {
         NewFolderBody(2, { _, _, _ -> }, initialName = "Ôn thi THPT Quốc gia — Ngữ văn, Lịch sử và Địa lý")
     }
     @Test fun newFolderDark() = shot("P26_new_folder_dark", dark = true, font = 1.3f) { NewFolderBody(7, { _, _, _ -> }) }
+
+    @Test fun newFolderCustom() = shot("P26_new_folder_custom", dark = false, font = 1.3f) {
+        NewFolderBody(vn.noteri.core.design.FolderColors.customs[14].toArgb(), { _, _, _ -> }, initialName = "Hoá hữu cơ")
+    }
 
     private fun shot(name: String, dark: Boolean, font: Float, content: @androidx.compose.runtime.Composable () -> Unit) {
         rule.mainClock.autoAdvance = true

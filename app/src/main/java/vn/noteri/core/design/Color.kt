@@ -3,6 +3,7 @@ package vn.noteri.core.design
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /** Semantic colours from docs/DESIGN.md. Read through NoteriTheme.colors, never use hex in features. */
@@ -94,6 +95,20 @@ object FolderColors {
         FolderColor(Color(0xFF4A5568), Color(0xFF323A48)),
         FolderColor(Color(0xFFC2577A), Color(0xFF97405D)),
     )
+
+    /** Hues × tones offered by "Màu khác" (tone-major, 10 hues each); all keep white folder text readable. */
+    val customs: List<Color> = listOf(0.34f, 0.44f, 0.54f).flatMap { l -> (0 until 10).map { h -> Color.hsl(h * 36f, 0.5f, l) } }
+
+    /** A stored folder colour: a preset index, or an opaque ARGB picked under "Màu khác" (always negative). */
+    fun of(code: Int): FolderColor = when {
+        code in all.indices -> all[code]
+        isCustom(code) -> Color(code).let { FolderColor(it, lerp(it, Color.Black, CUSTOM_BACK_DARKEN)) }
+        else -> all[code.coerceIn(0, all.lastIndex)]
+    }
+
+    fun isCustom(code: Int) = code !in all.indices && (code ushr 24) == 0xFF
+
+    private const val CUSTOM_BACK_DARKEN = 0.25f
 }
 
 /** Colours a user can give a calendar day (folder fronts + soft tints). */
