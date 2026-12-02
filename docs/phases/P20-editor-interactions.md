@@ -1,5 +1,5 @@
 Status: TODO
-Needs: P18
+Needs: P18, P19b
 Touches: app/src/main/java/vn/noteri/feature/editor/ui/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/input/{InputRouter.kt,MultiTapDetector.kt,Pan*.kt}, app/src/main/java/vn/noteri/feature/editor/objects/**, app/src/main/java/vn/noteri/feature/editor/select/**, app/src/main/java/vn/noteri/core/data/settings/**, app/src/main/res/values/strings.xml, app/src/test/**, release/**
 Model: Sonnet 5.5 · high — porting dense legacy interaction logic; gestures must not fight pan/zoom
 Chain: no

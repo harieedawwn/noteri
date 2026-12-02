@@ -55,3 +55,7 @@ ink 1.1). Undoable as one command per gesture.
 Crisp at 6×, latency unchanged (measure: first wet-ink frame ≤ 1 frame after ACTION_DOWN as before), highlight test passes,
 partial eraser tests, user can't see the refine but jagged test strokes get smoother (unit test on noisy synthetic circle:
 curvature variance drops ≥ 30% with max displacement ≤ 0.6px).
+
+## 2026-12-02 user verdict on P18: REVERT the writing-feel part
+The user found writing clearly worse after P18 and wants the previous feel back. Do not change the pen input path,
+smoothing, prediction or brush without an explicit request and an A/B build the user tests first. See P19b.
