@@ -85,7 +85,7 @@ fun BrushSheet(
             Label(stringResource(if (tool.colors.isEmpty()) R.string.editor_eraser_size else R.string.editor_size))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 tool.sizes.forEachIndexed { i, s ->
-                    SizeDot(i, tool.sizes.size, s == cur.size, if (tool.colors.isEmpty()) c.ink2 else Color(cur.argb)) {
+                    SizeDot(i, tool.sizes.size, s == cur.size, if (tool.colors.isEmpty()) c.ink2 else if (cur.argb == BLACK) c.ink else Color(cur.argb)) {
                         set(cur.copy(size = s))
                     }
                 }
@@ -142,3 +142,6 @@ private fun SizeDot(i: Int, n: Int, on: Boolean, color: Color, onClick: () -> Un
 /** "Màu khác": folder and day colours, plus greys. */
 private val EXTRA: List<Int> = (FolderColors.all.map { it.front } + DayColors.all.drop(FolderColors.all.size) +
     listOf(Color.Black, Color.DarkGray, Color.Gray)).map { it.toArgb() }.distinct()
+
+/** Pure black ink is drawn with the theme ink so dots stay visible in dark mode. */
+private const val BLACK = 0xFF000000.toInt()

@@ -5,6 +5,8 @@ import android.content.pm.ApplicationInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import vn.noteri.core.design.components.UndoSnack
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 import vn.noteri.R
 import androidx.compose.foundation.background
@@ -125,10 +127,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
         onFinger = { scope.launch { container.inkPrefs.setDrawWithFinger(it) } },
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
-        recordBar = { m ->
-            val marks by vm.marks.collectAsState()
-            vn.noteri.feature.editor.ui.RecordMarkBar(marks, vm::addMark, vm::flushMarks, m)
-        },
+        onDismissNote = vm::clearHistoryNote,
         exportSource = vm::exportSource,
     )
 }
@@ -153,7 +152,7 @@ fun EditorContent(
     selection: SelectionModel = remember { SelectionModel() },
     images: ImageStore? = null,
     actions: ObjectActions = ObjectActions.None,
-    recordBar: @Composable (Modifier) -> Unit = {},
+    onDismissNote: () -> Unit = {},
     exportSource: () -> vn.noteri.feature.export.ExportSource? = { null },
 ) {
     val c = NoteriTheme.colors
@@ -193,7 +192,13 @@ fun EditorContent(
                 LaunchedEffect(ui.fitTick) { if (ui.fitTick > 0) view?.fitPage() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }
-            recordBar(Modifier.align(Alignment.TopEnd).padding(EditorTokens.pageMargin))
+            ui.historyNote?.let { n ->
+                UndoSnack(
+                    stringResource(if (n.undo) R.string.editor_undone_at else R.string.editor_redone_at, n.page + 1),
+                    stringResource(R.string.editor_view), { onGoTo(n.page); onDismissNote() }, onDismissNote,
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorTokens.pageMargin),
+                )
+            }
             val align = when (if (tablet) dockEdge else 0) { -1 -> Alignment.BottomStart; 1 -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
             val info = ui.selection
             if (info != null && tool.kind == ToolKind.LASSO && !ui.drawing) {

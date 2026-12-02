@@ -2,9 +2,13 @@
 <resources>
     <string name="app_name">Noteri</string>
     <string name="app_wordmark">noteri</string>
+    <string name="editor_undone_at">Đã hoàn tác ở trang %d</string>
+    <string name="editor_redone_at">Đã làm lại ở trang %d</string>
+    <string name="editor_view">Xem</string>
     <string name="settings_ui_sounds">Âm thanh giao diện</string>
+    <string name="settings_mute_silent">Im khi máy để im lặng</string>
     <string name="tab_library">Thư viện</string>
-    <string name="tab_today">Hôm nay</string>
+    <string name="tab_today">Lịch</string>
     <string name="add_new">Tạo mới</string>
     <string name="settings">Cài đặt</string>
     <string name="back">Quay lại</string>
@@ -193,6 +197,11 @@
     <!-- Calibrate (P04) -->
     <string name="cal_stylus">Bút cảm ứng</string>
     <string name="cal_finger">Ngón tay</string>
+    <string name="cal_finger_sub">Gồm cả bút đầu cao su</string>
+    <string name="cal_detect">Đang nhận: %s</string>
+    <string name="cal_detect_stylus">bút cảm ứng</string>
+    <string name="cal_detect_finger">ngón tay</string>
+    <string name="cal_detect_none">Chạm thử để xem máy nhận gì</string>
     <string name="cal_hint_stylus">Chạm đầu bút vào tâm từng dấu</string>
     <string name="cal_hint_finger">Chạm ngón tay vào tâm từng dấu</string>
     <string name="cal_progress">%1$d trên %2$d</string>
@@ -363,7 +372,13 @@
     <string name="moved_root">Đã chuyển ra Ngoài cùng</string>
     <string name="drop_up">Thả ở đây để chuyển ra “%1$s”</string>
     <string name="drop_up_root">Thả ở đây để chuyển ra Ngoài cùng</string>
+    <string name="update_capsule_ready">Bản mới đã sẵn sàng</string>
+    <string name="update_capsule_offer">Có bản mới</string>
     <string name="time_now">Vừa xong</string>
+    <string name="time_short_minutes">%1$d phút</string>
+    <string name="time_short_hours">%1$d giờ</string>
+    <string name="time_yesterday">Hôm qua</string>
+    <string name="untitled_stamp">Ghi chú %1$s</string>
     <string name="time_minutes">%1$d phút trước</string>
     <string name="time_hours">%1$d giờ trước</string>
     <string name="time_days">%1$d ngày trước</string>

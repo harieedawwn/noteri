@@ -12,6 +12,7 @@ class App : Application() {
         container = AppContainer(this)
         NotificationChannels.create(this)
         container.alarms.rescheduleAll()
+        vn.noteri.feature.update.UpdateWorker.schedule(this)
         vn.noteri.widget.WidgetUpdater(this, container, container.appScope).start()
     }
 }

@@ -40,7 +40,7 @@ class SettingsActions(
     val setPalm: (Boolean) -> Unit, val setFinger: (Boolean) -> Unit, val setSmoothing: (Float) -> Unit,
     val setKeepOn: (Boolean) -> Unit, val setNoteTyping: (Boolean) -> Unit,
     val setWeekMonday: (Boolean) -> Unit, val setReminder: (Int) -> Unit,
-    val setUiSounds: (Boolean) -> Unit, val setSnap: (Int) -> Unit = {},
+    val setUiSounds: (Boolean) -> Unit, val setMuteInSilent: (Boolean) -> Unit = {}, val setSnap: (Int) -> Unit = {},
 )
 
 /** "Viết và vẽ": smoothing preview, pen calibration card with status, palm, finger, keep awake, snap, note typing. */
@@ -108,6 +108,7 @@ fun AppearancePage(prefs: AppPrefs, a: SettingsActions) {
     ChoiceCard(stringResource(R.string.settings_accent)) { AccentPicker(prefs, a.setAccent) }
     SettingsGroup {
         ToggleRow(stringResource(R.string.settings_ui_sounds), prefs.uiSounds, a.setUiSounds, last = false)
+        ToggleRow(stringResource(R.string.settings_mute_silent), prefs.muteInSilent, a.setMuteInSilent, last = false)
         ToggleRow(stringResource(R.string.settings_reduce_effects), prefs.reduceEffects, a.setReduce, last = true,
             description = stringResource(R.string.settings_reduce_desc))
     }

@@ -2,6 +2,7 @@ package vn.noteri.core.design.components
 
 import vn.noteri.core.sound.soundClick
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,6 +82,9 @@ fun LargeTitleScaffold(
 }
 
 /** Top bar overlay shared by list and grid scaffolds: collapsed title + hairline fade in as [collapse] goes 0→1. */
+/** True while an update is waiting: the gear tile shows a small dot (provided by the home screen). */
+val LocalGearDot = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 internal fun LargeTitleChrome(title: String, collapse: () -> Float, onBack: (() -> Unit)?, onGear: (() -> Unit)?) {
     val c = NoteriTheme.colors
@@ -109,6 +113,10 @@ internal fun LargeTitleChrome(title: String, collapse: () -> Float, onBack: (() 
             if (onGear != null) {
                 IconTap(NoteriIcons.Gear, stringResource(R.string.settings), onGear,
                     Modifier.align(Alignment.BottomEnd).padding(end = Space.s))
+                if (LocalGearDot.current) {
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = Space.s + Space.m, bottom = Space.xs + Space.s)
+                        .size(Space.s).background(c.danger, CircleShape))
+                }
             }
         }
     }

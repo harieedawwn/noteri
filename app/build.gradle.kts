@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.collections.immutable)
     implementation(libs.core.splashscreen)
     implementation(libs.datastore.preferences)
+    implementation(libs.work.runtime)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

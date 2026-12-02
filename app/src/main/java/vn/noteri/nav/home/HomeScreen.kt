@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -66,6 +67,8 @@ fun HomeScreen(
         TabSpec(stringResource(R.string.tab_today), NoteriIcons.Calendar),
     )
     val nav = WindowInsets.navigationBars.asPaddingValues()
+    val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
+    androidx.compose.runtime.CompositionLocalProvider(vn.noteri.core.design.components.LocalGearDot provides (capsule != vn.noteri.feature.update.UpdateCapsule.None)) {
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
             if (page == 0) library() else today()
@@ -86,5 +89,10 @@ fun HomeScreen(
             onAdd,
             Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap),
         )
+        if (pagerState.currentPage == 0) {
+            vn.noteri.feature.update.UpdateCapsuleView(capsule,
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Space.xs))
+        }
+    }
     }
 }

@@ -35,13 +35,14 @@ object UiSoundPlayer {
     private val ready = BooleanArray(UiSound.entries.size)
 
     fun setEnabled(on: Boolean) { gate.enabled = on }
+    fun setMuteInSilent(on: Boolean) { gate.muteInSilent = on }
 
     fun load(context: Context) {
         if (pool != null) return
         val app = context.applicationContext
         audio = app.getSystemService(AudioManager::class.java)
         val p = SoundPool.Builder().setMaxStreams(SoundGate.MAX_STREAMS)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
         p.setOnLoadCompleteListener { _, id, status ->
             if (status == 0) UiSound.entries.forEachIndexed { i, _ -> if (ids[i] == id) ready[i] = true }

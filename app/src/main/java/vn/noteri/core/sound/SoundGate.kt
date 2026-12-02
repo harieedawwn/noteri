@@ -6,11 +6,13 @@ import kotlin.random.Random
 class SoundGate(private val now: () -> Long, private val random: Random = Random.Default) {
     var enabled = true
     var ringerAudible = true
+    /** Setting "Im khi máy để im lặng"; off by default, so UI sounds follow the media volume only. */
+    var muteInSilent = false
     private val last = LongArray(UiSound.entries.size) { Long.MIN_VALUE / 2 }
 
     /** True when [slot] may play now; records the play. */
     fun allow(slot: UiSound): Boolean {
-        if (!enabled || !ringerAudible) return false
+        if (!enabled || (muteInSilent && !ringerAudible)) return false
         val t = now()
         if (t - last[slot.ordinal] < MIN_GAP_MS) return false
         last[slot.ordinal] = t

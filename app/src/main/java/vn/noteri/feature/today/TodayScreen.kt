@@ -61,7 +61,6 @@ fun TodayScreen(vm: TodayViewModel, onSettings: () -> Unit) {
     val selected by vm.selected.collectAsState()
     val monday by vm.weekMonday.collectAsState()
     val cards by vm.cards.collectAsState()
-    val editing by vm.editing.collectAsState()
     val marks by vm.marks.collectAsState()
     val todos by vm.todos.collectAsState()
     val undo by vm.undo.collectAsState()
@@ -96,20 +95,13 @@ fun TodayScreen(vm: TodayViewModel, onSettings: () -> Unit) {
             if (selected != today) item(key = "back") {
                 TextAction(stringResource(R.string.today_back_to_today), { vm.select(today); scope.launch { pager.animateScrollToPage(WEEK_CENTER, animationSpec = Motion.emphasized()) } })
             }
-            if (editing) item(key = "edit-bar") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextAction(stringResource(R.string.today_add_card), { addCard = true })
-                    TextAction(stringResource(R.string.today_edit_done), { vm.editing.value = false })
-                }
-            }
             rows.forEach { row ->
                 item(key = row.joinToString("+") { it.id }) {
                     Row(Modifier.fillMaxWidth().padding(bottom = Space.gridH), horizontalArrangement = Arrangement.spacedBy(Space.gridH)) {
-                        row.forEach { card -> Box(Modifier.weight(1f)) { CardSlot(card, cards, editing, env) } }
+                        row.forEach { card -> Box(Modifier.weight(1f)) { CardSlot(card, env) } }
                     }
                 }
             }
-            if (!editing) item(key = "edit-link") { TextAction(stringResource(R.string.today_edit_layout), { vm.editing.value = true }) }
         }
         undo?.let {
             UndoSnack(

@@ -66,6 +66,8 @@ data class EditorUi(
     val tick: Int = 0,
     /** (sequence, page): the surface scrolls to page when the sequence changes. */
     val scrollTo: Pair<Int, Int> = 0 to -1,
+    /** Set when undo/redo changed a page that is not the visible one (chip "Đã hoàn tác ở trang N"). */
+    val historyNote: HistoryNote? = null,
     /** Object tools (text, shape): colour/size chosen this session, keyed by tool id. */
     val toolBrushes: Map<String, BrushPref> = emptyMap(),
     val shapeIndex: Int = 0,
@@ -210,8 +212,18 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         erasedIds.clear(); eraseBatches.clear(); erasePage = -1
     }
 
-    override fun undo() { undoStack?.undo()?.let { selection.prune(document ?: return); changed(scrollTo = it); updateSelection() } }
-    override fun redo() { undoStack?.redo()?.let { selection.prune(document ?: return); changed(scrollTo = it); updateSelection() } }
+    // Undo/redo never move, zoom or scroll the view; if the change is on another page a chip offers to go there.
+    override fun undo() = stepHistory(true)
+    override fun redo() = stepHistory(false)
+
+    private fun stepHistory(undo: Boolean) {
+        val page = (if (undo) undoStack?.undo() else undoStack?.redo()) ?: return
+        selection.prune(document ?: return)
+        changed(scroll = false)
+        updateSelection()
+        _ui.update { it.copy(historyNote = if (page != it.page) HistoryNote(page, undo) else null) }
+    }
+    fun clearHistoryNote() = _ui.update { it.copy(historyNote = null) }
     override fun visiblePage(page: Int) = _ui.update { it.copy(page = page) }
     override fun stylusSeen() { viewModelScope.launch { c.inkPrefs.markStylusSeen() } }
     override fun drawing(active: Boolean) = _ui.update { it.copy(drawing = active) }
@@ -432,3 +444,6 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             viewModelFactory { initializer { EditorViewModel(c, docId, page) } }
     }
 }
+
+/** [page] is 0-based; [undo] false = redo. */
+data class HistoryNote(val page: Int, val undo: Boolean)

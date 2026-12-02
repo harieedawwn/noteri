@@ -4,7 +4,6 @@ package vn.noteri.feature.editor.tools
 object ToolRegistry {
     val all: List<ToolSpec> = listOf(
         PenTool,
-        MarkerTool,
         HighlighterTool,
         EraserTool,
         LassoTool,

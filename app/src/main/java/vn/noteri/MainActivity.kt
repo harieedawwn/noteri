@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
                     AccentPalette.CUSTOM_INDEX -> androidx.compose.ui.graphics.Color(p.customAccent)
                     else -> AccentPalette.presets[p.accentIndex]
                 }
-                SideEffect { UiSoundPlayer.setEnabled(p.uiSounds) }
+                SideEffect { UiSoundPlayer.setEnabled(p.uiSounds); UiSoundPlayer.setMuteInSilent(p.muteInSilent) }
                 // Cold start only: the intro plays once per process, never on return from background or rotation.
                 var intro by remember { mutableStateOf(!IntroGate.played) }
                 LaunchedEffect(intro) { if (!intro) UiSoundPlayer.load(applicationContext) }

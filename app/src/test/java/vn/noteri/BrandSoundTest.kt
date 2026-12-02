@@ -28,6 +28,8 @@ class BrandSoundTest {
         g.enabled = false
         assertFalse(g.allow(UiSound.Tap))
         g.enabled = true; g.ringerAudible = false
+        assertTrue("silent phone still plays by default", g.allow(UiSound.Tap))
+        clock += 100; g.muteInSilent = true
         assertFalse(g.allow(UiSound.Tap))
         g.ringerAudible = true
         assertTrue("a muted attempt must not eat the rate-limit window", g.allow(UiSound.Tap))

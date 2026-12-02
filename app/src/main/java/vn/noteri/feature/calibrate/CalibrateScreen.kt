@@ -93,7 +93,8 @@ fun CalibrateContent(
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
     val density = LocalDensity.current
-    var stylus by remember { mutableStateOf(true) }
+    var stylus by remember { mutableStateOf(false) }
+    var detected by remember { mutableStateOf<Boolean?>(null) }
     var offset by remember(stylus) { mutableStateOf(if (stylus) stylusSaved else fingerSaved) }
     var lastSaved by remember(stylus) { mutableStateOf(offset) }
     var touched by remember { mutableStateOf(false) }
@@ -137,6 +138,7 @@ fun CalibrateContent(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
                 verticalArrangement = Arrangement.spacedBy(Space.l)) {
                 Segmented(stylus) { stylus = it }
+                DetectChip(detected)
                 Steps(step)
                 if (measuring) {
                     Board(session, targets, boardPos, stylus,
@@ -144,6 +146,7 @@ fun CalibrateContent(
                             .pointerInteropFilter { ev ->
                                 if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
                                     val i = ev.actionIndex
+                                    detected = isStylus(ev, i)
                                     session.tap(ev.getX(i) + boardPos.x, ev.getY(i) + boardPos.y, ev.eventTime)
                                     if (session.done) { change(session.fit()); measuring = false }
                                     tick++
@@ -152,7 +155,7 @@ fun CalibrateContent(
                             })
                 } else {
                     Box(Modifier.onGloballyPositioned { padPos = it.positionInWindow() }) {
-                        TryPad(stringResource(R.string.cal_try_here), offset, { padPos }, onDrawn = { wrote = true })
+                        TryPad(stringResource(R.string.cal_try_here), offset, { padPos }, onDrawn = { wrote = true }, onTool = { detected = it })
                     }
                     TryLegend(stringResource(R.string.cal_legend_raw), stringResource(R.string.cal_legend_fixed))
                     Row(
@@ -222,18 +225,34 @@ private fun Readout(label: String, px: Float) {
 private fun Segmented(stylus: Boolean, onPick: (Boolean) -> Unit) {
     val c = NoteriTheme.colors
     Row(Modifier.fillMaxWidth().background(c.surface2, Shapes.button).padding(Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        for ((on, label) in listOf(true to R.string.cal_stylus, false to R.string.cal_finger)) {
+        for ((on, label) in listOf(false to R.string.cal_finger, true to R.string.cal_stylus)) {
             val sel = on == stylus
             Box(
                 Modifier.weight(1f).heightIn(min = Sizes.touchMin).background(if (sel) c.surface else c.surface2, Shapes.field)
                     .pressScale({ onPick(on) }, role = Role.Tab).semantics { selected = sel; role = Role.Tab },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(label), style = NoteriTheme.type.label.copy(fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal),
-                    color = if (sel) c.ink else c.ink2)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = Space.xs)) {
+                    Text(stringResource(label), style = NoteriTheme.type.label.copy(fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal),
+                        color = if (sel) c.ink else c.ink2)
+                    if (!on) Text(stringResource(R.string.cal_finger_sub), style = NoteriTheme.type.caption, color = c.ink2)
+                }
             }
         }
     }
+}
+
+/** Live "what the screen reports" chip, so a passive rubber-tip pen (reported as a finger) is understood. */
+@Composable
+private fun DetectChip(stylus: Boolean?) {
+    val c = NoteriTheme.colors
+    val text = when (stylus) {
+        null -> stringResource(R.string.cal_detect_none)
+        true -> stringResource(R.string.cal_detect, stringResource(R.string.cal_detect_stylus))
+        false -> stringResource(R.string.cal_detect, stringResource(R.string.cal_detect_finger))
+    }
+    Text(text, style = NoteriTheme.type.label, color = c.ink2,
+        modifier = Modifier.background(c.surface2, Shapes.capsule).padding(horizontal = Space.m, vertical = Space.xs))
 }
 
 @Composable

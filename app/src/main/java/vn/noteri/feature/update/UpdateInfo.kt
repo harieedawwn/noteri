@@ -19,7 +19,23 @@ data class UpdateInfo(
     fun bodyNotes(): List<String> = if (notes.size > 1) notes.drop(1) else emptyList()
 }
 
+/** Header capsule state. */
+enum class UpdateCapsule { None, Ready, Offer }
+
 object UpdateRules {
+    /** Capsule for the real state: downloaded = ready, found but not downloaded (metered) = offer. */
+    fun capsuleOf(s: UpdateUi): UpdateCapsule = when (s) {
+        is UpdateUi.Ready -> UpdateCapsule.Ready
+        is UpdateUi.Available -> UpdateCapsule.Offer
+        else -> UpdateCapsule.None
+    }
+
+    /** What the dialog shows: an update flow state only once the user opened it; post-update states always. */
+    fun dialogState(s: UpdateUi, open: Boolean): UpdateUi = when (s) {
+        is UpdateUi.Available, is UpdateUi.Downloading, is UpdateUi.Ready -> if (open) s else UpdateUi.None
+        else -> s
+    }
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
 
     /** Null when the text is not usable JSON or has no valid versionCode/apk. */

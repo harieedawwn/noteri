@@ -88,7 +88,7 @@ fun FolderPocket(
             Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = 0.16f)))
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.Bottom) {
                 Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = Color.White,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 12.dp))
             }

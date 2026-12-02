@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -29,7 +31,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.draw.clip
@@ -144,32 +145,34 @@ private fun RepeatButton(label: String, onStep: () -> Unit, modifier: Modifier, 
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun TryPad(label: String, offset: PenOffset, origin: () -> Offset, modifier: Modifier = Modifier, onDrawn: () -> Unit = {}) {
+fun TryPad(label: String, offset: PenOffset, origin: () -> Offset, modifier: Modifier = Modifier, onDrawn: () -> Unit = {},
+    onTool: (stylus: Boolean) -> Unit = {}) {
     val c = NoteriTheme.colors
-    val raw = remember { mutableStateListOf<Offset>() }
+    val trail = remember { Trail() }
+    var rev by remember { mutableIntStateOf(0) }
     val shape = RoundedCornerShape(Space.l)
     Box(
         modifier.fillMaxWidth().height(EditorTokens.tryPadHeight).clip(shape).background(c.surface)
             .pointerInteropFilter { ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) { raw.clear(); onDrawn() }
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) { trail.startStroke(); onDrawn(); onTool(isStylus(ev)) }
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_MOVE) {
-                    for (h in 0 until ev.historySize) raw += Offset(ev.getHistoricalX(h), ev.getHistoricalY(h))
-                    raw += Offset(ev.x, ev.y)
+                    for (h in 0 until ev.historySize) trail.add(Offset(ev.getHistoricalX(h), ev.getHistoricalY(h)))
+                    trail.add(Offset(ev.x, ev.y))
+                    rev++
                 }
                 true
             },
     ) {
         GridBackground(Modifier.matchParentSize())
-        if (raw.isEmpty()) Text(label, style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(Space.l))
+        if (trail.isEmpty) Text(label, style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(Space.l))
         Canvas(Modifier.matchParentSize()) {
-            if (raw.size < 2) return@Canvas
+            @Suppress("UNUSED_EXPRESSION") rev
+            if (trail.pointCount < 2) return@Canvas
             val o = origin()
             val w = Sizes.ring.toPx() * 1.3f
-            val rawPath = Path().apply { moveTo(raw[0].x, raw[0].y); for (i in 1 until raw.size) lineTo(raw[i].x, raw[i].y) }
-            val fixed = Path().apply {
-                val p0 = map(offset, o, raw[0].x, raw[0].y); moveTo(p0.x, p0.y)
-                for (i in 1 until raw.size) { val p = map(offset, o, raw[i].x, raw[i].y); lineTo(p.x, p.y) }
-            }
+            val strokes = trail.strokes
+            val rawPath = pathOf(strokes)
+            val fixed = pathOf(strokes) { map(offset, o, it.x, it.y) }
             drawPath(rawPath, c.ink2.copy(alpha = 0.7f), style = Stroke(w, cap = StrokeCap.Round,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, w * 2.4f))))
             drawPath(fixed, c.accent, style = Stroke(w * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -204,3 +207,6 @@ private fun map(o: PenOffset, origin: Offset, x: Float, y: Float): Offset {
 private const val STEP = 0.5f
 private const val REPEAT_START_MS = 400L
 private const val REPEAT_MS = 70L
+
+/** True when the pointer reports a stylus (a passive rubber-tip pen reports as a finger). */
+internal fun isStylus(ev: MotionEvent, i: Int = 0): Boolean = ev.getToolType(i).let { it == MotionEvent.TOOL_TYPE_STYLUS || it == MotionEvent.TOOL_TYPE_ERASER }

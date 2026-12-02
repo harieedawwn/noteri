@@ -67,9 +67,10 @@ fun PageThumb(
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
-                Text(title, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = type.caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    hyphens = androidx.compose.ui.text.style.Hyphens.None), color = c.ink,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = type.caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val more = stringResource(R.string.more)
             Box(

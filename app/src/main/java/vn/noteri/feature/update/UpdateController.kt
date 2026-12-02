@@ -7,7 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,8 +36,14 @@ class UpdateController(
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    private val _ui = MutableStateFlow<UpdateUi>(UpdateUi.None)
-    val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
+    /** Real state; the dialog ([ui]) only shows an available/downloading/ready update after the user tapped the capsule. */
+    private val _state = MutableStateFlow<UpdateUi>(UpdateUi.None)
+    private val _open = MutableStateFlow(false)
+    val ui: StateFlow<UpdateUi> = combine(_state, _open) { s, open -> UpdateRules.dialogState(s, open) }
+        .stateIn(scope, SharingStarted.Eagerly, UpdateUi.None)
+    /** Library header capsule: "Bản mới đã sẵn sàng" (downloaded) or "Có bản mới" (metered, tap to download). */
+    val capsule: StateFlow<UpdateCapsule> = _state.map { UpdateRules.capsuleOf(it) }
+        .stateIn(scope, SharingStarted.Eagerly, UpdateCapsule.None)
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
     private var job: Job? = null
@@ -52,12 +62,24 @@ class UpdateController(
             val code = installedCode
             if (p.lastSeenCode in 1 until code) {
                 val last = UpdateRules.parse(p.lastInfoJson)?.takeIf { it.versionCode == code }
-                _ui.value = UpdateUi.Updated(last, installedName)
+                _state.value = UpdateUi.Updated(last, installedName)
             }
             settings.setLastSeen(code)
             UpdateRules.parse(p.lastInfoJson)?.let { evaluate(it, honourSnooze = true) }
             if (UpdateRules.shouldCheck(p.lastCheck, clock())) check(manual = false)
         }
+    }
+
+    /** Silent check (launch, 6h, or the daily worker): never opens the dialog; downloads by itself on an unmetered network. */
+    suspend fun backgroundCheck() { if (_state.value !is UpdateUi.Downloading) check(manual = false) }
+
+    private fun metered(): Boolean =
+        context.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
+
+    /** Capsule tapped: open the dialog; on a metered network that is also the go-ahead to download. */
+    fun openDialog() {
+        _open.value = true
+        if (_state.value is UpdateUi.Available) download()
     }
 
     /** Fetch update.json. [manual] ignores the snooze and reports no-update through [checkResult]. */
@@ -67,7 +89,10 @@ class UpdateController(
             val text = UpdateChecker.fetch() ?: return CheckResult.Failed
             val info = UpdateRules.parse(text) ?: return CheckResult.Failed
             settings.setLastCheck(clock(), UpdateRules.encode(info))
-            return if (evaluate(info, honourSnooze = !manual)) CheckResult.Available else CheckResult.UpToDate
+            val newer = evaluate(info, honourSnooze = false)
+            if (newer && manual) _open.value = true
+            else if (newer && _state.value is UpdateUi.Available && !metered()) download()
+            return if (newer) CheckResult.Available else CheckResult.UpToDate
         } finally {
             _checking.value = false
         }
@@ -75,27 +100,25 @@ class UpdateController(
 
     private suspend fun evaluate(info: UpdateInfo, honourSnooze: Boolean): Boolean {
         if (!UpdateRules.isNewer(info, installedCode, Build.VERSION.SDK_INT)) {
-            if (_ui.value is UpdateUi.Available || _ui.value is UpdateUi.Ready) _ui.value = UpdateUi.None
+            if (_state.value is UpdateUi.Available || _state.value is UpdateUi.Ready) _state.value = UpdateUi.None
             return false
         }
         val file = apkFile(info)
         val ready = withContext(Dispatchers.IO) { file.exists() && ApkVerifier.isOurs(context, file) }
-        if (_ui.value is UpdateUi.Downloading) return true
+        if (_state.value is UpdateUi.Downloading) return true
         if (ready) {
-            _ui.value = UpdateUi.Ready(info, file)
+            _state.value = UpdateUi.Ready(info, file)
             return true
         }
-        val p = settings.current()
-        if (honourSnooze && UpdateRules.isSnoozed(info, p.snoozedCode, p.snoozedUntil, clock())) return true
-        _ui.value = UpdateUi.Available(info)
+        _state.value = UpdateUi.Available(info)
         return true
     }
 
     private fun apkFile(info: UpdateInfo) = File(dir, "Noteri-${info.versionCode}.apk")
 
     fun download() {
-        val info = (_ui.value as? UpdateUi.Available)?.info ?: return
-        _ui.value = UpdateUi.Downloading(info, null)
+        val info = (_state.value as? UpdateUi.Available)?.info ?: return
+        _state.value = UpdateUi.Downloading(info, null)
         job = scope.launch(Dispatchers.IO) {
             val target = apkFile(info)
             val part = File(dir, target.name + ".part")
@@ -121,7 +144,7 @@ class UpdateController(
                                 val now = clock()
                                 if (total > 0 && now - lastEmit > 100) {
                                     lastEmit = now
-                                    _ui.value = UpdateUi.Downloading(info, done.toFloat() / total)
+                                    _state.value = UpdateUi.Downloading(info, done.toFloat() / total)
                                 }
                             }
                         }
@@ -135,51 +158,49 @@ class UpdateController(
                     target.delete()
                     error("verify")
                 }
-                _ui.value = UpdateUi.Ready(info, target)
+                _state.value = UpdateUi.Ready(info, target)
             } catch (_: Exception) {
                 part.delete()
-                if (isActive) _ui.value = UpdateUi.Available(info)
+                if (isActive) _state.value = UpdateUi.Available(info)
             }
         }
     }
 
     fun cancelDownload() {
-        val info = (_ui.value as? UpdateUi.Downloading)?.info ?: return
+        val info = (_state.value as? UpdateUi.Downloading)?.info ?: return
         job?.cancel()
-        _ui.value = UpdateUi.Available(info)
+        _state.value = UpdateUi.Available(info)
     }
 
-    /** "Để sau": hide the dialog; a not-yet-downloaded version is snoozed for 24h. */
+    /** "Để sau": hide the dialog; the capsule stays. */
     fun later() {
-        val s = _ui.value
-        _ui.value = UpdateUi.None
-        val info = (s as? UpdateUi.Available)?.info ?: return
-        scope.launch { settings.snooze(info.versionCode, clock() + UpdateRules.SNOOZE_MS) }
+        _open.value = false
+        if (_state.value is UpdateUi.Updated) _state.value = UpdateUi.None
     }
 
-    fun dismissUpdated() { _ui.value = UpdateUi.None }
+    fun dismissUpdated() { _state.value = UpdateUi.None }
 
     fun showWhatsNew() {
-        val u = _ui.value as? UpdateUi.Updated
-        _ui.value = u?.info?.let { UpdateUi.WhatsNew(it) } ?: UpdateUi.None
+        val u = _state.value as? UpdateUi.Updated
+        _state.value = u?.info?.let { UpdateUi.WhatsNew(it) } ?: UpdateUi.None
     }
 
     /** "Cài ngay". Sends the user to the unknown-sources page first when needed and resumes in [onResume]. */
     fun install() {
-        val file = (_ui.value as? UpdateUi.Ready)?.file ?: return
+        val file = (_state.value as? UpdateUi.Ready)?.file ?: return
         if (!ApkInstaller.canInstall(context)) {
             pendingInstall = file
             ApkInstaller.openUnknownSourcesSettings(context)
             return
         }
-        try { ApkInstaller.install(context, file) } catch (_: Exception) { file.delete(); _ui.value = UpdateUi.None }
+        try { ApkInstaller.install(context, file) } catch (_: Exception) { file.delete(); _state.value = UpdateUi.None }
     }
 
     fun onResume() {
         val f = pendingInstall ?: return
         if (ApkInstaller.canInstall(context)) {
             pendingInstall = null
-            try { ApkInstaller.install(context, f) } catch (_: Exception) { f.delete(); _ui.value = UpdateUi.None }
+            try { ApkInstaller.install(context, f) } catch (_: Exception) { f.delete(); _state.value = UpdateUi.None }
         }
     }
 

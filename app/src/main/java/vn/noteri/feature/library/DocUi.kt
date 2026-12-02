@@ -10,13 +10,6 @@ import vn.noteri.core.design.components.PageThumb
 import vn.noteri.core.model.Doc
 import vn.noteri.core.model.DocKind
 import vn.noteri.feature.library.thumbs.LocalThumbnails
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val VI = Locale.forLanguageTag("vi-VN")
-private val DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", VI)
 
 /** How long ago something happened, bucketed for "Vừa xong / 5 phút trước / 3 giờ trước / 2 ngày trước / date". */
 enum class RelUnit { NOW, MINUTES, HOURS, DAYS, DATE }
@@ -33,24 +26,24 @@ fun relativeTime(deltaMs: Long): RelTime {
     }
 }
 
-/** "5 phút trước · 12 trang"; older than a week shows the vi-VN date "21/11/2026 · 12 trang". */
+/** "16 phút", "5 giờ", "Hôm qua", "21/10", plus "· 3 trang" only when there is more than one page. */
 @Composable
 fun docSubtitle(doc: Doc): String {
-    val pages = stringResource(R.string.pages_count, doc.pageCount)
-    val rel = relativeTime(System.currentTimeMillis() - doc.updatedAt)
-    val `when` = when (rel.unit) {
-        RelUnit.NOW -> stringResource(R.string.time_now)
-        RelUnit.MINUTES -> stringResource(R.string.time_minutes, rel.n)
-        RelUnit.HOURS -> stringResource(R.string.time_hours, rel.n)
-        RelUnit.DAYS -> stringResource(R.string.time_days, rel.n)
-        RelUnit.DATE -> remember(doc.updatedAt) { DATE.format(Instant.ofEpochMilli(doc.updatedAt).atZone(ZoneId.systemDefault())) }
+    val t = shortTime(System.currentTimeMillis(), doc.updatedAt)
+    val `when` = when (t.unit) {
+        ShortUnit.NOW -> stringResource(R.string.time_now)
+        ShortUnit.MINUTES -> stringResource(R.string.time_short_minutes, t.n)
+        ShortUnit.HOURS -> stringResource(R.string.time_short_hours, t.n)
+        ShortUnit.YESTERDAY -> stringResource(R.string.time_yesterday)
+        ShortUnit.DATE -> shortDate(t.date!!)
     }
-    return "$`when` · $pages"
+    return if (doc.pageCount > 1) "$`when` · ${stringResource(R.string.pages_count, doc.pageCount)}" else `when`
 }
 
+/** Untitled pages show "Ghi chú 2/12, 14:39" (creation time) until handwriting titles arrive (P25). */
 @Composable
 fun displayTitle(doc: Doc): String =
-    doc.title.ifBlank { stringResource(if (doc.kind == DocKind.NOTE) R.string.note_untitled else R.string.doc_untitled) }
+    doc.title.ifBlank { stringResource(R.string.untitled_stamp, remember(doc.createdAt) { untitledStamp(doc.createdAt) }) }
 
 /** One library cell: thumbnail from the active ThumbnailProvider, shared-element key `doc-<id>`. */
 @Composable
