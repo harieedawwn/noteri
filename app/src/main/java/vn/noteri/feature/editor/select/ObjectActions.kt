@@ -21,6 +21,8 @@ class ObjectActions(
     val onRename: (String) -> Unit = {},
     val onToggleSaved: (Int) -> Unit = {},
     val onEraserWhole: (Boolean) -> Unit = {},
+    val onDockPos: (Boolean, vn.noteri.core.data.settings.DockPos) -> Unit = { _, _ -> },
+    val onMindEdge: (vn.noteri.feature.editor.objects.EdgeSpec) -> Unit = {},
 ) {
     companion object { val None = ObjectActions() }
 }

@@ -33,6 +33,7 @@ import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.pressScale
+import vn.noteri.feature.editor.tools.StickyTool
 import vn.noteri.feature.editor.tools.ToolRegistry
 import vn.noteri.feature.library.NoteriSheet
 import androidx.compose.ui.graphics.toArgb
@@ -49,7 +50,8 @@ fun TextEditSheet(e: TextEdit, onDone: (text: String, argb: Int, size: Float, bo
     val focus = remember { FocusRequester() }
     LaunchedEffect(e) { runCatching { focus.requestFocus() } }
     val spec = ToolRegistry.byId("text")
-    NoteriSheet({ onDone(text, argb, size, bold) }, stringResource(if (e.mind) R.string.mind_sheet_title else R.string.text_sheet_title)) {
+    NoteriSheet({ onDone(text, argb, size, bold) },
+        stringResource(if (e.mind) R.string.mind_sheet_title else if (e.sticky) R.string.tool_sticky else R.string.text_sheet_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
             Box(Modifier.fillMaxWidth().heightIn(min = Sizes.searchField * 2).background(c.surface2, Shapes.field).padding(Space.m)) {
                 if (text.isEmpty()) Text(stringResource(R.string.text_hint), style = NoteriTheme.type.body, color = c.ink2)
@@ -59,8 +61,8 @@ fun TextEditSheet(e: TextEdit, onDone: (text: String, argb: Int, size: Float, bo
                 )
             }
             if (!e.mind) {
-                ColorChoices(spec.colors, argb) { argb = it }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ColorChoices(if (e.sticky) StickyTool.colors else spec.colors, argb) { argb = it }
+                if (!e.sticky) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.text_bold), style = NoteriTheme.type.body, color = c.ink, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     SettingsSwitch(bold) { bold = it }

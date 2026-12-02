@@ -85,7 +85,7 @@ class P07ScreenshotTest {
         val doc = InkDocument(listOf(PageInk(ink)), initialObjects = listOf(objs))
         val sel = SelectionModel().also { it.set(0, setOf(1L), setOf(3L, 4L)) }
         val ui = EditorUi(loading = false, title = "Chọn vùng", paper = Paper(PaperStyle.LINED, colorIndex = 1), pageCount = 1,
-            toolId = "lasso", selection = SelectionInfo.of(sel, doc))
+            toolId = "cursor", dockCompact = false, selection = SelectionInfo.of(sel, doc))
         render("p07_selection", doc, ui, sel)
     }
 
@@ -102,8 +102,10 @@ class P07ScreenshotTest {
             MindNode(i.id, Frame(p.x, p.y, i.w, i.h), names.getValue(i.id), colors[(i.id % 5).toInt()], i.parentId).fitted()
         }
         val doc = InkDocument(listOf(PageInk()), initialObjects = listOf(nodes))
-        val ui = EditorUi(loading = false, title = "Sơ đồ tư duy", paper = Paper(PaperStyle.DOTS, colorIndex = 1), pageCount = 1, toolId = "shape", shapeIndex = 6)
-        render("p07_mindmap", doc, ui)
+        val sel = SelectionModel().also { it.set(0, emptySet(), setOf(3L)) }
+        val ui = EditorUi(loading = false, title = "Sơ đồ tư duy", paper = Paper(PaperStyle.DOTS, colorIndex = 1), pageCount = 1, toolId = "mind",
+            dockCompact = false, selection = SelectionInfo.of(sel, doc))
+        render("p07_mindmap", doc, ui, sel)
     }
 
     @Test fun noteInTypingMode() {

@@ -48,7 +48,10 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     var images: ImageStore? = null
     var config = SurfaceConfig()
         set(v) {
-            if (field.kind != v.kind && v.kind != ToolKind.LASSO && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
+            if (field.kind != v.kind) {
+                objectInput.clearGhost()
+                if (v.kind != ToolKind.LASSO && v.kind != ToolKind.CURSOR && v.kind != ToolKind.MIND && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
+            }
             field = v; brush = null
             router.palm.drawWithFinger = v.drawWithFinger; router.palm.palmRejection = v.palmRejection
             rebuildOffsets()
@@ -87,7 +90,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override fun invalidateView() = invalidate()
     }
     private val objectInput = ObjectInput(objectHost, android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat())
-    private val router = InputRouter(context, zoomPan, inkInput, eraser, this, objectInput)
+    private val router = InputRouter(context, zoomPan, inkInput, eraser, this, objectInput) { config.gestures }
 
     private val stylusM = Matrix(); private val fingerM = Matrix()
     private var stylusOn = false; private var fingerOn = false
@@ -284,6 +287,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     override fun kind() = config.kind
     override fun undo() { callbacks?.undo() }
     override fun redo() { callbacks?.redo() }
+    override fun gesture(action: vn.noteri.feature.editor.input.GestureAction) { callbacks?.gesture(action) }
     override fun stylusSeen() { callbacks?.stylusSeen() }
     override fun drawing(active: Boolean) {
         if (active) { hoverOn = false; removeCallbacks(hideHover) }

@@ -19,6 +19,8 @@ object EditorTokens {
     val dockLift = 3.dp
     val dockBottom = 26.dp
     val dockDivider = 28.dp
+    val dockDot = 5.dp
+    val dockSideMargin = 12.dp
     val swatch = 26.dp
     val swatchBig = 36.dp
     val swatchRing = 3.dp

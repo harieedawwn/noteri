@@ -94,6 +94,8 @@ object NoteriIcons {
     val Triangle = icon("triangle", "M12 4 3 19h18z")
     val Arrow = icon("arrow", "M5 19 19 5M10 5h9v9")
     val CurveArrow = icon("curvearrow", "M5 19c2-9 7-12 14-12M15 3l4 4-4 4")
+    val Cursor = icon("cursor", "M4 3l7 17 2.5-7.5L21 10z")
+    val Sticky = icon("sticky", "M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M14 21v-5a2 2 0 0 1 2-2h5")
     val Mind = icon("mind", "M3 10h5v4H3zM16 4h5v4h-5zM16 16h5v4h-5zM8 12h3c3 0 2-6 5-6M11 12c3 0 2 6 5 6")
     val Lock = icon("lock", "M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4")
     val Unlock = icon("unlock", "M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 7.5-2")

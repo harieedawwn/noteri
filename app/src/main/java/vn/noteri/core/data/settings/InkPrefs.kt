@@ -19,6 +19,23 @@ private val Context.inkStore by preferencesDataStore("ink")
 /** Per-tool brush choice. */
 data class BrushPref(val argb: Int, val size: Float)
 
+/**
+ * Where the tool dock sits: [edge] −1 left, 0 bottom, +1 right; [frac] 0..1 along that edge (left to right at the
+ * bottom, top to bottom on the sides). Stored per orientation as `edge:frac`.
+ */
+data class DockPos(val edge: Int = 0, val frac: Float = 0.5f) {
+    fun encode() = "$edge:$frac"
+
+    companion object {
+        fun parse(s: String?): DockPos {
+            val p = s?.split(':') ?: return DockPos()
+            val e = p.getOrNull(0)?.toIntOrNull()?.coerceIn(-1, 1) ?: return DockPos()
+            val f = p.getOrNull(1)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
+            return DockPos(e, f)
+        }
+    }
+}
+
 /** Everything the editor input pipeline and tool dock read ("Viết và vẽ" settings). */
 data class InkSettings(
     val stylusOffset: PenOffset = PenOffset.Identity,
@@ -37,6 +54,10 @@ data class InkSettings(
     val eraserWhole: Boolean = true,
     /** "Hít căn chỉnh": 0 off, 1 medium, 2 strong ([vn.noteri.feature.editor.select.SnapLevel] ordinal). */
     val snap: Int = 1,
+    /** Multi-finger tap mapping, see `GestureMap` ("" = defaults). */
+    val gestureMap: String = "",
+    val dockPortrait: DockPos = DockPos(),
+    val dockLandscape: DockPos = DockPos(),
 )
 
 class InkPrefs(private val context: Context) {
@@ -57,6 +78,9 @@ class InkPrefs(private val context: Context) {
             eraserSize = p[ERASER] ?: 16f,
             eraserWhole = p[ERASER_WHOLE] ?: true,
             snap = (p[SNAP] ?: 1).coerceIn(0, 2),
+            gestureMap = p[GESTURE_MAP] ?: "",
+            dockPortrait = DockPos.parse(p[DOCK_PORTRAIT]),
+            dockLandscape = DockPos.parse(p[DOCK_LANDSCAPE]),
         )
     }
 
@@ -78,6 +102,8 @@ class InkPrefs(private val context: Context) {
     }
     suspend fun setEraserSize(v: Float) = edit { it[ERASER] = v }
     suspend fun setEraserWhole(v: Boolean) = edit { it[ERASER_WHOLE] = v }
+    suspend fun setGestureMap(v: String) = edit { it[GESTURE_MAP] = v }
+    suspend fun setDockPos(landscape: Boolean, v: DockPos) = edit { it[if (landscape) DOCK_LANDSCAPE else DOCK_PORTRAIT] = v.encode() }
     suspend fun setSnap(v: Int) = edit { it[SNAP] = v.coerceIn(0, 2) }
 
     suspend fun setBrush(tool: InkTool, pref: BrushPref, recent: List<Int>) = edit {
@@ -105,6 +131,9 @@ class InkPrefs(private val context: Context) {
         val ERASER = floatPreferencesKey("eraser_size")
         val ERASER_WHOLE = booleanPreferencesKey("eraser_whole")
         val SNAP = intPreferencesKey("snap_level")
+        val GESTURE_MAP = stringPreferencesKey("gesture_map")
+        val DOCK_PORTRAIT = stringPreferencesKey("dock_portrait")
+        val DOCK_LANDSCAPE = stringPreferencesKey("dock_landscape")
     }
 }
 

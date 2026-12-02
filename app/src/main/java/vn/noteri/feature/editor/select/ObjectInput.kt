@@ -17,6 +17,7 @@ import vn.noteri.feature.editor.objects.ArrowObj
 import vn.noteri.feature.editor.objects.ArrowStyle
 import vn.noteri.feature.editor.objects.Frame
 import vn.noteri.feature.editor.objects.HeadStyle
+import vn.noteri.feature.editor.objects.MindMapOps
 import vn.noteri.feature.editor.objects.MindNode
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.editor.objects.ObjectRegistry
@@ -53,7 +54,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         fun invalidateView()
     }
 
-    private enum class M { NONE, LASSO, MANIP, SHAPE, TAP }
+    private enum class M { NONE, LASSO, MANIP, SHAPE, TAP, PLUS, LINK }
 
     val gesture = SelectionGesture()
     private var mode = M.NONE
@@ -67,12 +68,17 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     private var heldStrokes: List<InkStroke> = emptyList()
     private var heldObjects: List<PageObject> = emptyList()
     private var stylusDown = false
+    private var linkX = 0f; private var linkY = 0f
+    /** Text tool ghost "Nhập văn bản…": placed by the first tap, typed into by a tap on it. */
+    private var ghostOn = false; private var ghostPage = -1; private var ghostX = 0f; private var ghostY = 0f
+    private val handlePt = FloatArray(2)
 
     private val base = Matrix(); private val live = Matrix(); private val xfm = Matrix()
     private val path = Path()
     private val corners = FloatArray(8)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     // ---- InputRouter.Objects ----
 
@@ -87,12 +93,21 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         page = p; moved = false
         val px = pageX(pt[0]); val py = pageY(p, pt[1])
         when (h.config.kind) {
-            ToolKind.LASSO -> {
+            ToolKind.LASSO, ToolKind.CURSOR -> {
                 val sel = h.selection
+                val handle = mindHandle(d, px, py)
+                if (handle != M.NONE) { mode = handle; linkX = px; linkY = py; h.invalidateView(); return true }
                 if (!sel.isEmpty && sel.page == p && grab(d, sel, px, py)) { mode = M.MANIP; h.invalidateView(); return true }
                 mode = M.LASSO; n = 0; addPoint(px, py)
             }
-            ToolKind.SHAPE -> if (h.config.shape == ShapeMode.MIND) mode = M.TAP else { mode = M.SHAPE; ax = px; ay = py; bx = px; by = py }
+            ToolKind.MIND -> {
+                val sel = h.selection
+                val handle = mindHandle(d, px, py)
+                if (handle != M.NONE) { mode = handle; linkX = px; linkY = py; h.invalidateView(); return true }
+                if (!sel.isEmpty && sel.page == p && grab(d, sel, px, py)) { mode = M.MANIP; h.invalidateView(); return true }
+                mode = M.TAP
+            }
+            ToolKind.SHAPE -> { mode = M.SHAPE; ax = px; ay = py; bx = px; by = py }
             else -> mode = M.TAP
         }
         h.invalidateView()
@@ -109,6 +124,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             M.LASSO -> if (n == 0 || hypot(px - lasso[n * 2 - 2], py - lasso[n * 2 - 1]) >= MIN_STEP / h.transform.scale) addPoint(px, py)
             M.MANIP -> gesture.drag(px, py)
             M.SHAPE -> dragShape(px, py)
+            M.LINK -> { linkX = px; linkY = py }
             else -> Unit
         }
         h.invalidateView()
@@ -127,6 +143,8 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             M.MANIP -> finishManip(d)
             M.SHAPE -> { dragShape(px, py); finishShape(d) }
             M.TAP -> if (!moved) tapAction(d, px, py)
+            M.PLUS -> if (!moved) mindNode(d)?.let { h.callbacks?.requestMind(page, it.id, 0f, 0f) }
+            M.LINK -> finishLink(d, px, py)
             M.NONE -> Unit
         }
         h.invalidateView()
@@ -139,6 +157,38 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     }
 
     override fun tap(sx: Float, sy: Float) { if (begin(sx, sy, false)) end(sx, sy) }
+
+    /** Cursor mode, finger down: select the unlocked object under the finger and report whether a drag would move it. */
+    override fun grab(sx: Float, sy: Float): Boolean {
+        val d = h.doc ?: return false
+        pt[0] = sx; pt[1] = sy
+        h.offset(false)?.mapPoints(pt)
+        val p = h.pageAt(pt[0], pt[1])
+        if (p < 0) return false
+        page = p
+        val px = pageX(pt[0]); val py = pageY(p, pt[1])
+        val sel = h.selection
+        if (mindHandle(d, px, py) != M.NONE) return true
+        stylusDown = false
+        if (!sel.isEmpty && sel.page == p && grabProbe(d, sel, px, py)) return true
+        val reach = PICK_DP * h.density / h.transform.scale
+        val hit = d.objects(p).lastOrNull { it.hit(px, py, reach) && !it.locked } ?: return false
+        val r = Lasso.withGroups(Lasso.Result(emptySet(), setOf(hit.id)), d.objects(p))
+        sel.set(p, r.strokes, r.objects)
+        refresh()
+        h.callbacks?.selectionChanged()
+        return grabProbe(d, sel, px, py)
+    }
+
+    /** Whether a drag starting here would grab the selection frame or one of its handles (nothing is held yet). */
+    private fun grabProbe(d: InkDocument, sel: SelectionModel, px: Float, py: Float): Boolean {
+        refresh()
+        if (!gesture.has || !gesture.canTransform) return false
+        val sc = h.transform.scale
+        val mode = gesture.grab(px, py, HANDLE_DP * h.density / sc, KNOB_DP * h.density / sc, emptyList(), h.layout.width, h.layout.height(page))
+        gesture.finish(); gesture.xf.reset()
+        return mode != SelectionGesture.Mode.NONE
+    }
 
     // ---- selection ----
 
@@ -194,11 +244,59 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val reach = PICK_DP * h.density / h.transform.scale
         val hit = d.objects(page).lastOrNull { it.hit(px, py, reach) }
         when (h.config.kind) {
-            ToolKind.TEXT -> cb.requestText(page, if (hit is TextBox || hit is MindNode) hit.id else 0L, px, py)
+            ToolKind.TEXT -> textTap(cb, hit, px, py, reach)
             ToolKind.IMAGE -> cb.requestImage(page, px, py)
-            ToolKind.SHAPE -> cb.requestMind(page, if (hit is MindNode) hit.id else 0L, px, py)
+            ToolKind.STICKY -> if (hit is TextBox && hit.isSticky) cb.requestText(page, hit.id, px, py) else cb.requestSticky(page, px, py)
+            ToolKind.MIND -> if (hit is MindNode) selectOnly(hit) else { h.selection.clear(); h.callbacks?.selectionChanged(); cb.requestMind(page, 0L, px, py) }
             else -> if (hit is vn.noteri.feature.editor.objects.AudioMark) cb.playAudioMark(hit.audioId, hit.posMs)
         }
+    }
+
+    /** First tap leaves a ghost box; a tap on the ghost starts typing there, a tap elsewhere moves it (no accidental boxes). */
+    private fun textTap(cb: SurfaceCallbacks, hit: PageObject?, px: Float, py: Float, reach: Float) {
+        if (hit is TextBox || hit is MindNode) { ghostOn = false; cb.requestText(page, hit.id, px, py); return }
+        val onGhost = ghostOn && ghostPage == page && px >= ghostX - reach && px <= ghostX + GHOST_W + reach && py >= ghostY - reach && py <= ghostY + GHOST_H + reach
+        if (onGhost) { ghostOn = false; cb.requestText(page, 0L, ghostX, ghostY) }
+        else { ghostOn = true; ghostPage = page; ghostX = px; ghostY = py }
+    }
+
+    fun clearGhost() { if (ghostOn) { ghostOn = false; h.invalidateView() } }
+
+    private fun selectOnly(o: PageObject) {
+        val r = Lasso.withGroups(Lasso.Result(emptySet(), setOf(o.id)), h.doc?.objects(page).orEmpty())
+        h.selection.set(page, r.strokes, r.objects)
+        refresh()
+        h.callbacks?.selectionChanged()
+    }
+
+    // ---- mind map handles ----
+
+    /** The single selected, unlocked node on this page, or null. */
+    private fun mindNode(d: InkDocument): MindNode? {
+        val sel = h.selection
+        if (sel.page != page || sel.strokes.isNotEmpty() || sel.objects.size != 1) return null
+        return (d.objects(page).firstOrNull { it.id == sel.objects.first() } as? MindNode)?.takeIf { !it.locked }
+    }
+
+    /** [M.PLUS] / [M.LINK] when ([px],[py]) lands on a handle of the selected node, else [M.NONE]. */
+    private fun mindHandle(d: InkDocument, px: Float, py: Float): M {
+        val n = mindNode(d) ?: return M.NONE
+        val sc = h.transform.scale
+        val reach = HANDLE_HIT_DP * h.density / sc
+        MindMapOps.plusAt(n, PLUS_GAP_DP * h.density / sc, handlePt)
+        if (hypot(px - handlePt[0], py - handlePt[1]) <= reach) return M.PLUS
+        MindMapOps.linkAt(n, handlePt)
+        if (hypot(px - handlePt[0], py - handlePt[1]) <= reach) return M.LINK
+        return M.NONE
+    }
+
+    private fun finishLink(d: InkDocument, px: Float, py: Float) {
+        val n = mindNode(d) ?: return
+        if (!moved) return
+        val target = d.objects(page).lastOrNull { it is MindNode && it.id != n.id && it.hit(px, py, 0f) } as? MindNode ?: return
+        val linked = MindMapOps.link(d.objects(page).filterIsInstance<MindNode>(), n.id, target.id) ?: return
+        h.callbacks?.edit(SelectionActions.replace(page, n, linked))
+        refresh()
     }
 
     // ---- shapes ----
@@ -233,7 +331,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
                 val mx = (ax + bx) / 2 - (by - ay) * CURVE_BOW; val my = (ay + by) / 2 + (bx - ax) * CURVE_BOW
                 ArrowObj(id, floatArrayOf(ax, ay, mx, my, bx, by), ArrowStyle.CURVE, HeadStyle.OPEN, cfg.argb, cfg.size)
             }
-            ShapeMode.MIND -> null
         }
     }
 
@@ -255,6 +352,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             canvas.restore()
         }
         if (mode == M.SHAPE) { drawShapePreview(canvas, d) }
+        if (ghostOn && h.config.kind == ToolKind.TEXT && ghostPage in 0 until d.pageCount) drawGhost(canvas, dp)
         val sel = h.selection
         if (sel.isEmpty || !gesture.has || sel.page !in 0 until d.pageCount) return
         pageMatrix(sel.page)
@@ -271,6 +369,56 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             canvas.restore()
         }
         drawFrame(canvas, dp)
+        drawMindHandles(canvas, d, dp)
+    }
+
+    private fun drawGhost(canvas: Canvas, dp: Float) {
+        pageMatrix(ghostPage)
+        canvas.save(); canvas.concat(base)
+        line.strokeWidth = 1.5f * dp / h.transform.scale; line.pathEffect = DASH
+        canvas.drawRoundRect(ghostX, ghostY, ghostX + GHOST_W, ghostY + GHOST_H, 6f, 6f, line)
+        line.pathEffect = null
+        textPaint.color = h.config.accentArgb; textPaint.alpha = GHOST_ALPHA; textPaint.textSize = GHOST_TEXT
+        canvas.drawText(h.config.ghostText, ghostX + 8f, ghostY + GHOST_H / 2 + GHOST_TEXT * 0.35f, textPaint)
+        canvas.restore()
+    }
+
+    /** "+" under and link handle on the right edge of the selected mind-map node; a rubber line while linking. */
+    private fun drawMindHandles(canvas: Canvas, d: InkDocument, dp: Float) {
+        val kind = h.config.kind
+        if (kind != ToolKind.MIND && kind != ToolKind.CURSOR) return
+        val sel = h.selection
+        if (mode == M.MANIP || sel.page !in 0 until d.pageCount) return
+        val saved = page; page = sel.page
+        val node = mindNode(d); page = saved
+        node ?: return
+        pageMatrix(sel.page)
+        val r = HANDLE_VISUAL_DP * 1.7f * dp
+        MindMapOps.plusAt(node, PLUS_GAP_DP * dp / h.transform.scale, handlePt); base.mapPoints(handlePt)
+        fillPaint.color = h.config.accentArgb
+        canvas.drawCircle(handlePt[0], handlePt[1], r, fillPaint)
+        line.color = 0xFFFFFFFF.toInt(); line.strokeWidth = 1.8f * dp
+        canvas.drawLine(handlePt[0] - r / 2, handlePt[1], handlePt[0] + r / 2, handlePt[1], line)
+        canvas.drawLine(handlePt[0], handlePt[1] - r / 2, handlePt[0], handlePt[1] + r / 2, line)
+        line.color = h.config.accentArgb
+        MindMapOps.linkAt(node, handlePt); base.mapPoints(handlePt)
+        val lx = handlePt[0]; val ly = handlePt[1]
+        fillPaint.color = 0xFFFFFFFF.toInt()
+        canvas.drawCircle(lx, ly, r * 0.8f, fillPaint)
+        line.strokeWidth = 1.8f * dp
+        canvas.drawCircle(lx, ly, r * 0.8f, line)
+        if (mode == M.LINK) {
+            handlePt[0] = linkX; handlePt[1] = linkY; base.mapPoints(handlePt)
+            line.strokeWidth = 2f * dp; line.pathEffect = DASH
+            canvas.drawLine(lx, ly, handlePt[0], handlePt[1], line); line.pathEffect = null
+            val over = d.objects(sel.page).lastOrNull { it is MindNode && it.id != node.id && it.hit(linkX, linkY, 0f) } as? MindNode
+            if (over != null) {
+                val f = FloatArray(4); over.bounds(f)
+                val rect = FloatArray(4); rect[0] = f[0]; rect[1] = f[1]; rect[2] = f[2]; rect[3] = f[3]
+                base.mapPoints(rect)
+                canvas.drawRoundRect(rect[0] - 4 * dp, rect[1] - 4 * dp, rect[2] + 4 * dp, rect[3] + 4 * dp, 10f * dp, 10f * dp, line)
+            }
+        }
     }
 
     private fun drawFrame(canvas: Canvas, dp: Float) {
@@ -338,6 +486,12 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         const val HANDLE_DP = 24f
         const val HANDLE_VISUAL_DP = 6f
         const val KNOB_DP = 34f
+        const val HANDLE_HIT_DP = 22f
+        const val PLUS_GAP_DP = 26f
+        const val GHOST_W = 150f
+        const val GHOST_H = 32f
+        const val GHOST_TEXT = 15f
+        const val GHOST_ALPHA = 170
         const val PICK_DP = 10f
         val DASH = DashPathEffect(floatArrayOf(10f, 8f), 0f)
     }

@@ -28,6 +28,11 @@ import vn.noteri.feature.editor.select.SelectionInfo
 import vn.noteri.feature.editor.select.SelectionModel
 import vn.noteri.feature.editor.select.TextEdit
 import vn.noteri.feature.editor.tools.HoldToShape
+import vn.noteri.feature.editor.tools.MindTool
+import vn.noteri.feature.editor.tools.StickyTool
+import vn.noteri.feature.editor.input.GestureAction
+import vn.noteri.feature.editor.objects.EdgeSpec
+import vn.noteri.core.data.settings.DockPos
 import vn.noteri.feature.editor.tools.ShapeRecognition
 import vn.noteri.feature.editor.tools.ToolKind
 import vn.noteri.feature.editor.tools.ToolRegistry
@@ -51,6 +56,19 @@ data class EditorUi(
     val pageCount: Int = 1,
     val page: Int = 0,
     val toolId: String = ToolRegistry.all.first().id,
+    /** The last pen or highlighter, so "Đổi bút ↔ tẩy" can go back. */
+    val lastInk: String = "pen",
+    /** Cursor tool tapped again: the dock shows only the cursor button (legacy `compact`). */
+    val dockCompact: Boolean = true,
+    /** "Ẩn thanh công cụ" gesture: dock and top bar hidden. */
+    val chromeHidden: Boolean = false,
+    /** The gesture that just ran (toast chip) and a counter that re-triggers it when the same one repeats. */
+    val gestureNote: GestureAction? = null,
+    val gestureSeq: Int = 0,
+    /** Counts "Mở bảng màu" gestures; the screen opens the colour sheet when it grows. */
+    val colorsTick: Int = 0,
+    /** Look of new mind-map lines (width comes from the tool's size). */
+    val mindEdge: EdgeSpec = EdgeSpec(),
     val ink: InkSettings = InkSettings(),
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
@@ -83,7 +101,7 @@ data class EditorUi(
 
     /** Colour/size for a tool: saved choice or the tool's defaults. */
     fun brushFor(t: ToolSpec): BrushPref {
-        if (t.ink == null && (t.kind == ToolKind.TEXT || t.kind == ToolKind.SHAPE)) {
+        if (t.ink == null && t.colors.isNotEmpty()) {
             val b = toolBrushes[t.id]
             return BrushPref(b?.argb ?: t.colors.first(), b?.size ?: t.sizes[t.defaultSize])
         }
@@ -134,13 +152,14 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             if (geom != null) openBackdrop(document, geom, d.kind)
             undoStack = UndoStack(document)
             images = ImageStore(c.docFiles, docId, viewModelScope) { _ui.update { it.copy(tick = it.tick + 1) } }
-            editing = ObjectEditing({ this@EditorViewModel.document }, ::push, selection)
+            editing = ObjectEditing({ this@EditorViewModel.document }, ::push, selection,
+                mindEdge = { _ui.value.mindEdge.copy(width = _ui.value.brushFor(MindTool).size) })
             HoldToShape.recognizer = ShapeRecognition
             val note = d.kind == vn.noteri.core.model.DocKind.NOTE
             val typing = note && c.settings.current().noteTypingFirst
             _ui.update { it.copy(loading = false, title = d.title, paper = d.paper, pageCount = document.pageCount, pdf = geom != null,
                 page = it.page.coerceIn(0, document.pageCount - 1), noteKind = note,
-                toolId = if (typing) "text" else it.toolId) }
+                toolId = if (typing) "text" else it.toolId, dockCompact = if (typing) false else it.dockCompact) }
             c.library.markOpened(docId, _ui.value.page)
         }
         var snapSeeded = false
@@ -150,10 +169,40 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         } }
     }
 
-    fun selectTool(id: String) = _ui.update { it.copy(toolId = id) }
+    /** Tapping the active cursor collapses / expands the dock; any other tool expands it. */
+    fun selectTool(id: String) = _ui.update {
+        if (id == CURSOR_ID && it.toolId == CURSOR_ID) it.copy(dockCompact = !it.dockCompact)
+        else it.copy(toolId = id, dockCompact = false, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk)
+    }
+
+    fun setDockPos(landscape: Boolean, pos: DockPos) { viewModelScope.launch { c.inkPrefs.setDockPos(landscape, pos) } }
+    fun setMindEdge(e: EdgeSpec) = _ui.update { it.copy(mindEdge = e) }
+
+    /** Runs a resolved multi-finger tap and shows its name in a chip for a moment. */
+    override fun gesture(action: GestureAction) {
+        when (action) {
+            GestureAction.UNDO -> undo()
+            GestureAction.REDO -> redo()
+            GestureAction.TOGGLE_DOCK -> _ui.update { it.copy(chromeHidden = !it.chromeHidden) }
+            GestureAction.SWAP_ERASER -> _ui.update {
+                val eraser = ToolRegistry.byId(it.toolId).kind == ToolKind.ERASER
+                it.copy(toolId = if (eraser) it.lastInk else "eraser")
+            }
+            GestureAction.FIT -> fitPage()
+            GestureAction.LOCK_PAGE -> setLockCenter(!_ui.value.lockCenter)
+            GestureAction.COLORS -> _ui.update { it.copy(colorsTick = it.colorsTick + 1) }
+            GestureAction.CURSOR -> _ui.update { it.copy(toolId = CURSOR_ID, dockCompact = false) }
+            GestureAction.NONE -> return
+        }
+        _ui.update { it.copy(gestureNote = action, gestureSeq = it.gestureSeq + 1) }
+        val seq = _ui.value.gestureSeq
+        noteJob?.cancel()
+        noteJob = viewModelScope.launch { delay(GESTURE_CHIP_MS); if (_ui.value.gestureSeq == seq) _ui.update { it.copy(gestureNote = null) } }
+    }
+    private var noteJob: Job? = null
 
     fun setBrush(t: ToolSpec, pref: BrushPref) {
-        if (t.ink == null && (t.kind == ToolKind.TEXT || t.kind == ToolKind.SHAPE)) {
+        if (t.ink == null && t.colors.isNotEmpty()) {
             _ui.update { it.copy(toolBrushes = it.toolBrushes + (t.id to pref)) }; return
         }
         val ink = t.ink
@@ -249,8 +298,14 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     override fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {
         val e = editing ?: return
-        val b = _ui.value.brushFor(ToolRegistry.byId("shape"))
+        val b = _ui.value.brushFor(MindTool)
         _ui.update { it.copy(textEdit = e.mindEditFor(page, parentId, x, y, b.argb)) }
+    }
+
+    override fun requestSticky(page: Int, x: Float, y: Float) {
+        val e = editing ?: return
+        val b = _ui.value.brushFor(StickyTool)
+        _ui.update { it.copy(textEdit = e.stickyEditFor(page, x, y, b.argb, b.size)) }
     }
 
     private val pendingMarks = ArrayList<Long>()
@@ -299,7 +354,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         viewModelScope.launch {
             val r = store.import(resolver, uri) ?: return@launch
             editing?.placeImage(prompt, r.first, r.second[0], r.second[1])
-            _ui.update { it.copy(toolId = "lasso") }
+            _ui.update { it.copy(toolId = CURSOR_ID, dockCompact = false) }
             updateSelection()
         }
     }
@@ -439,6 +494,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     companion object {
         const val AUTOSAVE_MS = 1000L
         const val RECENT = 6
+        const val CURSOR_ID = "cursor"
+        const val GESTURE_CHIP_MS = 700L
         /** Giấy note types 1.5× larger (old behaviour). */
         const val NOTE_TEXT_SCALE = 1.5f
 

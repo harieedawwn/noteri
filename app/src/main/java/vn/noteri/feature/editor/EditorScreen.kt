@@ -43,6 +43,11 @@ import vn.noteri.core.data.settings.BrushPref
 import vn.noteri.core.design.EditorTokens
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.feature.editor.canvas.InkSurfaceView
+import vn.noteri.feature.editor.input.GestureMap
+import vn.noteri.feature.editor.tools.MindSheet
+import vn.noteri.feature.editor.ui.DockPlacement
+import vn.noteri.feature.editor.ui.GestureChip
+import vn.noteri.core.data.settings.DockPos
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.canvas.SurfaceConfig
 import vn.noteri.feature.editor.doc.InkDocument
@@ -115,6 +120,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
             onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor, onEraserWhole = vm::setEraserWhole,
+            onDockPos = vm::setDockPos, onMindEdge = vm::setMindEdge,
             options = vn.noteri.feature.editor.select.ObjectOptionOps(
                 onAlpha = vm::selectionAlpha, onOrder = vm::selectionOrder, onTextStep = vm::selectionTextStep,
                 onGroup = vm::selectionGroup, onUngroup = vm::selectionUngroup, onGroupStyle = vm::selectionGroupStyle,
@@ -161,8 +167,8 @@ fun EditorContent(
     val ctx = LocalContext.current
     val debug = remember { ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
-    var dockEdge by remember { mutableIntStateOf(0) }
-    val tablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_DP
+    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    var dockPos by remember(landscape, ui.ink.dockPortrait, ui.ink.dockLandscape) { mutableStateOf<DockPos>(if (landscape) ui.ink.dockLandscape else ui.ink.dockPortrait) }
     val tool = ui.tool
     val brush = ui.brushFor(tool)
     val config = SurfaceConfig(
@@ -175,9 +181,10 @@ fun EditorContent(
         accentArgb = c.accent.toArgb(), debugOverlay = debug,
         shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
         lockCenter = ui.lockCenter, magnet = ui.pdf,
+        gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, ghostText = stringResource(R.string.text_ghost),
     )
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
+        if (!ui.chromeHidden) EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
             callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU }, onRename = { sheet = Sheet.RENAME })
         Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().docBounds(docId)) {
             if (document != null) {
@@ -202,21 +209,31 @@ fun EditorContent(
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorTokens.pageMargin),
                 )
             }
-            val align = when (if (tablet) dockEdge else 0) { -1 -> Alignment.BottomStart; 1 -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
             val info = ui.selection
-            if (info != null && tool.kind == ToolKind.LASSO && !ui.drawing) {
+            val selectable = tool.kind == ToolKind.LASSO || tool.kind == ToolKind.CURSOR || tool.kind == ToolKind.MIND
+            if (info != null && selectable && !ui.drawing && !ui.chromeHidden) {
                 SelectionBar(info, { a -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } },
-                    Modifier.align(align).navigationBarsPadding()
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                         .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin))
             }
-            ToolDock(
-                tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
-                collapsed = ui.drawing, onSelect = { UiSound.Tool.play(); onTool(it.id) },
-                onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; else -> Sheet.BRUSH } },
-                onDragEdge = if (tablet) { e -> dockEdge = e } else null,
-                modifier = Modifier.align(align).navigationBarsPadding()
-                    .padding(bottom = EditorTokens.dockBottom, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin),
-            )
+            if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+                DockPlacement(dockPos, { p -> dockPos = p; actions.onDockPos(landscape, p) }) { move, vertical ->
+                    ToolDock(
+                        tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
+                        compact = ui.dockCompact, collapsed = ui.drawing, vertical = vertical,
+                        onSelect = { UiSound.Tool.play(); onTool(it.id) },
+                        onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE, ToolKind.CURSOR -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> Sheet.BRUSH } },
+                        dotFor = { t -> if (t.kind == ToolKind.INK) Color(ui.brushFor(t).argb) else null },
+                        move = move,
+                    )
+                }
+            }
+            ui.gestureNote?.let { a ->
+                GestureChip(stringResource(a.label), Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorTokens.pageMargin))
+            }
+            LaunchedEffect(ui.colorsTick) {
+                if (ui.colorsTick > 0) sheet = when (tool.kind) { ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> if (tool.colors.isEmpty()) Sheet.NONE else Sheet.BRUSH }
+            }
         }
     }
     when (sheet) {
@@ -236,6 +253,8 @@ fun EditorContent(
             vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
         } ?: run { sheet = Sheet.NONE }
         Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
+        Sheet.MIND -> MindSheet(ui.brushFor(tool), ui.mindEdge, ui.selection?.mindNodes?.let { it > 0 } == true,
+            { onBrush(tool, it) }, actions.onMindEdge, { actions.onSelection(SelAction.TIDY) }) { sheet = Sheet.NONE }
         Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }
         Sheet.OBJECT -> ui.selection?.let { vn.noteri.feature.editor.select.ObjectOptionsSheet(it, actions.options) { sheet = Sheet.NONE } } ?: run { sheet = Sheet.NONE }
         Sheet.RENAME -> vn.noteri.feature.library.NameDialog(
@@ -249,5 +268,4 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME }
-private const val TABLET_DP = 600
+private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, MIND, COLOR, EXPORT, OBJECT, RENAME }

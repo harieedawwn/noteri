@@ -145,7 +145,6 @@
     <string name="shape_triangle">Tam giác</string>
     <string name="shape_arrow">Mũi tên</string>
     <string name="shape_curve_arrow">Mũi tên cong</string>
-    <string name="shape_mind">Sơ đồ tư duy: chạm để thêm nhánh</string>
     <string name="snap_label">Hít căn chỉnh</string>
     <string name="snap_off">Tắt</string>
     <string name="snap_medium">Vừa</string>
@@ -425,4 +424,18 @@
     <string name="audio_slide_cancel">Trượt để huỷ</string>
     <string name="audio_slide_lock">Khoá</string>
     <string name="audio_speed">Tốc độ phát %1$s</string>
+    <string name="tool_cursor">Con trỏ</string>
+    <string name="tool_sticky">Giấy note</string>
+    <string name="tool_mind">Sơ đồ tư duy</string>
+    <string name="text_ghost">Nhập văn bản…</string>
+    <string name="mind_node_color">Màu nút</string>
+    <string name="gesture_undo">Hoàn tác</string>
+    <string name="gesture_redo">Làm lại</string>
+    <string name="gesture_toggle_dock">Ẩn/hiện thanh công cụ</string>
+    <string name="gesture_swap_eraser">Đổi bút và tẩy</string>
+    <string name="gesture_fit">Vừa khung</string>
+    <string name="gesture_lock_page">Khóa trang</string>
+    <string name="gesture_colors">Mở bảng màu</string>
+    <string name="gesture_cursor">Bật con trỏ</string>
+    <string name="gesture_none">Không làm gì</string>
 </resources>
