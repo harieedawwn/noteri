@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 13:55 UTC 2026-12-02
 Needs: P20
 Touches: app/src/main/java/vn/noteri/feature/settings/**, app/src/main/java/vn/noteri/core/design/**, app/src/main/java/vn/noteri/core/data/settings/**, app/src/main/res/values/strings.xml, app/src/test/**, release/**
 Model: Sonnet 5.5 · high — a new settings concept + 12 palettes × 3 modes that must all pass contrast
