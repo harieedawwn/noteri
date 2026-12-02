@@ -28,3 +28,4 @@ to mention the ML Kit model download. Update release/notes.md.
   6. Smart reminders: `ReminderMath.triggerAt(defaultMin)`, `ImportantDays` (7:00, 3 days before + the day); setting "Nhac viec co gio".
 - Gotchas: local Robolectric tests blocked by HTTP 429 on nativeruntime-dist-compat jar → verified by CI. ML Kit package is
   `com.google.mlkit.vision.digitalink` (no `.recognition`). Model download and the Digital Ink "vi" model are NOT tried on a real device.
+- CI green on main (run 46916582734); published with a [deploy] commit.
