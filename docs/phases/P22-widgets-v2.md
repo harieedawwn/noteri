@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 13:54 UTC 2026-12-02
 Needs: P19
 Touches: app/src/main/java/vn/noteri/widget/**, app/src/main/res/{xml,layout}/**, app/src/main/AndroidManifest.xml (widget receivers only), app/src/test/**, release/**
 Model: Sonnet 5.5 · medium — Glance limits are known; RemoteViews ViewFlipper pattern is specified
