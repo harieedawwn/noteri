@@ -24,6 +24,14 @@ UI language: Vietnamese. Code, comments, docs for AIs: English.
 3. If the network is blocked: push, then `gh run list -L 3` / `gh run view <id> --log-failed` and
    `gh run download <id> -n screenshots`. Never leave main red: fix or revert before finishing.
 
+## HTTP 429 (rate limit) in Claude Code sessions
+- Cause: the session's network proxy limits requests per repo/host. Many dependency downloads at once, several sessions
+  in parallel, or retry loops trigger it. It is not a bug in the code.
+- Gradle: retries with backoff are set in gradle.properties. After the first successful build use `./gradlew --offline ...`.
+  If 429 persists: stop local builds, push and let GitHub Actions build (it has no such limit), read logs with `gh`.
+- Git: never run git network commands in parallel (max 2 at once per repo). On a 429: wait 10s, retry ONCE, then continue.
+- Never loop retries; never start subagents just to retry.
+
 ## Stack (pinned in gradle/libs.versions.toml)
 AGP 9.2.x (built-in Kotlin, no kotlin-android plugin) · Gradle 9.4.1 · compileSdk 37 · minSdk 28 ·
 Compose BOM 2026.08+ · androidx.ink 1.0.0 · androidx.pdf (beta) with PdfRenderer fallback · Room (KSP) ·
