@@ -46,6 +46,15 @@ data class AppPrefs(
     val palette: Int = 0,
     val hue: Float = 220f,
     val strength: Float = 0.5f,
+    /** Handwriting recognition (P25): [RecognizeChoice] stored as 0 = not asked yet, 1 = on, 2 = off. */
+    val recognize: Int = 0,
+    /** Weekly backup to a folder the user picked (SAF tree uri, permission persisted). */
+    val autoBackupUri: String = "",
+    val autoBackupLast: Long = 0,
+    /** Last auto-backup outcome shown on the Sao lưu tile: "" none, "ok", or "fail". */
+    val autoBackupResult: String = "",
+    /** Time-only to-dos with no reminder get [defaultReminderMin]; important days notify at 7:00. */
+    val smartReminders: Boolean = true,
 ) {
     val mode: AppMode get() = when (theme) {
         ThemeMode.System -> AppMode.System; ThemeMode.Light -> AppMode.Light; ThemeMode.Dark -> if (dim) AppMode.Dim else AppMode.Dark
@@ -77,6 +86,11 @@ class AppSettings(private val context: Context) {
             palette = (p[PALETTE] ?: 0).coerceIn(0, 12),
             hue = (p[HUE] ?: 220f).coerceIn(0f, 360f),
             strength = (p[STRENGTH] ?: 0.5f).coerceIn(0f, 1f),
+            recognize = (p[RECOGNIZE] ?: 0).coerceIn(0, 2),
+            autoBackupUri = p[AUTO_URI] ?: "",
+            autoBackupLast = p[AUTO_LAST] ?: 0,
+            autoBackupResult = p[AUTO_RESULT] ?: "",
+            smartReminders = p[SMART_REMIND] ?: true,
         )
     }
 
@@ -99,6 +113,11 @@ class AppSettings(private val context: Context) {
     suspend fun setShowRecent(v: Boolean) = edit { it[SHOW_RECENT] = v }
     suspend fun setWeekStartsMonday(v: Boolean) = edit { it[WEEK_MON] = v }
     suspend fun setDefaultReminderMin(v: Int) = edit { it[REMIND_MIN] = v }
+
+    suspend fun setRecognize(v: Int) = edit { it[RECOGNIZE] = v.coerceIn(0, 2) }
+    suspend fun setAutoBackupFolder(uri: String) = edit { it[AUTO_URI] = uri }
+    suspend fun setAutoBackupResult(at: Long, result: String) = edit { it[AUTO_LAST] = at; it[AUTO_RESULT] = result }
+    suspend fun setSmartReminders(v: Boolean) = edit { it[SMART_REMIND] = v }
 
     suspend fun setUiSounds(v: Boolean) = edit { it[UI_SOUNDS] = v }
     suspend fun setMuteInSilent(v: Boolean) = edit { it[MUTE_IN_SILENT] = v }
@@ -129,5 +148,10 @@ class AppSettings(private val context: Context) {
         val UI_SOUNDS = booleanPreferencesKey("ui_sounds")
         val MUTE_IN_SILENT = booleanPreferencesKey("mute_in_silent")
         val REMIND_MIN = intPreferencesKey("default_reminder_min")
+        val RECOGNIZE = intPreferencesKey("recognize")
+        val AUTO_URI = stringPreferencesKey("auto_backup_uri")
+        val AUTO_LAST = longPreferencesKey("auto_backup_last")
+        val AUTO_RESULT = stringPreferencesKey("auto_backup_result")
+        val SMART_REMIND = booleanPreferencesKey("smart_reminders")
     }
 }

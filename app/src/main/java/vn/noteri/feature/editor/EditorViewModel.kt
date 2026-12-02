@@ -113,7 +113,10 @@ data class EditorUi(
 
 /** Owns the open document, its undo history and autosave. The surface talks to it through [SurfaceCallbacks]. */
 class EditorViewModel(private val c: AppContainer, private val docId: String, startPage: Int) : ViewModel(), SurfaceCallbacks {
-    private val _ui = MutableStateFlow(EditorUi(page = startPage))
+    private val resuming = startPage < 0
+    private val _ui = MutableStateFlow(EditorUi(page = startPage.coerceAtLeast(0)))
+    /** "Resume exactly": the last zoom and scroll, only when the doc was opened without a target page. */
+    val resumeView: vn.noteri.feature.editor.canvas.ViewState? = if (resuming) c.viewMemory.get(docId) else null
     val ui: StateFlow<EditorUi> = _ui
 
     var document: InkDocument? = null; private set
@@ -158,7 +161,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             val note = d.kind == vn.noteri.core.model.DocKind.NOTE
             val typing = note && c.settings.current().noteTypingFirst
             _ui.update { it.copy(loading = false, title = d.title, paper = d.paper, pageCount = document.pageCount, pdf = geom != null,
-                page = it.page.coerceIn(0, document.pageCount - 1), noteKind = note,
+                page = (if (resuming) d.lastPage else it.page).coerceIn(0, document.pageCount - 1), noteKind = note,
                 toolId = if (typing) "text" else it.toolId, dockCompact = if (typing) false else it.dockCompact) }
             c.library.markOpened(docId, _ui.value.page)
         }

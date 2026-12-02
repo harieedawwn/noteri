@@ -26,6 +26,9 @@ data class SettingsModel(
     val calendarLinked: Boolean = false,
     val updateAvailable: Boolean = false,
     val version: String = "",
+    val recognizeState: vn.noteri.feature.recognize.RecognizeState = vn.noteri.feature.recognize.RecognizeState.IDLE,
+    /** Auto-backup folder shown by name ("" = none picked). */
+    val autoBackupFolder: String = "",
 )
 
 /** Plain callbacks so the pages stay stateless. */
@@ -39,4 +42,7 @@ data class SettingsActions(
     val setWeekMonday: (Boolean) -> Unit = {}, val setReminder: (Int) -> Unit = {},
     val setUiSounds: (Boolean) -> Unit = {}, val setMuteInSilent: (Boolean) -> Unit = {},
     val onPermissions: () -> Unit = {}, val onCalibrate: () -> Unit = {},
+    val setRecognize: (Boolean) -> Unit = {}, val retryRecognize: () -> Unit = {},
+    val setSmartReminders: (Boolean) -> Unit = {},
+    val pickAutoBackup: () -> Unit = {}, val stopAutoBackup: () -> Unit = {},
 )

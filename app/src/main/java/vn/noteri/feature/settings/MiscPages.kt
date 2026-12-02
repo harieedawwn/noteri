@@ -30,7 +30,10 @@ fun TodayPage(m: SettingsModel, a: SettingsActions) {
             min to (if (min == 0) stringResource(R.string.settings_reminder_at_time) else stringResource(R.string.settings_reminder_value, min))
         }, m.prefs.defaultReminderMin, a.setReminder)
     }
-    SettingsGroup { ToggleRow(stringResource(R.string.settings_week_start), m.prefs.weekStartsMonday, a.setWeekMonday, last = true, id = SettingsId.WEEK) }
+    SettingsGroup {
+        ToggleRow(stringResource(R.string.smart_remind), m.prefs.smartReminders, a.setSmartReminders, last = false, description = stringResource(R.string.smart_remind_desc), id = SettingsId.SMART_REMIND)
+        ToggleRow(stringResource(R.string.settings_week_start), m.prefs.weekStartsMonday, a.setWeekMonday, last = true, id = SettingsId.WEEK)
+    }
 }
 
 /** "Âm thanh": the two sound switches (the first is also on the bento tile). */

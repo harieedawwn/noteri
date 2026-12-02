@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.ink.strokes)
     implementation(libs.motionprediction)
     implementation(libs.glance.appwidget)
+    implementation(libs.mlkit.digital.ink)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

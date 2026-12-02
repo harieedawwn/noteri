@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import vn.noteri.core.design.NoteriTheme
@@ -38,6 +39,11 @@ fun LibraryHome(
     val settings = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.settings
     val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(true)
     val overlays = remember { OverlayState() }
+    val pending = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.pendingAction
+    val action by pending.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(action) {
+        if (action == "record") { pending.value = null; overlays.open(Overlay.Record()) }
+    }
     val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val recent = remember(data, filter, sort) { vm.recent(data, filter, sort) }
@@ -90,12 +96,19 @@ fun FolderHost(
 }
 
 @Composable
-fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> Unit, onOpenFolder: (String?) -> Unit) {
+fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> Unit, onOpenFolder: (String?) -> Unit, onOpenPage: (String, Int) -> Unit = { id, _ -> onOpenDoc(id) }) {
     val data by vm.data.collectAsState()
     val columns by vm.columns.collectAsState()
     val overlays = remember { OverlayState() }
     val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
-    SearchScreen(data, columns, onBack, actions)
+    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container
+    val prefs by container.settings.flow.collectAsState(vn.noteri.feature.settings.AppPrefs())
+    var consent by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val hw = remember(prefs.recognize, onOpenPage) {
+        HandwritingSearch(prefs.recognize == 1, prefs.recognize == 0, container.recognition::search, { consent = true }, onOpenPage)
+    }
+    SearchScreen(data, columns, onBack, actions, hw)
+    if (consent) vn.noteri.feature.recognize.RecognizeConsentSheet(onAgree = { consent = false; container.recognition.enable() }, onLater = { consent = false })
     LibraryOverlays(overlays, vm, data, parentId = null, onOpen = open, snackPadding = PaddingValues(bottom = Space.xxl))
 }

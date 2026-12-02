@@ -17,6 +17,7 @@ class TodayRepository(private val db: AppDatabase, private val onTodosChanged: (
         val n = note?.trim()?.takeIf { it.isNotEmpty() }
         if (color == null && n == null && !important) db.dayMarks().delete(date.toString())
         else db.dayMarks().upsert(DayMark(date.toString(), color, n, important))
+        onTodosChanged() // important days have their own 7:00 reminders
     }
 
     suspend fun saveSlot(s: TimetableSlot) { db.timetable().upsert(s) }

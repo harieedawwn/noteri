@@ -104,6 +104,11 @@ fun LibraryScreen(
                 }
             }
         }
+        val reopen = reopenDocs(data.docs)
+        if (showRecent && filter == DocFilter.ALL && reopen.size >= 2) {
+            full("reopen-heading") { SectionHeading(stringResource(R.string.lib_reopen), onClick = null) }
+            full("reopen") { ReopenRow(reopen, actions.onOpenDoc, Modifier.bleed(Space.screen)) }
+        }
         if (data.docs.isNotEmpty()) {
             if (showRecent) full("recent-heading") { SectionHeading(stringResource(R.string.lib_recent), onClick = null) }
             full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }

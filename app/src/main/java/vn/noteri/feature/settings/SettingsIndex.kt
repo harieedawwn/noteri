@@ -12,6 +12,7 @@ object SettingsId {
     const val SNAP = "snap"; const val GESTURES = "gestures"; const val GCAL = "gcal"; const val REMIND = "remind"
     const val WEEK = "week"; const val UI_SOUNDS = "ui_sounds"; const val MUTE = "mute"; const val WIDGET = "widget"
     const val BACKUP = "backup"; const val RESTORE = "restore"; const val IMPORT_OLD = "import_old"; const val UPDATE = "update"
+    const val RECOGNIZE = "recognize"; const val SMART_REMIND = "smart_remind"; const val AUTO_BACKUP = "auto_backup"
     const val PERMISSIONS = "permissions"; const val VERSION = "version"; const val REPORT = "report"
 }
 
@@ -33,6 +34,9 @@ object SettingsIndex {
         SettingsEntry(SettingsId.KEEP_ON, SettingsPage.Write, R.string.settings_keep_on, more = true),
         SettingsEntry(SettingsId.NOTE_TYPING, SettingsPage.Write, R.string.settings_note_typing, more = true),
         SettingsEntry(SettingsId.SNAP, SettingsPage.Write, R.string.snap_label, more = true),
+        SettingsEntry(SettingsId.RECOGNIZE, SettingsPage.Write, R.string.recog_setting),
+        SettingsEntry(SettingsId.SMART_REMIND, SettingsPage.Today, R.string.smart_remind),
+        SettingsEntry(SettingsId.AUTO_BACKUP, SettingsPage.Backup, R.string.auto_backup),
         SettingsEntry(SettingsId.GESTURES, SettingsPage.Gestures, R.string.gestures_pad),
         SettingsEntry(SettingsId.GCAL, SettingsPage.Today, R.string.settings_google_calendar),
         SettingsEntry(SettingsId.REMIND, SettingsPage.Today, R.string.settings_default_reminder),

@@ -21,7 +21,11 @@ object NoAlarmScheduler : AlarmScheduler {
 }
 
 /** AlarmManager exact alarms; falls back to inexact when exact alarms are not permitted. One alarm per to-do id. */
-class AlarmManagerScheduler(private val context: Context, private val db: AppDatabase, private val scope: CoroutineScope) : AlarmScheduler {
+class AlarmManagerScheduler(
+    private val context: Context, private val db: AppDatabase, private val scope: CoroutineScope,
+    /** Lead time for to-dos that have a time but no reminder; null = smart reminders are off. */
+    private val smartDefault: suspend () -> Int? = { null },
+) : AlarmScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val planned = HashSet<Long>()
     private val snoozes = context.getSharedPreferences("reminder_snoozes", Context.MODE_PRIVATE)
@@ -30,7 +34,8 @@ class AlarmManagerScheduler(private val context: Context, private val db: AppDat
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val todos = db.todos().all()
             val now = System.currentTimeMillis()
-            val pending = ReminderMath.withSnoozes(ReminderMath.pending(todos, now, ZoneId.systemDefault()), todos, snoozeMap(), now)
+            val smart = smartDefault()
+            val pending = ReminderMath.withSnoozes(ReminderMath.pending(todos, now, ZoneId.systemDefault(), smart), todos, snoozeMap(), now)
             pruneSnoozes(pending.map { it.first.id }.toSet())
             val keep = pending.map { it.first.id }.toSet()
             for (id in planned - keep) cancel(id)
@@ -38,8 +43,27 @@ class AlarmManagerScheduler(private val context: Context, private val db: AppDat
             // Also cancel alarms of to-dos that no longer qualify (done / deleted / edited), e.g. after a process restart.
             todos.filter { it.id !in keep }.forEach { cancel(it.id) }
             pending.forEach { (t, at) -> schedule(t.id, at) }
+            planImportant(now, smart != null)
         }
     }
+
+    private var plannedImportant = HashSet<ImportantAlarm>()
+
+    /** 7:00 reminders for important days (3 days before and the day itself); the receiver re-checks the day when it fires. */
+    private suspend fun planImportant(now: Long, on: Boolean) {
+        val wanted = if (on) ImportantDays.pending(db.dayMarks().important(), now, ZoneId.systemDefault()) else emptyList()
+        val keep = wanted.map { it.first }.toSet()
+        for (a in plannedImportant - keep) alarms.cancel(importantIntent(a))
+        plannedImportant = HashSet(keep)
+        for ((a, at) in wanted) {
+            val exact = android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+            val pi = importantIntent(a)
+            if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
+    private fun importantIntent(a: ImportantAlarm): PendingIntent =
+        PendingIntent.getBroadcast(context, ImportantDays.requestCode(a), ReminderReceiver.important(context, a), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun schedule(id: Long, at: Long) {
         val pi = intent(id)

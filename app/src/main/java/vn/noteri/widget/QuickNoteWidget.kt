@@ -19,7 +19,7 @@ import androidx.glance.text.TextAlign
 import vn.noteri.R
 import vn.noteri.core.design.Space
 
-/** "Ghi nhanh": a sticky-note look; a tap opens quick capture (a stub link until the capture popup of P25 exists). */
+/** "Ghi nhanh": a sticky-note look; a tap opens the quick-capture card (P25) without launching the app. */
 class QuickNoteWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val style = context.container.widgetStyles.get(GlanceAppWidgetManager(context).getAppWidgetId(id))
@@ -30,7 +30,7 @@ class QuickNoteWidget : GlanceAppWidget() {
     private fun Content(context: Context, style: WidgetStyle) {
         val pal = WidgetPalette.of(style)
         WidgetFrame(style, pal) {
-            Column(GlanceModifier.fillMaxSize().padding(Space.m).clickable(actionStartActivity(WidgetIntents.link(context, QUICK_LINK))), Alignment.CenterVertically, Alignment.CenterHorizontally) {
+            Column(GlanceModifier.fillMaxSize().padding(Space.m).clickable(actionStartActivity(vn.noteri.feature.capture.QuickCapture.intent(context))), Alignment.CenterVertically, Alignment.CenterHorizontally) {
                 Text("+", style = textStyle(pal.accentP(), 30f, style.textScale, FontWeight.Medium))
                 Text(context.getString(R.string.widget_quick_hint), style = textStyle(pal.text2P(), 12f, style.textScale).copy(textAlign = TextAlign.Center))
             }

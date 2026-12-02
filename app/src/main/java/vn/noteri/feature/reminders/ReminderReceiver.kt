@@ -16,6 +16,7 @@ import vn.noteri.R
 /** Alarm fired → notification with "Xong" / "Nhắc lại 10 phút"; the two actions come back here. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_IMPORTANT) { onImportant(context, intent); return }
         val id = intent.getLongExtra(EXTRA_ID, -1)
         if (id < 0) return
         val container = (context.applicationContext as? App)?.container ?: return
@@ -32,6 +33,26 @@ class ReminderReceiver : BroadcastReceiver() {
                         (container.alarms as? AlarmManagerScheduler)?.snooze(id, ReminderMath.snoozeAt(System.currentTimeMillis()))
                     }
                 }
+            } finally { pending.finish() }
+        }
+    }
+
+    private fun onImportant(context: Context, intent: Intent) {
+        val container = (context.applicationContext as? App)?.container ?: return
+        val date = intent.getStringExtra(EXTRA_DATE) ?: return
+        val before = intent.getIntExtra(EXTRA_BEFORE, 0)
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val mark = container.db.dayMarks().get(date)?.takeIf { it.important } ?: return@launch
+                if (!container.settings.current().smartReminders) return@launch
+                val note = mark.note?.takeIf { it.isNotBlank() } ?: context.getString(R.string.important_default_note)
+                val text = if (before == 0) context.getString(R.string.important_today, note) else context.getString(R.string.important_in_days, before, note)
+                val n = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
+                    .setSmallIcon(R.drawable.ic_launcher_monochrome).setContentTitle(text)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER).setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
+                context.getSystemService(NotificationManager::class.java).notify(ImportantDays.requestCode(ImportantAlarm(java.time.LocalDate.parse(date), before)), n)
             } finally { pending.finish() }
         }
     }
@@ -56,7 +77,12 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_FIRE = "vn.noteri.reminder.FIRE"
         const val ACTION_DONE = "vn.noteri.reminder.DONE"
         const val ACTION_SNOOZE = "vn.noteri.reminder.SNOOZE"
+        const val ACTION_IMPORTANT = "vn.noteri.reminder.IMPORTANT"
         const val EXTRA_ID = "todoId"
+        const val EXTRA_DATE = "date"
+        const val EXTRA_BEFORE = "before"
+        fun important(c: Context, a: ImportantAlarm) = Intent(c, ReminderReceiver::class.java).setAction(ACTION_IMPORTANT)
+            .putExtra(EXTRA_DATE, a.date.toString()).putExtra(EXTRA_BEFORE, a.daysBefore)
         fun intent(c: Context, a: String, id: Long) = Intent(c, ReminderReceiver::class.java).setAction(a).putExtra(EXTRA_ID, id)
         fun fire(c: Context, id: Long) = intent(c, ACTION_FIRE, id)
     }

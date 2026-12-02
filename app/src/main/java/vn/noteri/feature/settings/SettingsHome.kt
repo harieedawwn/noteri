@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import vn.noteri.R
+import vn.noteri.feature.library.shortDate
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.SettingsBento
 import vn.noteri.core.design.Shapes
@@ -57,7 +58,11 @@ fun SettingsHome(m: SettingsModel, a: SettingsActions, open: (SettingsPage) -> U
                 sub = if (m.widgets == 0) stringResource(R.string.settings_widget_none_short) else stringResource(R.string.sum_widgets_set, m.widgets))
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Tile(SettingsPage.Backup, m, Modifier.weight(1f).fillMaxHeight(), open, sub = stringResource(R.string.sum_backup_short))
+            Tile(SettingsPage.Backup, m, Modifier.weight(1f).fillMaxHeight(), open, sub = when (m.prefs.autoBackupResult) {
+                "ok" -> stringResource(R.string.sum_backup_auto_ok, shortDate(java.time.Instant.ofEpochMilli(m.prefs.autoBackupLast).atZone(java.time.ZoneId.systemDefault()).toLocalDate()))
+                "fail" -> stringResource(R.string.sum_backup_auto_fail)
+                else -> stringResource(R.string.sum_backup_short)
+            })
             Tile(SettingsPage.App, m, Modifier.weight(1f).fillMaxHeight(), open,
                 sub = stringResource(if (m.updateAvailable) R.string.sum_app_new else R.string.sum_app_latest, m.version))
         }

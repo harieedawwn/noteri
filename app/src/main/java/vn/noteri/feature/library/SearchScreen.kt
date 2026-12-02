@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import vn.noteri.feature.recognize.TextHit
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,13 +49,17 @@ import vn.noteri.core.design.Space
 
 /** "Tìm trong ghi chú": titles and folder names, diacritic-insensitive. Typed text in notes joins after P04/P07. */
 @Composable
-fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: LibraryActions) {
+fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: LibraryActions, hw: HandwritingSearch = HandwritingSearch.Off) {
     val c = NoteriTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val folders = remember(data.folders, query) { searchFolders(data.folders, query) }
     val docs = remember(data.docs, query) { searchDocs(data.docs, query) }
+    val hits by produceState(emptyList<TextHit>(), query, hw.enabled) {
+        value = if (!hw.enabled || query.isBlank()) emptyList() else { kotlinx.coroutines.delay(180); hw.search(query) }
+    }
+    val hitRows = remember(hits, data.docs) { hitDocs(hits, data.docs) }
     val folderPockets = remember(folders) { folders.map { folderUiFor(data, it) } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -62,8 +69,9 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             horizontalArrangement = Arrangement.spacedBy(Space.gridH), verticalItemSpacing = Space.gridV,
         ) {
             if (query.isBlank()) {
-                full("prompt") { Text(stringResource(R.string.search_prompt), style = NoteriTheme.type.body, color = c.ink2) }
-            } else if (folders.isEmpty() && docs.isEmpty()) {
+                full("prompt") { Text(stringResource(if (hw.enabled) R.string.search_prompt_hw else R.string.search_prompt), style = NoteriTheme.type.body, color = c.ink2) }
+                if (hw.canOffer) full("offer") { HandwritingOfferRow(hw.onOffer, Modifier.padding(top = Space.m)) }
+            } else if (folders.isEmpty() && docs.isEmpty() && hitRows.isEmpty()) {
                 full("none") { Text(stringResource(R.string.search_empty, query.trim()), style = NoteriTheme.type.body, color = c.ink2) }
             }
             if (folders.isNotEmpty()) {
@@ -75,6 +83,12 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (docs.isNotEmpty()) {
                 full("h-docs") { SectionHeading(stringResource(R.string.search_notes), null) }
                 docItems(docs, actions)
+            }
+            if (hitRows.isNotEmpty()) {
+                full("h-hw") { SectionHeading(stringResource(R.string.search_handwriting), null) }
+                items(hitRows, key = { "hw-" + it.first.id + "-" + it.second.pageIndex }, span = { StaggeredGridItemSpan.FullLine }) { (doc, hit) ->
+                    HandwritingHitRow(doc, hit, { hw.onOpenPage(doc.id, hit.pageIndex) })
+                }
             }
         }
         // Search bar floats over the results.

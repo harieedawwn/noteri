@@ -14,6 +14,9 @@ interface DayMarkDao {
     @Query("SELECT * FROM day_marks WHERE date = :date")
     suspend fun get(date: String): DayMark?
 
+    @Query("SELECT * FROM day_marks WHERE important = 1")
+    suspend fun important(): List<DayMark>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(m: DayMark)
 

@@ -19,8 +19,10 @@ ink = "1.0.0"
 androidxPdf = "1.0.0-beta01"
 motionprediction = "1.0.1"
 glance = "1.2.0"
+mlkitInk = "18.1.0"
 
 [libraries]
+mlkit-digital-ink = { module = "com.google.mlkit:digital-ink-recognition", version.ref = "mlkitInk" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }

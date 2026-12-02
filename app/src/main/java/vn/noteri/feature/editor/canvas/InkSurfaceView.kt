@@ -98,6 +98,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private var settled = true
     private var placed = false
     private var startPage = 0
+    /** "Resume exactly": applied once, when the view is first laid out (set before [bind]). */
+    var restore: ViewState? = null
     private var reportedPage = -1
     private val range = IntArray(2)
     private val bounds = FloatArray(4)
@@ -161,6 +163,10 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         invalidate()
     }
 
+    /** Current camera for [ViewMemory]; null before the first layout. */
+    fun viewState(): ViewState? =
+        if (!placed || width == 0) null else ViewState(transform.scale / fitScale(), transform.toWorldX(0f), transform.toWorldY(0f))
+
     fun scrollToPage(page: Int, animate: Boolean = false) {
         if (!placed || page !in 0 until layout.count) { startPage = page; return }
         val visibleTop = transform.toWorldY(0f); val visibleBottom = transform.toWorldY(height.toFloat())
@@ -176,7 +182,12 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (!placed) {
             transform.scale = fitScale(); transform.tx = px(EditorTokens.pageMargin)
             placed = true
-            scrollToPage(startPage)
+            val r = restore.also { restore = null }
+            if (r != null) {
+                transform.scale = (fitScale() * r.zoom).coerceIn(ViewTransform.MIN_ZOOM, ViewTransform.MAX_ZOOM)
+                transform.tx = -r.worldX * transform.scale; transform.ty = -r.worldY * transform.scale
+                clampNow(); settle()
+            } else scrollToPage(startPage)
         } else { clampNow(); settle() }
     }
 

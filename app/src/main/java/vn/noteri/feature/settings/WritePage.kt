@@ -56,6 +56,17 @@ fun WritePage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
         ToggleRow(stringResource(R.string.settings_palm), ink.palmRejection, a.setPalm, last = false, description = stringResource(R.string.settings_palm_desc), id = SettingsId.PALM)
         ToggleRow(stringResource(R.string.settings_finger), ink.drawWithFinger, a.setFinger, last = true, id = SettingsId.FINGER)
     }
+    var consent by rememberSaveable { mutableStateOf(false) }
+    val on = m.prefs.recognize == 1
+    SettingsGroup {
+        ToggleRow(stringResource(R.string.recog_setting), on, { v -> if (v && m.prefs.recognize == 0) consent = true else a.setRecognize(v) }, last = true,
+            description = stringResource(when (m.recognizeState) {
+                vn.noteri.feature.recognize.RecognizeState.DOWNLOADING -> R.string.recog_state_downloading
+                vn.noteri.feature.recognize.RecognizeState.FAILED -> R.string.recog_state_failed
+                else -> R.string.recog_setting_desc
+            }), id = SettingsId.RECOGNIZE)
+    }
+    if (consent) vn.noteri.feature.recognize.RecognizeConsentSheet(onAgree = { consent = false; a.setRecognize(true) }, onLater = { consent = false })
     var open by rememberSaveable { mutableStateOf(false) }
     MoreSection(open || expandMore, { open = !open }) {
         SettingsGroup {

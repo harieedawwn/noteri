@@ -40,8 +40,9 @@ UI language: Vietnamese. Code, comments, docs for AIs: English.
 AGP 9.2.x (built-in Kotlin, no kotlin-android plugin) · Gradle 9.4.1 · compileSdk 37 · minSdk 28 ·
 Compose BOM 2026.08+ · androidx.ink 1.0.0 · androidx.pdf (beta) with PdfRenderer fallback · Room (KSP) ·
 DataStore · Glance widgets · Roborazzi screenshot tests. No DI framework: `AppContainer` holds singletons.
-No Rust/NDK of our own (Ink already has a native core). No API keys: calendar = CalendarContract. The only network call
-is the update check (docs/spec/update-and-permissions.md).
+No Rust/NDK of our own (Ink already has a native core). No API keys: calendar = CalendarContract. The only network calls
+are the update check (docs/spec/update-and-permissions.md) and, after the user agrees on the consent sheet, the one-time
+ML Kit handwriting model download (~20 MB, P25).
 
 ## Code map (package `vn.noteri`, app/src/main/java/vn/noteri/)
 - `App.kt`, `MainActivity.kt`, `AppContainer.kt`, `nav/` routes + transitions
@@ -52,7 +53,9 @@ is the update check (docs/spec/update-and-permissions.md).
 - `feature/calendar/` Lịch tab (Ngày/Tuần/Tháng, quick add, timetable) — replaces `feature/today/` in P19
 - `feature/editor/` `canvas/` render (RenderNode layers), `input/` pointer pipeline, pen offset, smoothing, `MultiTapDetector`, `tools/`, `objects/` (mind map), `select/`
 - `feature/pdf/` PDF render, tiles, cache · `feature/calibrate/` pen offset screen
-- `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri) · `feature/export/`
+- `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri, `auto/` weekly SAF backup)
+- `feature/recognize/` ML Kit handwriting → FTS4 `page_text` · `feature/capture/` quick-capture popup + QS tile
+- `feature/export/`
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
 - `feature/reminders/` alarms + notifications · `widget/` Glance widgets, config activity, `peek/` popup viewer
 - `feature/intro/` animated logo on cold start · `core/sound/` UI sounds (SoundPool) · logo/sound sources in `assets-src/`

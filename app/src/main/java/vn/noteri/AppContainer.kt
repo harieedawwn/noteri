@@ -31,7 +31,7 @@ class AppContainer(val context: Context) {
     val db by lazy { AppDatabase.open(context) }
     val docFiles = DocFiles(context.filesDir)
     val library by lazy { LibraryRepository(db, docFiles) }
-    val alarms: AlarmScheduler by lazy { AlarmManagerScheduler(context, db, appScope) }
+    val alarms: AlarmScheduler by lazy { AlarmManagerScheduler(context, db, appScope, smartDefault = { settings.current().let { if (it.smartReminders) it.defaultReminderMin else null } }) }
     val today by lazy { TodayRepository(db, onTodosChanged = { alarms.rescheduleAll() }) }
     val calendar by lazy { CalendarRepository(context) }
     val libraryPrefs = LibraryPrefs(context)
@@ -57,7 +57,17 @@ class AppContainer(val context: Context) {
         )
     }
     val backup by lazy { BackupController(context, backupService, appScope) }
+    val recognizer: vn.noteri.feature.recognize.Recognizer by lazy { vn.noteri.feature.recognize.MlKitRecognizer() }
+    val recognition by lazy {
+        vn.noteri.feature.recognize.RecognizeController(
+            context, settings, db, vn.noteri.feature.recognize.RecognitionIndexer(db, pages, library, recognizer), recognizer, appScope,
+        )
+    }
+    val autoBackup by lazy { vn.noteri.feature.backup.auto.AutoBackup(context, settings, backupService) }
+    val viewMemory by lazy { vn.noteri.feature.editor.canvas.ViewMemory(context) }
     val widgetStyles by lazy { vn.noteri.widget.WidgetStyleStore(context) }
     /** A `noteri://` link from a widget; the nav host consumes it. */
     val incomingLink = MutableStateFlow<android.net.Uri?>(null)
+    /** A launcher shortcut that needs the library on screen ("record" opens the recorder); LibraryHome consumes it. */
+    val pendingAction = MutableStateFlow<String?>(null)
 }

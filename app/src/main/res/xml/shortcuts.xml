@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="capture" android:enabled="true" android:icon="@drawable/ic_shortcut_capture"
+        android:shortcutShortLabel="@string/shortcut_capture" android:shortcutLongLabel="@string/shortcut_capture">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="vn.noteri.android" android:targetClass="vn.noteri.feature.capture.QuickCaptureActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_page" android:enabled="true" android:icon="@drawable/ic_shortcut_page"
+        android:shortcutShortLabel="@string/shortcut_new_page" android:shortcutLongLabel="@string/shortcut_new_page">
+        <intent android:action="android.intent.action.VIEW" android:data="noteri://new" android:targetPackage="vn.noteri.android" android:targetClass="vn.noteri.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="record" android:enabled="true" android:icon="@drawable/ic_shortcut_record"
+        android:shortcutShortLabel="@string/shortcut_record" android:shortcutLongLabel="@string/shortcut_record">
+        <intent android:action="android.intent.action.VIEW" android:data="noteri://record" android:targetPackage="vn.noteri.android" android:targetClass="vn.noteri.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="today" android:enabled="true" android:icon="@drawable/ic_shortcut_today"
+        android:shortcutShortLabel="@string/shortcut_today" android:shortcutLongLabel="@string/shortcut_today">
+        <intent android:action="android.intent.action.VIEW" android:data="noteri://today" android:targetPackage="vn.noteri.android" android:targetClass="vn.noteri.MainActivity" />
+    </shortcut>
+</shortcuts>

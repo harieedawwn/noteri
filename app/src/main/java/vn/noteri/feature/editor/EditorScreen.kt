@@ -147,6 +147,8 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
         onDismissNote = vm::clearHistoryNote,
         exportSource = vm::exportSource,
+        resume = vm.resumeView,
+        onSaveView = { s -> container.viewMemory.put(docId, s); container.appScope.launch { container.library.markOpened(docId, ui.page) } },
     )
 }
 
@@ -172,6 +174,8 @@ fun EditorContent(
     actions: ObjectActions = ObjectActions.None,
     onDismissNote: () -> Unit = {},
     exportSource: () -> vn.noteri.feature.export.ExportSource? = { null },
+    resume: vn.noteri.feature.editor.canvas.ViewState? = null,
+    onSaveView: (vn.noteri.feature.editor.canvas.ViewState) -> Unit = {},
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -204,7 +208,7 @@ fun EditorContent(
                 val moving = vn.noteri.feature.library.LocalAnimatedScope.current?.isMoving() == true
                 val snap = rememberSurfaceSnapshot(view, moving)
                 AndroidView(
-                    factory = { InkSurfaceView(it).also { v -> v.callbacks = callbacks; v.selection = selection; v.images = images; view = v } },
+                    factory = { InkSurfaceView(it).also { v -> v.restore = resume; v.callbacks = callbacks; v.selection = selection; v.images = images; view = v } },
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (snap != null) 0f else 1f },
                     update = { v ->
                         v.config = config
@@ -213,6 +217,8 @@ fun EditorContent(
                 )
                 SnapshotImage(snap)
                 LaunchedEffect(ui.tick) { view?.refresh() }
+                LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { view?.viewState()?.let(onSaveView) }
+                androidx.compose.runtime.DisposableEffect(view) { onDispose { view?.viewState()?.let(onSaveView) } }
                 LaunchedEffect(ui.fitTick) { if (ui.fitTick > 0) view?.fitPage() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }

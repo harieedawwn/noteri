@@ -64,7 +64,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
                 Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, back, openDoc, openFolder) }
             }
             composable<Route.Search> {
-                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder) }
+                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder, { id, page -> UiSound.Open.play(); nav.navigate(Route.Editor(id, page)) }) }
             }
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
@@ -86,7 +86,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
         }
     }
     vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
-    WidgetLinks(container.incomingLink, onboardingDone) { target -> if (target != null) nav.navigate(target) }
+    WidgetLinks(container, onboardingDone) { target -> if (target != null) nav.navigate(target) }
     }
 }
 
@@ -100,7 +100,8 @@ private fun Scoped(
 
 /** Turns a widget's `noteri://` link into a route once (docs and folders need the library, so onboarding goes first). */
 @Composable
-private fun WidgetLinks(link: kotlinx.coroutines.flow.MutableStateFlow<android.net.Uri?>, ready: Boolean, go: (Route?) -> Unit) {
+private fun WidgetLinks(c: vn.noteri.AppContainer, ready: Boolean, go: (Route?) -> Unit) {
+    val link = c.incomingLink
     val u by link.collectAsState()
     androidx.compose.runtime.LaunchedEffect(u, ready) {
         val uri = u ?: return@LaunchedEffect
@@ -110,6 +111,11 @@ private fun WidgetLinks(link: kotlinx.coroutines.flow.MutableStateFlow<android.n
         when (uri.host) {
             "doc" -> if (id != null) go(Route.Editor(id, uri.getQueryParameter("page")?.toIntOrNull() ?: 0))
             "folder" -> if (id != null) go(Route.FolderView(id))
+            "new" -> {
+                val d = c.library.createDoc(vn.noteri.core.model.DocKind.NOTEBOOK, "", vn.noteri.core.model.Paper(), null)
+                go(Route.Editor(d.id, 0))
+            }
+            "record" -> { c.pendingAction.value = "record"; go(null) }
             else -> go(null)
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -66,10 +67,12 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val week = remember { weekOf(LocalDate.now()) }
     val marks by container.today.marks(week.first(), week.last()).collectAsState(emptyList())
     val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
+    val recognizeState by container.recognition.state.collectAsState()
     val model = SettingsModel(
         prefs = prefs, ink = ink, sort = sort, columns = columns, widgets = widgets, version = version,
         weekColors = week.map { d -> marks.firstOrNull { it.date == d.toString() }?.color }, todayIndex = LocalDate.now().dayOfWeek.value - 1,
-        calendarLinked = container.calendar.canRead(), updateAvailable = capsule != vn.noteri.feature.update.UpdateCapsule.None,
+        calendarLinked = container.calendar.canRead(), recognizeState = recognizeState,
+        autoBackupFolder = vn.noteri.feature.backup.auto.AutoBackup.folderName(prefs.autoBackupUri), updateAvailable = capsule != vn.noteri.feature.update.UpdateCapsule.None,
     )
     val s = container.settings; val ip = container.inkPrefs; val lp = container.libraryPrefs
     val actions = remember(container) {
@@ -84,6 +87,10 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             setWeekMonday = { scope.launch { s.setWeekStartsMonday(it) } }, setReminder = { scope.launch { s.setDefaultReminderMin(it) } },
             setUiSounds = { scope.launch { s.setUiSounds(it) } }, setMuteInSilent = { scope.launch { s.setMuteInSilent(it) } },
             onPermissions = onPermissions, onCalibrate = onCalibrate,
+            setRecognize = { if (it) container.recognition.enable() else container.recognition.disable() },
+            retryRecognize = { container.recognition.retryDownload() },
+            setSmartReminders = { scope.launch { s.setSmartReminders(it); container.alarms.rescheduleAll() } },
+            pickAutoBackup = {}, stopAutoBackup = { scope.launch { container.autoBackup.stop() } },
         )
     }
     SettingsContent(model, actions, onBack, startPage, backup = { BackupPage(container) }, app = { AppPage(model, actions, container) })
@@ -176,9 +183,21 @@ private fun BackupPage(container: AppContainer) {
     val openPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(container.backup::open) }
     val backupFileName = stringResource(R.string.backup_file_name, remember { LocalDate.now().toString() }) + ".noteri"
     BackupDialogs(container.backup, container.backup.ui.collectAsState().value)
+    val scope = rememberCoroutineScope()
+    val prefs by container.settings.flow.collectAsState(AppPrefs())
+    val treePick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let { u -> scope.launch { container.autoBackup.setFolder(u) } } }
+    val folder = vn.noteri.feature.backup.auto.AutoBackup.folderName(prefs.autoBackupUri)
     SettingsGroup {
         SettingsRow(NoteriIcons.Archive, stringResource(R.string.backup_all), onClick = { exportPick.launch(backupFileName) }, id = SettingsId.BACKUP)
         SettingsRow(NoteriIcons.File, stringResource(R.string.backup_restore), onClick = { openPick.launch(arrayOf("*/*")) }, id = SettingsId.RESTORE)
         SettingsRow(NoteriIcons.Folder, stringResource(R.string.backup_import_old), onClick = { openPick.launch(arrayOf("*/*")) }, last = true, id = SettingsId.IMPORT_OLD)
     }
+    SettingsGroup {
+        SettingsRow(NoteriIcons.Archive, stringResource(R.string.auto_backup), onClick = { treePick.launch(null) }, id = SettingsId.AUTO_BACKUP,
+            value = if (folder.isEmpty()) stringResource(R.string.auto_backup_off) else folder, last = folder.isEmpty())
+        if (folder.isNotEmpty()) SettingsRow(NoteriIcons.Close, stringResource(R.string.auto_backup_stop), chevron = false,
+            onClick = { scope.launch { container.autoBackup.stop() } }, last = true)
+    }
+    Text(stringResource(R.string.auto_backup_desc), style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2,
+        modifier = Modifier.padding(top = Space.m, start = Space.s, end = Space.s))
 }

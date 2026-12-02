@@ -2,10 +2,13 @@ package vn.noteri.nav
 
 import kotlinx.serialization.Serializable
 
+/** `Route.Editor.page` default: reopen where the user left off. */
+const val RESUME_PAGE = -1
+
 /** Type-safe routes. Deep links (noteri://doc/{id}, noteri://today) are added with the widgets phase. */
 sealed interface Route {
     @Serializable data object Home : Route
-    @Serializable data class Editor(val docId: String, val page: Int = 0) : Route
+    @Serializable data class Editor(val docId: String, val page: Int = RESUME_PAGE) : Route
     @Serializable data class FolderView(val folderId: String? = null) : Route
     @Serializable data object Settings : Route
     @Serializable data object Search : Route

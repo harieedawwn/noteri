@@ -53,6 +53,9 @@ interface DocDao {
     @Query("SELECT * FROM docs WHERE deletedAt IS NULL ORDER BY sort ASC")
     fun observeAll(): Flow<List<DocEntity>>
 
+    @Query("SELECT * FROM docs WHERE deletedAt IS NULL")
+    suspend fun live(): List<DocEntity>
+
     @Query("SELECT * FROM docs WHERE id = :id")
     suspend fun get(id: String): DocEntity?
 
@@ -94,8 +97,8 @@ interface PageDao {
 }
 
 @Database(
-    entities = [FolderEntity::class, DocEntity::class, PageEntity::class, DayMark::class, Todo::class, TodayCard::class, TimetableSlot::class],
-    version = 5, exportSchema = true,
+    entities = [FolderEntity::class, DocEntity::class, PageEntity::class, DayMark::class, Todo::class, TodayCard::class, TimetableSlot::class, PageText::class],
+    version = 6, exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun folders(): FolderDao
@@ -105,12 +108,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun todos(): TodoDao
     abstract fun todayCards(): TodayCardDao
     abstract fun timetable(): TimetableDao
+    abstract fun pageText(): PageTextDao
 
     companion object {
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "noteri.db")
                 // Migrations go in core/data/db/migrations as the schema grows; never destructive.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

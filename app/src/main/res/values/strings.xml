@@ -467,4 +467,41 @@
     <string name="gesture_tap_n">Chạm %1$d ngón</string>
     <string name="gesture_double_n">Chạm đúp %1$d ngón</string>
     <string name="gestures_reset">Đặt lại mặc định</string>
+
+    <!-- P25: nhận dạng chữ viết tay, ghi nhanh, sao lưu tự động, nhắc thông minh -->
+    <string name="recog_title">Tìm trong chữ viết tay</string>
+    <string name="recog_what">Noteri đọc chữ bạn viết tay để bạn tìm được ghi chú theo nội dung, và đặt tên cho trang chưa có tên.</string>
+    <string name="recog_where">Việc đọc diễn ra ngay trên máy, khi máy đang sạc và rảnh. Chữ không rời khỏi máy bạn.</string>
+    <string name="recog_network">Lần đầu cần tải về một gói ngôn ngữ khoảng 20 MB qua mạng. Đây là lần duy nhất ngoài kiểm tra bản cập nhật. Tắt trong Cài đặt, mục Viết và vẽ.</string>
+    <string name="recog_agree">Bật và tải gói</string>
+    <string name="recog_later">Để sau</string>
+    <string name="recog_setting">Nhận dạng chữ viết tay</string>
+    <string name="recog_setting_desc">Tìm ghi chú theo chữ bạn viết. Chạy khi máy sạc và rảnh.</string>
+    <string name="recog_state_downloading">Đang tải gói ngôn ngữ…</string>
+    <string name="recog_state_failed">Chưa tải được gói, chạm để thử lại</string>
+    <string name="recog_banner">Bật tìm trong chữ viết tay</string>
+    <string name="search_handwriting">Trong chữ viết tay</string>
+    <string name="search_hit_page">Trang %1$d</string>
+    <string name="search_prompt_hw">Gõ tên ghi chú, thư mục hoặc chữ bạn đã viết</string>
+
+    <string name="auto_backup">Sao lưu tự động hằng tuần</string>
+    <string name="auto_backup_off">Chưa bật</string>
+    <string name="auto_backup_stop">Tắt sao lưu tự động</string>
+    <string name="auto_backup_desc">Chọn một thư mục, Noteri tự lưu một bản mỗi tuần và giữ 4 bản mới nhất.</string>
+    <string name="sum_backup_auto_ok">Tự lưu %1$s</string>
+    <string name="sum_backup_auto_fail">Lần tự lưu cuối lỗi</string>
+    <string name="smart_remind">Nhắc việc có giờ</string>
+    <string name="smart_remind_desc">Việc có giờ mà chưa đặt nhắc sẽ tự nhắc trước theo mức mặc định. Ngày quan trọng nhắc lúc 7:00, trước 3 ngày và đúng ngày.</string>
+    <string name="important_in_days">Còn %1$d ngày: %2$s</string>
+    <string name="important_today">Hôm nay: %1$s</string>
+    <string name="important_default_note">Ngày quan trọng</string>
+    <string name="lib_reopen">Mở lại</string>
+    <string name="reopen_page">Trang %1$d/%2$d</string>
+    <string name="capture_title">Ghi nhanh</string>
+    <string name="capture_done">Xong</string>
+    <string name="capture_folder">Ghi nhanh</string>
+    <string name="shortcut_capture">Ghi nhanh</string>
+    <string name="shortcut_new_page">Trang mới</string>
+    <string name="shortcut_record">Ghi âm</string>
+    <string name="shortcut_today">Lịch hôm nay</string>
 </resources>

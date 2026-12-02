@@ -33,6 +33,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -123,6 +124,22 @@
             android:taskAffinity="vn.noteri.android.widget">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
+        <activity
+            android:name=".feature.capture.QuickCaptureActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Noteri.Peek"
+            android:excludeFromRecents="true"
+            android:taskAffinity="vn.noteri.android.capture"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale" />
+        <service
+            android:name=".feature.capture.QuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_capture"
+            android:label="@string/capture_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <activity
             android:name=".widget.PagePeekActivity"
             android:exported="false"
