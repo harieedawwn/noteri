@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02T11:47Z
 Needs: P18
 Touches: app/src/main/java/vn/noteri/feature/editor/canvas/**, app/src/main/java/vn/noteri/feature/editor/input/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/EditorViewModel.kt, app/src/main/java/vn/noteri/feature/editor/EditorScreen.kt, app/src/main/java/vn/noteri/feature/editor/ui/BrushSheet*.kt, app/src/test/**, release/**
 Model: Sonnet 5.5 · high — mostly a git-guided revert plus one input bug; a wrong step breaks the user's favourite feature
