@@ -41,3 +41,4 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
 - 2026-12-02 (part 1d, user): 14 more folder icons; "Màu khác" chip opens 30 custom swatches (10 hues × 3 tones)
   stored as opaque ARGB in Folder.colorIndex (negative); FolderColors.of(code) resolves preset index or custom (back =
   25% darker). Gotcha: P15ImageDocTest photoEditor fails in this container even on untouched main; CI passes it.
+  Fixed CI flake: AlarmManagerScheduler.rescheduleAll ran twice at once on IO (CME on `planned`); now under a Mutex.

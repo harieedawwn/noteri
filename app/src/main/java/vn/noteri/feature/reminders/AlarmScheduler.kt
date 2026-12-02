@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import vn.noteri.core.data.db.AppDatabase
 import java.time.ZoneId
 
@@ -28,10 +29,12 @@ class AlarmManagerScheduler(
 ) : AlarmScheduler {
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val planned = HashSet<Long>()
+    /** rescheduleAll runs on IO and can be called twice at once; the plan sets are only touched under this lock. */
+    private val planLock = kotlinx.coroutines.sync.Mutex()
     private val snoozes = context.getSharedPreferences("reminder_snoozes", Context.MODE_PRIVATE)
 
     override fun rescheduleAll() {
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { planLock.withLock {
             val todos = db.todos().all()
             val now = System.currentTimeMillis()
             val smart = smartDefault()
@@ -44,7 +47,7 @@ class AlarmManagerScheduler(
             todos.filter { it.id !in keep }.forEach { cancel(it.id) }
             pending.forEach { (t, at) -> schedule(t.id, at) }
             planImportant(now, smart != null)
-        }
+        } }
     }
 
     private var plannedImportant = HashSet<ImportantAlarm>()
