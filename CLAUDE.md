@@ -27,7 +27,11 @@ UI language: Vietnamese. Code, comments, docs for AIs: English.
 ## HTTP 429 (rate limit) in Claude Code sessions
 - Cause: the session's network proxy limits requests per repo/host. Many dependency downloads at once, several sessions
   in parallel, or retry loops trigger it. It is not a bug in the code.
-- Gradle: retries with backoff are set in gradle.properties. After the first successful build use `./gradlew --offline ...`.
+- The environment setup script (`tools/claude-setup.sh`) pre-downloads the SDK and all dependencies. So ALWAYS build with
+  `./gradlew --offline ...` first. Only if it fails with a missing artifact (you added a dependency), run that one build
+  online, then go back to --offline. Retries with backoff are set in gradle.properties.
+- Batch checks: one Gradle call with several tasks instead of many calls. Watching CI: `gh run watch <id> --interval 60`
+  or `sleep 60` between `gh run view` calls.
   If 429 persists: stop local builds, push and let GitHub Actions build (it has no such limit), read logs with `gh`.
 - Git: never run git network commands in parallel (max 2 at once per repo). On a 429: wait 10s, retry ONCE, then continue.
 - Never loop retries; never start subagents just to retry.
