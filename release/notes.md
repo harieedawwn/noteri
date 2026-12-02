@@ -1,5 +1,3 @@
-Con trỏ mới: một ngón kéo trang, giữ yên rồi kéo để khoanh chọn
-Chạm vào con trỏ lần nữa để thu thanh công cụ gọn lại; giữ rồi kéo để dời sang cạnh
-Chạm nhiều ngón: 2 ngón hoàn tác, 3 ngón làm lại, 4 ngón ẩn thanh công cụ
-Thêm công cụ Giấy note và Sơ đồ tư duy (nút +, kéo chấm để nối nhánh)
-Công cụ Chữ hiện khung gợi ý, chạm vào khung mới bắt đầu gõ
+Widget Tháng có dòng chữ chạy báo ngày quan trọng, ngày càng gần càng đậm và nhấp nháy.
+Thêm widget Lịch nhỏ, Thời khoá biểu và Ghi nhanh.
+Chọn tuần bắt đầu từ thứ Hai hoặc Chủ nhật, bật số tuần cho widget lịch.

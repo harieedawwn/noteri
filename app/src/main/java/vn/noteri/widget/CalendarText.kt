@@ -12,7 +12,8 @@ object CalendarText {
     fun monthTitle(m: YearMonth) = "Tháng ${m.monthValue}, ${m.year}"
 
     /** T2 … T7, CN (Monday first). */
-    fun weekdayShort(): List<String> = DayOfWeek.entries.map { weekday(it) }
+    fun weekdayShort(monday: Boolean = true): List<String> =
+        (if (monday) DayOfWeek.entries else listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)).map { weekday(it) }
 
     fun weekday(d: DayOfWeek) = if (d == DayOfWeek.SUNDAY) "CN" else "T${d.value + 1}"
 

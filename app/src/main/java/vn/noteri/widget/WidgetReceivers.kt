@@ -25,6 +25,9 @@ class WeekWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget
 class AgendaWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = AgendaWidget() }
 class CountdownWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = CountdownWidget() }
 class FolderWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = FolderWidget() }
+class MiniWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MiniCalendarWidget() }
+class TimetableWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = TimetableWidget() }
+class QuickWidgetReceiver : NoteriWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = QuickNoteWidget() }
 
 /** Date change, clock change and time-zone change: calendar widgets move to the new day. */
 class WidgetTickReceiver : BroadcastReceiver() {

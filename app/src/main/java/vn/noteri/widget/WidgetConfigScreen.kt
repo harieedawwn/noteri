@@ -97,6 +97,11 @@ fun WidgetConfigScreen(s: ConfigState, onStyle: (WidgetStyle) -> Unit, onDone: (
                     ColorDots(listOf<Pair<Int?, Color?>>(null to c.accent) + DayColors.all.map { (it.toArgbInt() as Int?) to (it as Color?) }, st.accent, { onStyle(st.copy(accent = it)) })
                 }
             }
+            if (s.kind.calendar) {
+                item { SwitchRow(R.string.widget_week_start, st.mondayFirst) { onStyle(st.copy(mondayFirst = it)) } }
+                if (s.kind == WidgetKind.MONTH) item { SwitchRow(R.string.widget_week_numbers, st.weekNumbers) { onStyle(st.copy(weekNumbers = it)) } }
+                if (s.kind == WidgetKind.MONTH || s.kind == WidgetKind.MINI) item { SwitchRow(R.string.widget_attention, st.attention) { onStyle(st.copy(attention = it)) } }
+            }
             if (s.kind.zoomable) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(R.string.widget_tap_zoom), Modifier.weight(1f))
@@ -104,6 +109,14 @@ fun WidgetConfigScreen(s: ConfigState, onStyle: (WidgetStyle) -> Unit, onDone: (
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: Int, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Label(stringResource(label), Modifier.weight(1f))
+        SettingsSwitch(on, onChange)
     }
 }
 
@@ -140,6 +153,9 @@ private fun mockSize(k: WidgetKind): Pair<Dp, Dp> = when (k) {
     WidgetKind.AGENDA -> WidgetDims.d320 to WidgetDims.d150
     WidgetKind.COUNTDOWN -> WidgetDims.d110 to WidgetDims.d110
     WidgetKind.FOLDER -> WidgetDims.d150 to WidgetDims.d150
+    WidgetKind.MINI -> WidgetDims.d320 to WidgetDims.d150
+    WidgetKind.TIMETABLE -> WidgetDims.d320 to WidgetDims.d190
+    WidgetKind.QUICK -> WidgetDims.d110 to WidgetDims.d110
 }
 
 @Composable

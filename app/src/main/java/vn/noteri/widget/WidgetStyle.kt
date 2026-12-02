@@ -25,6 +25,11 @@ data class WidgetStyle(
     /** Calendar accent; null = app accent. */
     val accent: Int? = null,
     val tapToZoom: Boolean = true,
+    /** Calendar widgets: week starts Monday (false = Sunday). */
+    val mondayFirst: Boolean = true,
+    val weekNumbers: Boolean = false,
+    /** Heat, ring and ticker for important days ("Nhấp nháy ngày quan trọng"). */
+    val attention: Boolean = true,
 ) {
     fun clamped() = copy(bgOpacity = bgOpacity.coerceIn(0, 100), corner = corner.coerceIn(0, 36), textScale = textScale.coerceIn(0.85f, 1.4f), page = page.coerceAtLeast(0))
 

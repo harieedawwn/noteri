@@ -63,6 +63,21 @@ class WidgetScreenshotTest {
         Collage(false)
     }
 
+    @Test fun widgetsV2Light() = shot("widgets-v2-light", false, 1.3f) { CollageV2(false) }
+
+    @Test fun widgetsV2Dark() = shot("widgets-v2-dark", true) { CollageV2(true) }
+
+    @androidx.compose.runtime.Composable
+    private fun CollageV2(dark: Boolean) {
+        val tint = if (dark) androidx.compose.ui.graphics.Color(0xFF2B3A4F) else androidx.compose.ui.graphics.Color(0xFFBFD4C8)
+        Column(Modifier.fillMaxSize().background(tint).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WidgetMock(WidgetKind.MINI, WidgetStyle(), dark, MockContent(), Modifier.size(328.dp, 160.dp))
+            WidgetMock(WidgetKind.TIMETABLE, WidgetStyle(bgOpacity = 90), dark, MockContent(), Modifier.size(328.dp, 190.dp))
+            WidgetMock(WidgetKind.QUICK, WidgetStyle(bg = WidgetBg.PAPER, corner = 16), dark, MockContent(), Modifier.size(110.dp))
+            WidgetMock(WidgetKind.MONTH, WidgetStyle(), dark, MockContent(), Modifier.size(328.dp, 290.dp))
+        }
+    }
+
     @Test fun widgetsDark() = shot("widgets-dark", true) { Collage(true) }
 
     @androidx.compose.runtime.Composable

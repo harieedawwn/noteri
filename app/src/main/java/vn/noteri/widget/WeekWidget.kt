@@ -35,9 +35,9 @@ class WeekWidget : GlanceAppWidget() {
         val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val style = c.widgetStyles.get(wid)
         val today = LocalDate.now()
-        val days = WidgetGrid.week(today, today, emptyMap(), emptyMap()).map { it.date }
+        val days = WidgetGrid.week(today, today, emptyMap(), emptyMap(), style.mondayFirst).map { it.date }
         val snap = WidgetData.calendar(c, days)
-        val week = WidgetGrid.week(today, today, snap.marks, snap.labels)
+        val week = WidgetGrid.week(today, today, snap.marks, snap.labels, style.mondayFirst, false)
         provideContent { Content(context, style, week) }
     }
 

@@ -114,6 +114,7 @@ class WidgetConfigActivity : ComponentActivity() {
             WidgetKind.STICKY -> WidgetStyle(bg = WidgetBg.PAPER, corner = 16)
             WidgetKind.PAGE -> WidgetStyle(bg = WidgetBg.PAPER)
             WidgetKind.FOLDER -> WidgetStyle(bg = WidgetBg.TRANSPARENT)
+            WidgetKind.QUICK -> WidgetStyle(bg = WidgetBg.PAPER, corner = 16)
             else -> WidgetStyle()
         }
     }

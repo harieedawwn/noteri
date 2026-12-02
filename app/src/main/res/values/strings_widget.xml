@@ -51,4 +51,18 @@
     <string name="widget_tap_zoom">Chạm để xem lớn</string>
     <string name="widget_pin">Ghim ra màn hình chính</string>
     <string name="widget_pin_unsupported">Màn hình chính của máy không cho ghim tự động. Hãy giữ lâu chỗ trống rồi chọn Widget.</string>
+    <string name="widget_ticker_days">Còn %1$d ngày: %2$s</string>
+    <string name="widget_ticker_today">Hôm nay: %1$s</string>
+    <string name="widget_ticker_item">Hôm nay %1$s: %2$s</string>
+    <string name="widget_mini">Lịch nhỏ</string>
+    <string name="widget_timetable">Thời khoá biểu</string>
+    <string name="widget_quick">Ghi nhanh</string>
+    <string name="widget_mini_desc">Ngày hôm nay thật to cùng lịch tháng nhỏ</string>
+    <string name="widget_timetable_desc">Các tiết học của hôm nay, tiết đang diễn ra nổi lên</string>
+    <string name="widget_quick_desc">Chạm để ghi nhanh một ý, không cần mở sổ</string>
+    <string name="widget_timetable_empty">Hôm nay không có tiết nào</string>
+    <string name="widget_quick_hint">Chạm để ghi nhanh</string>
+    <string name="widget_week_start">Tuần bắt đầu từ thứ Hai</string>
+    <string name="widget_week_numbers">Hiện số tuần</string>
+    <string name="widget_attention">Nhấp nháy ngày quan trọng</string>
 </resources>

@@ -10,21 +10,22 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** One day tile of the month/week widgets. [color] indexes DayColors (null = none). */
-data class DayCell(val date: LocalDate, val inMonth: Boolean, val isToday: Boolean, val color: Int?, val labels: List<String>)
+data class DayCell(val date: LocalDate, val inMonth: Boolean, val isToday: Boolean, val color: Int?, val labels: List<String>, val heat: Heat = Heat.NONE)
 
 /** Short labels (events first, then open to-dos) per day, already ordered. */
 typealias DayLabels = Map<LocalDate, List<String>>
 
 object WidgetGrid {
     /** Weeks (rows of 7, Monday-first) for [month], each day carrying its mark colour and at most [maxLabels] labels. */
-    fun month(month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int = 2, monday: Boolean = true): List<List<DayCell>> =
-        monthGrid(month, monday).chunked(7).map { week -> week.map { cell(it, month, today, marks, labels, maxLabels) } }
+    fun month(month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int = 2, monday: Boolean = true, attention: Boolean = true): List<List<DayCell>> =
+        monthGrid(month, monday).chunked(7).map { week -> week.map { cell(it, month, today, marks, labels, maxLabels, attention) } }
 
-    fun week(day: LocalDate, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, monday: Boolean = true): List<DayCell> =
-        weekOf(day, monday).map { cell(it, YearMonth.from(day), today, marks, labels, 1) }
+    fun week(day: LocalDate, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, monday: Boolean = true, attention: Boolean = true): List<DayCell> =
+        weekOf(day, monday).map { cell(it, YearMonth.from(day), today, marks, labels, 1, attention) }
 
-    private fun cell(d: LocalDate, month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int) =
-        DayCell(d, YearMonth.from(d) == month, d == today, marks[d.toString()]?.color, labels[d].orEmpty().take(maxLabels))
+    private fun cell(d: LocalDate, month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int, attention: Boolean) =
+        DayCell(d, YearMonth.from(d) == month, d == today, marks[d.toString()]?.color, labels[d].orEmpty().take(maxLabels),
+            if (attention) WidgetAttention.heatOf(marks[d.toString()], d, today) else Heat.NONE)
 
     /** The month shown after [offset] ‹ › presses from [now]. */
     fun shown(now: LocalDate, offset: Int): YearMonth = YearMonth.from(now).plusMonths(offset.toLong())

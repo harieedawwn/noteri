@@ -39,6 +39,15 @@ object WidgetData {
         return CalendarSnapshot(marks, labels(events, c.db.todos().all(), days))
     }
 
+    /** Ticker lines of the month widget: important days of the next [WidgetAttention.SOFT_DAYS] days plus today's timed items. */
+    suspend fun ticker(c: AppContainer, today: LocalDate, attention: Boolean): List<TickerItem> {
+        val dao = c.db.dayMarks()
+        val marks = if (!attention) emptyList() else runCatching {
+            (0..WidgetAttention.SOFT_DAYS).mapNotNull { dao.get(today.plusDays(it.toLong()).toString()) }
+        }.getOrDefault(emptyList())
+        return WidgetAttention.ticker(today, marks, agendaToday(c, today), attention)
+    }
+
     suspend fun agendaToday(c: AppContainer, today: LocalDate = LocalDate.now()): List<AgendaLine> {
         val events = if (c.calendar.canRead()) runCatching { c.calendar.eventsOn(today) }.getOrDefault(emptyList()) else emptyList()
         return agenda(events, c.db.todos().all(), today)

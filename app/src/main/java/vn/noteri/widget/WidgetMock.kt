@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +55,7 @@ fun WidgetMock(kind: WidgetKind, style: WidgetStyle, dark: Boolean, content: Moc
             WidgetKind.PAGE, WidgetKind.STICKY ->
                 content.page?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     ?: Hint("Chọn trang", pal, dark)
-            WidgetKind.MONTH -> MockMonth(pal, dark, style.textScale)
+            WidgetKind.MONTH -> MockMonth(pal, dark, style)
             WidgetKind.WEEK -> MockWeek(pal, dark, style.textScale)
             WidgetKind.AGENDA -> MockAgenda(pal, dark, style.textScale)
             WidgetKind.COUNTDOWN -> Column(Modifier.fillMaxSize().padding(Space.s), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -63,6 +64,12 @@ fun WidgetMock(kind: WidgetKind, style: WidgetStyle, dark: Boolean, content: Moc
                 Text(content.title ?: "Thi cuối kỳ", color = pal.text(dark), fontSize = sp(12f, style.textScale), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             WidgetKind.FOLDER -> MockFolder(content.title ?: "Giải tích 1", style)
+            WidgetKind.MINI -> MockMini(pal, dark, style.textScale)
+            WidgetKind.TIMETABLE -> MockTimetable(pal, dark, style.textScale)
+            WidgetKind.QUICK -> Column(Modifier.fillMaxSize().padding(Space.m), Arrangement.Center, Alignment.CenterHorizontally) {
+                Text("+", color = pal.accent(dark), fontSize = sp(30f, style.textScale), fontWeight = FontWeight.Medium)
+                Text("Chạm để ghi nhanh", color = pal.text2(dark), fontSize = sp(12f, style.textScale), textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -83,16 +90,22 @@ private fun sampleLabels(): DayLabels {
 }
 
 @Composable
-private fun MockMonth(pal: WidgetPalette, dark: Boolean, s: Float) {
+private fun MockMonth(pal: WidgetPalette, dark: Boolean, style: WidgetStyle) {
+    val s = style.textScale
     val today = LocalDate.now()
-    val weeks = WidgetGrid.month(java.time.YearMonth.from(today), today, sampleMarks, sampleLabels())
+    val important = today.plusDays(5)
+    val marks = sampleMarks + (important.toString() to DayMark(important.toString(), null, "Kiểm tra Lý", true))
+    val weeks = WidgetGrid.month(java.time.YearMonth.from(today), today, marks, sampleLabels(), monday = style.mondayFirst, attention = style.attention)
     Column(Modifier.fillMaxSize().padding(Space.s)) {
         Text(CalendarText.monthTitle(java.time.YearMonth.from(today)), Modifier.fillMaxWidth(), color = pal.text(dark), fontSize = sp(14f, s), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Row(Modifier.fillMaxWidth().padding(vertical = WidgetDims.d2)) { for (l in CalendarText.weekdayShort()) Text(l, Modifier.weight(1f), color = pal.text2(dark), fontSize = sp(10f, s), textAlign = TextAlign.Center) }
+        if (style.attention) Text("Còn 5 ngày: Kiểm tra Lý", Modifier.fillMaxWidth(), color = pal.text(dark), fontSize = sp(11f, s), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().padding(vertical = WidgetDims.d2)) { for (l in CalendarText.weekdayShort(style.mondayFirst)) Text(l, Modifier.weight(1f), color = pal.text2(dark), fontSize = sp(10f, s), textAlign = TextAlign.Center) }
         for (w in weeks) Row(Modifier.fillMaxWidth().weight(1f)) {
             for (cell in w) {
-                val fill = cell.color?.let { DayColors.all.getOrNull(it) }
-                val num = fill?.let { onDayColor(it) } ?: if (cell.inMonth) pal.text(dark) else pal.text2(dark)
+                val base = cell.color?.let { DayColors.all.getOrNull(it) }
+                val fill = if (cell.heat != Heat.NONE) (base ?: pal.accent(dark)).copy(alpha = cell.heat.alpha) else base
+                val strong = fill != null && (cell.heat == Heat.FULL || cell.heat == Heat.NONE)
+                val num = if (strong) onDayColor(base ?: pal.accent(dark)) else if (cell.inMonth) pal.text(dark) else pal.text2(dark)
                 Column(
                     Modifier.weight(1f).fillMaxSize().padding(Sizes.hairline).clip(RoundedCornerShape(Space.s))
                         .let { m -> if (fill != null) m.background(fill) else m }
@@ -100,8 +113,50 @@ private fun MockMonth(pal: WidgetPalette, dark: Boolean, s: Float) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("${cell.date.dayOfMonth}", color = num, fontSize = sp(11f, s), fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Medium)
-                    for (l in cell.labels) Text(l, color = fill?.let { onDayColor(it) } ?: pal.text2(dark), fontSize = sp(8f, s), maxLines = if (cell.labels.size == 1) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    for (l in cell.labels) Text(l, color = if (strong) onDayColor(base ?: pal.accent(dark)) else pal.text2(dark), fontSize = sp(8f, s), maxLines = if (cell.labels.size == 1) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MockMini(pal: WidgetPalette, dark: Boolean, s: Float) {
+    val today = LocalDate.now()
+    val weeks = WidgetGrid.month(java.time.YearMonth.from(today), today, sampleMarks, emptyMap(), 0)
+    Row(Modifier.fillMaxSize().padding(Space.m)) {
+        Column(Modifier.width(WidgetDims.d96), Arrangement.Center, Alignment.CenterHorizontally) {
+            Text(CalendarText.weekdayLong(today.dayOfWeek).replaceFirstChar { it.uppercase() }, color = pal.accent(dark), fontSize = sp(12f, s), fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("${today.dayOfMonth}", color = pal.text(dark), fontSize = sp(40f, s), fontWeight = FontWeight.Bold)
+            Text(CalendarText.monthTitle(java.time.YearMonth.from(today)), color = pal.text2(dark), fontSize = sp(11f, s), maxLines = 1)
+        }
+        Column(Modifier.weight(1f).fillMaxSize().padding(start = Space.s)) {
+            Row(Modifier.fillMaxWidth()) { for (l in CalendarText.weekdayShort()) Text(l, Modifier.weight(1f), color = pal.text2(dark), fontSize = sp(8f, s), textAlign = TextAlign.Center) }
+            for (w in weeks) Row(Modifier.fillMaxWidth().weight(1f)) {
+                for (cell in w) Box(Modifier.weight(1f).fillMaxSize(), Alignment.Center) {
+                    val fill = cell.color?.let { DayColors.all.getOrNull(it) }
+                    Text("${cell.date.dayOfMonth}", Modifier.clip(RoundedCornerShape(WidgetDims.d9)).let { m -> if (cell.isToday) m.background(pal.accent(dark)) else if (fill != null) m.background(fill) else m }.padding(horizontal = WidgetDims.d3),
+                        color = if (cell.isToday) Color.White else fill?.let { onDayColor(it) } ?: if (cell.inMonth) pal.text(dark) else pal.text2(dark), fontSize = sp(10f, s))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MockTimetable(pal: WidgetPalette, dark: Boolean, s: Float) {
+    val d = LocalDate.now()
+    val rows = listOf(Triple("Giải tích 1", "A2-301", "7:30–9:10"), Triple("Cơ sở dữ liệu", "B4-105", "9:30–11:10"), Triple("Vật lý đại cương 2", "", "13:00–14:40"))
+    Column(Modifier.fillMaxSize().padding(Space.m), verticalArrangement = Arrangement.spacedBy(WidgetDims.d6)) {
+        Text("${CalendarText.weekdayLong(d.dayOfWeek).replaceFirstChar { it.uppercase() }}, ${d.dayOfMonth}/${d.monthValue}", color = pal.text(dark), fontSize = sp(14f, s), fontWeight = FontWeight.Bold)
+        rows.forEachIndexed { i, (n, room, t) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                Box(Modifier.size(width = Space.xs, height = Space.xl).background(DayColors.all[i + 1], RoundedCornerShape(WidgetDims.d2)))
+                Column(Modifier.weight(1f)) {
+                    Text(n, color = pal.text(dark), fontSize = sp(13f, s), fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (room.isNotEmpty()) Text(room, color = pal.text2(dark), fontSize = sp(10f, s))
+                }
+                Text(t, color = if (i == 0) pal.accent(dark) else pal.text2(dark), fontSize = sp(11f, s), fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }

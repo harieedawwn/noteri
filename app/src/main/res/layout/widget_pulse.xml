@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pulse_flipper"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:flipInterval="1500">
+    <ImageView android:id="@+id/pulse_a" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_pulse_ring" />
+    <ImageView android:id="@+id/pulse_b" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_pulse_halo" />
+</ViewFlipper>

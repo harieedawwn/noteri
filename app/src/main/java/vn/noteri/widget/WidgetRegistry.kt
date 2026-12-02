@@ -18,7 +18,10 @@ enum class WidgetKind(val titleRes: Int, val receiver: Class<*>, val pick: Pick,
     WEEK(R.string.widget_week, WeekWidgetReceiver::class.java, Pick.NONE, true, false, { WeekWidget() }),
     AGENDA(R.string.widget_agenda, AgendaWidgetReceiver::class.java, Pick.NONE, true, false, { AgendaWidget() }),
     COUNTDOWN(R.string.widget_countdown, CountdownWidgetReceiver::class.java, Pick.COUNTDOWN, true, false, { CountdownWidget() }),
-    FOLDER(R.string.widget_folder, FolderWidgetReceiver::class.java, Pick.FOLDER, false, false, { FolderWidget() });
+    FOLDER(R.string.widget_folder, FolderWidgetReceiver::class.java, Pick.FOLDER, false, false, { FolderWidget() }),
+    MINI(R.string.widget_mini, MiniWidgetReceiver::class.java, Pick.NONE, true, false, { MiniCalendarWidget() }),
+    TIMETABLE(R.string.widget_timetable, TimetableWidgetReceiver::class.java, Pick.NONE, true, false, { TimetableWidget() }),
+    QUICK(R.string.widget_quick, QuickWidgetReceiver::class.java, Pick.NONE, false, false, { QuickNoteWidget() });
 
     fun component(c: Context) = ComponentName(c, receiver)
 }
