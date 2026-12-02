@@ -7,6 +7,8 @@
 - (tuỳ chọn) Tìm chữ trong PDF và bút đánh dấu tự bám dòng chữ PDF.
 - (tuỳ chọn) Tẩy cắt một phần nét (androidx.ink 1.1 khi ổn định).
 
+- (P24 còn lại) Mở thư mục: màu nắp túi lan thành màu đầu trang thư mục (cần sửa FolderPocket/FolderScreen) → gộp vào P26.
+
 ## Đã xong
 - (P20) Sơ đồ tư duy: kéo chấm nối ở mép nút sang nút khác để đổi nhánh cha.
 - (P14) Đọc màn hình (TalkBack) nhận ra tiêu đề lớn; bật "Giảm hiệu ứng" thì hộp thoại cập nhật không co giãn nữa.
