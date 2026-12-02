@@ -47,7 +47,7 @@ object Brushes {
 
     fun create(tool: InkTool, argb: Int, size: Float, epsilon: Float = epsilon(0f)): Brush {
         val family = when (tool) {
-            InkTool.PEN -> InkPenBrush.family
+            InkTool.PEN -> if (vn.noteri.feature.editor.input.WritingFeel.ENABLED) InkPenBrush.family else StockBrushes.pressurePen()
             InkTool.MARKER -> StockBrushes.marker()
             InkTool.HIGHLIGHTER -> StockBrushes.highlighter(SelfOverlap.DISCARD)
         }

@@ -5,6 +5,12 @@ package vn.noteri.feature.editor.input
  * the crisp and smooth ends. Positions are screen px, time ms.
  */
 object WritingFeel {
+    /**
+     * Live-input tuning from P18 (One Euro filter, "Bút mực" brush, micro-refine after lift). OFF since P19b: the user
+     * wants the exact P17 pen feel. The code stays so nothing is lost; the pen path in [InputFeed] never reads it.
+     */
+    const val ENABLED = false
+
     // One Euro filter: strong smoothing when slow (tremor in small letters), almost none when fast (no lag).
     // Max lag when fast ≈ 1 / (2π·beta) px: 2.7 px at the default, 8 px at the smoothest.
     const val FC_MIN_CRISP = 3.5f

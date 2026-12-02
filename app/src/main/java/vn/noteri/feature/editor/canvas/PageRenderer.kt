@@ -101,20 +101,21 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         for (i in strokes.indices) if (strokes[i].tool != InkTool.HIGHLIGHTER) painter.draw(canvas, strokes[i], toScreen)
     }
 
-    /** Layer paint for highlights over a light or dark background (shared with [PageNodes]). */
+    /** Layer paint for highlights over a light or dark background (shared with the page layers). */
     fun blend(light: Boolean): Paint = if (light) lightBlend else darkBlend
 
     /** Off-screen render for thumbnails/widgets/export: [pxWidth] wide bitmap of a page ([withPaper] false = transparent, for PDF pages). */
     fun renderBitmap(
         paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
     ): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         tmp.setScale(s, s)
         c.concat(tmp)
-        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx)
+        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx, light)
         return bmp
     }
 

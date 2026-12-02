@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-02T11:47Z
+Status: DONE
 Needs: P18
 Touches: app/src/main/java/vn/noteri/feature/editor/canvas/**, app/src/main/java/vn/noteri/feature/editor/input/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/EditorViewModel.kt, app/src/main/java/vn/noteri/feature/editor/EditorScreen.kt, app/src/main/java/vn/noteri/feature/editor/ui/BrushSheet*.kt, app/src/test/**, release/**
 Model: Sonnet 5.5 · high — mostly a git-guided revert plus one input bug; a wrong step breaks the user's favourite feature
@@ -31,7 +31,23 @@ and stays as a hook at the end of the stroke.
    while zooming is acceptable; visible pixels after settling are not.
 4. release/notes.md: "Cảm giác viết đã trở lại như trước", "Sửa vạch nối lạ khi bật độ lệch bút".
 ## Done when
-- [ ] Input path diff vs `baa6d8c` is empty except the offset fix (write the command output summary in Log).
-- [ ] Offset regression test passes; existing ink tests pass.
-- [ ] Deployed with [deploy].
+- [x] Input path diff vs `baa6d8c` is empty except the offset fix (write the command output summary in Log).
+- [x] Offset regression test passes; existing ink tests pass.
+- [x] Deployed with [deploy].
 ## Log
+- 2026-12-02 (P19b): Input path restored. `git diff baa6d8c HEAD -- input tools canvas/StrokePainter.kt`: tools/ identical;
+  StrokePainter only gates the brush (`WritingFeel.ENABLED=false` → stock pressurePen, same brush/epsilon as baa6d8c);
+  InkInput is the baa6d8c flow moved behind `InputFeed` (testable, same start/move/finish/predict order); OneEuroFilter,
+  InkPenBrush, StrokeRefine, WritingFeel kept but unused (refine-on-lift is gated by the flag; lasso "Làm thẳng/Làm gọn" stay).
+  Smart highlighter, partial eraser, lasso tidy kept.
+- Offset hook: events are shifted FIRST (`InputFeed.shifted`), then the predictor is fed the shifted copy and its output is passed
+  on unshifted; before, the predictor saw raw events and the prediction was shifted afterwards. Test `P19bPenTest`: DOWN +
+  20 batched MOVEs (2 history each) + UP with offset (+30,−40): every sample = raw+offset, none within 5px of a raw point,
+  last = shifted UP, predictor saw only shifted events.
+- Rendering: could not prove display lists are free on the main thread, so PageNodes/DisplayList are deleted and
+  `PageLayers` (bitmap per page, rendered off-thread) is back from baa6d8c, plus: zoom buckets 1×,2×,3×… of the fit scale
+  (capped at 1/6 memoryClass), re-render of the visible pages 200 ms after the zoom settles (old bitmap is scaled meanwhile),
+  a sharper bitmap is kept when zooming out ≤2×. On PDF/photo pages the smart-blend highlighter is drawn by the view
+  between the backdrop and the bitmap (bitmap holds pens + objects only). Vector fallback while a bitmap is missing, as before.
+- Gotcha: P15ImageDocTest photoEditorLight/Dark fail in this container on untouched main too (checked with a stash);
+  everything else (285/287) passes locally. Device feel NOT measurable here.

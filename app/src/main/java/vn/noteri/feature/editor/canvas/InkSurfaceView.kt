@@ -1,6 +1,7 @@
 package vn.noteri.feature.editor.canvas
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -64,7 +65,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val density = resources.displayMetrics.density
     private val scope = MainScope()
     private val vector by lazy { PageRenderer() }
-    private val nodes by lazy { PageNodes(vector) }
+    private val layers = PageLayers(scope, maxPagePixels(context)) { invalidate() }
     private var paperLight = true
     private val wet: InProgressStrokesView? =
         if (InkRuntime.available) InProgressStrokesView(context).also { addView(it, LayoutParams(-1, -1)) } else null
@@ -140,7 +141,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         startPage = page.coerceIn(0, document.pageCount - 1)
         if (layout.infinite) growForInk(0)
         paperLight = HighlightBlend.isLight(vector.paperLuminance(paper))
-        nodes.clear(); placed = false
+        layers.clear(); placed = false
         objectInput.refresh()
         requestLayout(); invalidate()
     }
@@ -151,7 +152,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (d.structureVersion != structure) {
             structure = d.structureVersion
             layout.setCount(d.pageCount, d.worldHeights(layout.width))
-            nodes.clear(); backdrop?.reset()
+            layers.clear(); backdrop?.reset()
         }
         objectInput.refresh()
         invalidate()
@@ -197,7 +198,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             }
             pagePaint.color = config.lineArgb; pagePaint.strokeWidth = 1f
             for (p in first..last) drawPage(canvas, d, p)
-            nodes.trim(first - 1, last + 1)
+            layers.trim(first - 1, last + 1)
         }
         reportPage()
         objectInput.draw(canvas)
@@ -208,7 +209,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (config.debugOverlay) drawDebug(canvas, d)
     }
 
-    /** Paper → PDF/photo → objects → highlighter layer → pen ink, all vector in page points (crisp at any zoom). */
+    /**
+     * Paper → PDF/photo → objects → highlighter layer → pen ink, from a cached page bitmap (re-rendered off the main
+     * thread at the settled zoom bucket). On PDF/photo pages the highlighter is drawn here, between the backdrop and
+     * the bitmap, so it blends with the page below. While a bitmap is not ready, small pages draw as vectors.
+     */
     private fun drawPage(canvas: Canvas, d: InkDocument, p: Int) {
         val w = layout.width; val h = layout.height(p)
         val l = transform.toScreenX(0f); val t = transform.toScreenY(layout.top(p))
@@ -216,29 +221,31 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val bd = backdrop
         val pdf = bd?.draw(canvas, p, l, t, r, b) == true
         val light = if (pdf) HighlightBlend.isLight(bd!!.luminance(p)) else paperLight
-        val strokes = d.renderStrokes(p)
-        canvas.save()
-        canvas.clipRect(l, t, r, b)
-        drawM.setScale(transform.scale, transform.scale); drawM.postTranslate(l, t)
-        canvas.concat(drawM)
-        if (!canvas.isHardwareAccelerated) {
-            vector.draw(canvas, paper, w, h, strokes, drawM, !pdf, d.renderObjects(p), objectCtx, light)
-        } else {
-            nodes.prepare(p, d.version(p), strokes, w, h, transform.scale, settled)
-            if (!pdf) nodes.drawPaper(canvas, p, paper, w, h)
-            vn.noteri.feature.editor.objects.ObjectRegistry.drawAll(canvas, d.renderObjects(p), objectCtx)
-            val vy0 = (transform.toWorldY(0f) - layout.top(p)).coerceAtLeast(0f)
-            val vy1 = (transform.toWorldY(height.toFloat()) - layout.top(p)).coerceAtMost(h)
-            nodes.drawHighlights(canvas, p, w, vy0, vy1, vector.blend(light))
-            nodes.drawPens(canvas, p, vy0, vy1)
+        val version = d.version(p)
+        if (settled || !layers.hasCurrent(p, version)) {
+            layers.request(p, version, layers.scaleFor(transform.scale, fitScale(), w, h), paper, w, h, !pdf, light, { d.renderStrokes(p) },
+                { d.renderObjects(p) }, images?.worker ?: ObjectContext.None)
         }
-        canvas.restore()
+        val current = layers.hasCurrent(p, version)
+        val strokes = d.renderStrokes(p)
+        val vectorNow = !current && !(strokes.size > VECTOR_LIMIT && layers.hasAny(p))
+        if (pdf || vectorNow) {
+            canvas.save()
+            canvas.clipRect(l, t, r, b)
+            drawM.setScale(transform.scale, transform.scale); drawM.postTranslate(l, t)
+            canvas.concat(drawM)
+            if (pdf) vector.drawHighlights(canvas, w, h, strokes, drawM, light)
+            if (vectorNow) vector.draw(canvas, paper, w, h, if (pdf) strokes.filter { it.tool != InkTool.HIGHLIGHTER } else strokes, drawM, !pdf,
+                d.renderObjects(p), objectCtx, light)
+            canvas.restore()
+        }
+        if (!vectorNow) layers.draw(canvas, p, l, t, r, b)
         canvas.drawRect(l, t, r, b, pagePaint)
     }
 
     private fun drawDebug(canvas: Canvas, d: InkDocument) {
         debugPaint.color = config.accentArgb; debugPaint.textSize = px(EditorTokens.debugText)
-        canvas.drawText("%.1f ms · rec %.1f ms · %d".format(frameMs, nodes.lastRecordMs, d.strokeCount()), px(EditorTokens.pageMargin),
+        canvas.drawText("%.1f ms · %d".format(frameMs, d.strokeCount()), px(EditorTokens.pageMargin),
             px(EditorTokens.pageMargin) + debugPaint.textSize, debugPaint)
     }
 
@@ -303,17 +310,19 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         Brushes.epsilon(config.smoothing)).also { brush = it }
 
     override fun tool(): InkTool = config.ink
-    override fun smoothing() = config.smoothing
 
     override fun onFinished(page: Int, tool: InkTool, argb: Int, size: Float, stroke: Stroke) {
         val d = doc ?: return
         if (page >= d.pageCount) return
         val raw = Brushes.fromInk(d.newId(), tool, argb, size, stroke)
         val s = HoldToShape.apply(raw)
+        val before = d.version(page)
         if (s === raw) vector.painter.seed(s, stroke)
         callbacks?.commit(page, s)
-        if (s === raw) postDelayed(RefineLater(page, s), WritingFeel.REFINE_DELAY_MS)
-        if (layout.infinite && growForInk(page)) nodes.clear()
+        val light = if (backdrop != null) HighlightBlend.isLight(backdrop!!.luminance(page)) else paperLight
+        if (d.objects(page).isEmpty()) layers.append(page, before, d.version(page), s, layout.width, layout.height(page), light)
+        if (WritingFeel.ENABLED && s === raw) postDelayed(RefineLater(page, s), WritingFeel.REFINE_DELAY_MS)
+        if (layout.infinite && growForInk(page)) layers.clear()
         invalidate()
     }
 
@@ -382,9 +391,17 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     }
 
     companion object {
-        const val SETTLE_MS = 150L
+        const val SETTLE_MS = 200L
         /** The PDF magnet works up to this multiple of the fit-width zoom. */
         const val MAGNET_MAX_ZOOM = 1.15f
         const val HOVER_HIDE_MS = 600L
+        /** Above this many strokes a stale bitmap is shown until the fresh one arrives, instead of vectors. */
+        const val VECTOR_LIMIT = 800
+
+        fun maxPagePixels(context: Context): Int {
+            val mb = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
+            // 1/6 of the heap for page bitmaps, ~3 pages alive, 4 bytes per pixel.
+            return (mb * 1024 * 1024 / 6 / 3 / 4).coerceIn(1_000_000, 12_000_000)
+        }
     }
 }

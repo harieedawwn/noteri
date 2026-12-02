@@ -96,9 +96,6 @@ class P04ScreenshotTest {
         val m = Matrix().apply { setScale(300 / 595f, 300 / 595f) }
         renderer.drawInk(Canvas(bmp).apply { concat(m) }, 595f, 842f, listOf(strokes[0].translated(5f, 5f)), m)
         assertEquals(2001L, renderer.painter.tessellations)
-        // Display-list cache: a stroke appended to the page list keeps the recorded prefix.
-        assertTrue(vn.noteri.feature.editor.canvas.PageNodes.samePrefix(strokes + strokes[0], strokes))
-        assertFalse(vn.noteri.feature.editor.canvas.PageNodes.samePrefix(strokes.drop(1), strokes.take(5)))
     }
 
     /** Cursive-looking words: loops along each ruled line, a highlight on line 3, a red underline. */
