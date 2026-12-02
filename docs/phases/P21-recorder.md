@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02T13:16Z
 Needs: P17
 Touches: app/src/main/java/vn/noteri/feature/audio/**, app/src/main/java/vn/noteri/feature/library/create/**, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · medium — the legacy code defines the exact gesture thresholds
