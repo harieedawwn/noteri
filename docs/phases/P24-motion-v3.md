@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02T14:35Z
 Needs: P23
 Touches: app/src/main/java/vn/noteri/feature/intro/**, app/src/main/java/vn/noteri/nav/**, app/src/main/java/vn/noteri/feature/library/DocTransition.kt, app/src/main/java/vn/noteri/feature/editor/EditorScreen.kt, app/src/main/java/vn/noteri/feature/editor/canvas/SurfaceSnapshot.kt, app/src/main/java/vn/noteri/feature/calendar/CalendarTransitions.kt, app/src/main/java/vn/noteri/MainActivity.kt, app/src/main/res/values*/themes.xml, app/src/test/**, release/**
 Model: Opus 5.5 · medium — motion feel and the SurfaceView/transition interplay need judgment and device-level care
