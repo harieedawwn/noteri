@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.glance.GlanceId
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
@@ -28,6 +31,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import vn.noteri.R
 import vn.noteri.core.design.DayColors
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -38,7 +42,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** What the month widget draws: the grid plus the ticker lines (already formatted). */
-data class MonthData(val month: YearMonth, val weeks: List<List<DayCell>>, val ticker: List<String>)
+data class MonthData(val month: YearMonth, val weeks: List<List<DayCell>>, val ticker: List<String>, val tickerDate: LocalDate? = null)
 
 /** "Tháng": month grid with day colours, heat on important days, a ticker line, week numbers and ‹ › buttons. */
 class MonthWidget : GlanceAppWidget() {
@@ -51,8 +55,9 @@ class MonthWidget : GlanceAppWidget() {
         val days = WidgetGrid.month(month, today, emptyMap(), emptyMap(), monday = style.mondayFirst).flatten().map { it.date }
         val snap = WidgetData.calendar(c, days)
         val weeks = WidgetGrid.month(month, today, snap.marks, snap.labels, monday = style.mondayFirst, attention = style.attention)
-        val ticker = MonthTicker.lines(context, WidgetData.ticker(c, today, style.attention))
-        provideContent { Content(context, style, MonthData(month, weeks, ticker)) }
+        val items = WidgetData.ticker(c, today, style.attention)
+        val ticker = MonthTicker.lines(context, items)
+        provideContent { Content(context, style, MonthData(month, weeks, ticker, items.firstOrNull()?.date)) }
     }
 
     @Composable
@@ -68,7 +73,13 @@ class MonthWidget : GlanceAppWidget() {
                     Text(CalendarText.monthTitle(d.month), GlanceModifier.defaultWeight(), textStyle(pal.textP(), 14f, s, FontWeight.Bold).copy(textAlign = TextAlign.Center))
                     NavButton("›", 1, pal)
                 }
-                if (d.ticker.isNotEmpty()) AndroidRemoteViews(MonthTicker.ticker(context, d.ticker, if (night) pal.textNight.toArgb() else pal.textDay.toArgb()), GlanceModifier.fillMaxWidth())
+                if (d.ticker.isNotEmpty()) {
+                    // Tap = day peek of the first (nearest / pinned) item; the flipper itself has no click target.
+                    val tap = d.tickerDate?.let { GlanceModifier.clickable(actionStartActivity(WidgetIntents.day(context, it))) } ?: GlanceModifier
+                    Box(GlanceModifier.fillMaxWidth().then(tap)) {
+                        AndroidRemoteViews(MonthTicker.ticker(context, d.ticker, if (night) pal.textNight.toArgb() else pal.textDay.toArgb()), GlanceModifier.fillMaxWidth())
+                    }
+                }
                 Row(GlanceModifier.fillMaxWidth().padding(vertical = WidgetDims.d2)) {
                     if (style.weekNumbers) Box(GlanceModifier.width(WEEK_COL)) {}
                     for (l in CalendarText.weekdayShort(style.mondayFirst)) Text(l, GlanceModifier.defaultWeight(), textStyle(pal.text2P(), 10f, s).copy(textAlign = TextAlign.Center))
@@ -116,6 +127,10 @@ internal fun DayTile(context: Context, cell: DayCell, pal: WidgetPalette, scale:
                 Text(cell.date.dayOfMonth.toString(), style = textStyle(number, 11f, scale, if (ring || heat == Heat.FULL) FontWeight.Bold else FontWeight.Medium))
                 val sub = if (strong) fixed(onDayColor(base ?: accent)) else pal.text2P()
                 for (l in cell.labels) Text(l, GlanceModifier.fillMaxWidth(), textStyle(sub, 8f, scale).copy(textAlign = TextAlign.Center), maxLines = if (cell.labels.size == 1) 2 else 1)
+            }
+            if (cell.flag) Box(GlanceModifier.fillMaxSize().padding(WidgetDims.d2), Alignment.TopEnd) {
+                Image(ImageProvider(R.drawable.widget_flag), context.getString(R.string.widget_flag_cd), GlanceModifier.size(WidgetDims.d9),
+                    colorFilter = ColorFilter.tint(fixed(if (fillColor != null) onDayColor(base ?: accent) else accent)))
             }
         }
     }

@@ -10,7 +10,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** One day tile of the month/week widgets. [color] indexes DayColors (null = none). */
-data class DayCell(val date: LocalDate, val inMonth: Boolean, val isToday: Boolean, val color: Int?, val labels: List<String>, val heat: Heat = Heat.NONE)
+data class DayCell(val date: LocalDate, val inMonth: Boolean, val isToday: Boolean, val color: Int?, val labels: List<String>, val heat: Heat = Heat.NONE, val flag: Boolean = false)
 
 /** Short labels (events first, then open to-dos) per day, already ordered. */
 typealias DayLabels = Map<LocalDate, List<String>>
@@ -25,7 +25,8 @@ object WidgetGrid {
 
     private fun cell(d: LocalDate, month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int, attention: Boolean) =
         DayCell(d, YearMonth.from(d) == month, d == today, marks[d.toString()]?.color, labels[d].orEmpty().take(maxLabels),
-            if (attention) WidgetAttention.heatOf(marks[d.toString()], d, today) else Heat.NONE)
+            if (attention) WidgetAttention.heatOf(marks[d.toString()], d, today) else Heat.NONE,
+            attention && WidgetAttention.flagged(marks[d.toString()], d, today))
 
     /** The month shown after [offset] ‹ › presses from [now]. */
     fun shown(now: LocalDate, offset: Int): YearMonth = YearMonth.from(now).plusMonths(offset.toLong())

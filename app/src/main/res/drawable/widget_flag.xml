@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small flag drawn on an important day's cell on the day itself (month widget). Tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="12"
+    android:viewportHeight="12">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.5,1h1v10h-1zM3.5,1.5h6.5l-1.8,2.5 1.8,2.5h-6.5z" />
+</vector>

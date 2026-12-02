@@ -1,4 +1,3 @@
-Cài đặt mới: các ô sống động, bấm vào ô để mở trang của nó; có ô tìm kiếm.
-Thêm chế độ Dịu (xám dịu mắt), 12 bảng màu và màu thuần tự chọn.
-Trang Cử chỉ: chạm thử nhiều ngón và đổi hành động từng cử chỉ.
-Thêm widget Lịch nhỏ, Thời khoá biểu, Ghi nhanh; widget Tháng có dòng chạy ngày quan trọng.
+Widget Tháng: đúng ngày quan trọng, ô ngày có lá cờ nhỏ.
+Ngày quan trọng là hôm nay thì dòng chạy dừng lại ở ngày đó.
+Chạm vào dòng chạy để xem nhanh ngày đó.

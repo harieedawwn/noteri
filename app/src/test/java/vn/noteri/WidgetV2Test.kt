@@ -39,16 +39,31 @@ class WidgetV2Test {
     @Test fun tickerOrdersImportantNearestFirstThenTodaysTimedItems() {
         val marks = listOf(
             DayMark(today.plusDays(12).toString(), null, "Kiểm tra Lý", true),
-            DayMark(today.toString(), null, "Nộp đồ án", true),
+            DayMark(today.plusDays(1).toString(), null, "Nộp đồ án", true),
             DayMark(today.plusDays(3).toString(), null, "Thi Sử", true),
             DayMark(today.plusDays(1).toString(), 2, "Không quan trọng", false),
         )
         val lines = listOf(AgendaLine(null, "Học bài Sử", "19:30", false, null), AgendaLine(1, "Xong rồi", "8:00", true, null))
         val t = WidgetAttention.ticker(today, marks, lines)
-        assertEquals(listOf("Nộp đồ án" to 0, "Thi Sử" to 3, "Kiểm tra Lý" to 12), t.map { it.title to it.days })
+        assertEquals(listOf("Nộp đồ án" to 1, "Thi Sử" to 3, "Kiểm tra Lý" to 12), t.map { it.title to it.days })
+        assertEquals(today.plusDays(1), t.first().date)
         val few = WidgetAttention.ticker(today, marks.take(1), lines)
         assertEquals(listOf(TickerItem.Kind.IMPORTANT, TickerItem.Kind.TODAY_ITEM), few.map { it.kind })
         assertEquals("19:30", few[1].time)
+        assertEquals(today, few[1].date)
+    }
+
+    @Test fun tickerIsPinnedToAnImportantDayOnTheDayItself() {
+        val marks = listOf(DayMark(today.plusDays(2).toString(), null, "Thi Sử", true), DayMark(today.toString(), null, "Nộp đồ án môn Lịch sử Việt Nam", true))
+        val t = WidgetAttention.ticker(today, marks, listOf(AgendaLine(null, "Học bài", "7:00", false, null)))
+        assertEquals(listOf("Nộp đồ án môn Lịch sử Việt Nam" to 0), t.map { it.title to it.days })
+    }
+
+    @Test fun flagOnlyOnImportantDayItselfWithAttentionOn() {
+        val marks = mapOf(today.toString() to DayMark(today.toString(), 3, "Thi", true), today.plusDays(1).toString() to DayMark(today.plusDays(1).toString(), null, "Nộp", true))
+        val cells = WidgetGrid.month(YearMonth.from(today), today, marks, emptyMap()).flatten()
+        assertEquals(listOf(today), cells.filter { it.flag }.map { it.date })
+        assertTrue(WidgetGrid.month(YearMonth.from(today), today, marks, emptyMap(), attention = false).flatten().none { it.flag })
     }
 
     @Test fun tickerWithAttentionOffShowsOnlyTodaysItems() {
