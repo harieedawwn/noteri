@@ -46,7 +46,7 @@ fun HomeScreen(
     library: @Composable () -> Unit = { LibraryPlaceholder(onSettings, onSearch) },
     today: @Composable () -> Unit = {
         val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? vn.noteri.App
-        if (app != null) vn.noteri.feature.today.TodayHost(app.container, onSettings) else TodayPlaceholder(onSettings)
+        if (app != null) vn.noteri.feature.calendar.CalendarHost(app.container, onSettings) else TodayPlaceholder(onSettings)
     },
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {

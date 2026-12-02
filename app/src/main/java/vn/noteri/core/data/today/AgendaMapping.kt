@@ -62,3 +62,18 @@ fun weekOf(day: LocalDate, monday: Boolean = true): List<LocalDate> {
     val start = day.minusDays(weekOffset(day, monday))
     return List(7) { start.plusDays(it.toLong()) }
 }
+
+/** Same as [queryWindow] for a whole range of days. */
+fun queryRangeWindow(from: LocalDate, to: LocalDate, zone: ZoneId): Pair<Long, Long> =
+    from.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() to to.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** Items per day for [from]..[to] (inclusive); an item spanning several days appears on each. Each day in agenda order. */
+fun groupByDay(items: List<AgendaItem>, from: LocalDate, to: LocalDate, zone: ZoneId): Map<LocalDate, List<AgendaItem>> {
+    val out = HashMap<LocalDate, MutableList<AgendaItem>>()
+    for (it in items.distinctBy { i -> i.eventId to i.begin }) {
+        var d = maxOf(it.firstDate(zone), from)
+        val last = minOf(it.lastDate(zone), to)
+        while (d <= last) { out.getOrPut(d) { ArrayList() } += it; d = d.plusDays(1) }
+    }
+    return out.mapValues { (_, v) -> v.agendaOrder() }
+}

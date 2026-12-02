@@ -60,7 +60,7 @@ data class TodoDto(
 data class CardDto(val id: String, val type: String, val sort: Long, val text: String, val date: String?, val docId: String?)
 
 @Serializable
-data class MarkDto(val date: String, val color: Int?, val note: String?)
+data class MarkDto(val date: String, val color: Int?, val note: String?, val important: Boolean = false)
 
 /** Hôm nay data. Quick notes and countdowns are cards (type tells which); kept in [cards] together. */
 @Serializable
@@ -83,5 +83,5 @@ fun Todo.dto() = TodoDto(id, date, time, reminderMinutes, text, done, sort)
 fun TodoDto.entity() = Todo(id, date, time, reminderMinutes, text, done, sort)
 fun TodayCard.dto() = CardDto(id, type, sort, text, date, docId)
 fun CardDto.entity() = TodayCard(id, type, sort, text, date, docId)
-fun DayMark.dto() = MarkDto(date, color, note)
-fun MarkDto.entity() = DayMark(date, color, note)
+fun DayMark.dto() = MarkDto(date, color, note, important)
+fun MarkDto.entity() = DayMark(date, color, note, important)

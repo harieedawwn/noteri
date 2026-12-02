@@ -24,3 +24,14 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("ALTER TABLE `today_cards` ADD COLUMN `docId` TEXT")
     }
 }
+
+/** v4 → v5 (P19): important days and the weekly timetable. Additive; existing rows keep their look. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `day_marks` ADD COLUMN `important` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `timetable_slots` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `weekday` INTEGER NOT NULL, " +
+                "`start` INTEGER NOT NULL, `end` INTEGER NOT NULL, `subject` TEXT NOT NULL, `room` TEXT, `colorIndex` INTEGER NOT NULL)",
+        )
+    }
+}

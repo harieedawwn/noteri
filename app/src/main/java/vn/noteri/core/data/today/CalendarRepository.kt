@@ -22,11 +22,15 @@ class CalendarRepository(private val context: Context) {
     fun canWrite() = canRead() && granted(Manifest.permission.WRITE_CALENDAR)
     private fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
-    suspend fun eventsOn(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<AgendaItem> = withContext(Dispatchers.IO) {
-        if (!canRead()) return@withContext emptyList()
-        val (from, to) = queryWindow(day, zone)
+    suspend fun eventsOn(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<AgendaItem> =
+        eventsBetween(day, day, zone)[day].orEmpty()
+
+    /** Events grouped per local day for [from]..[to] inclusive (one provider query). */
+    suspend fun eventsBetween(from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, List<AgendaItem>> = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext emptyMap()
+        val (b, e) = queryRangeWindow(from, to, zone)
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().let {
-            ContentUris.appendId(it, from); ContentUris.appendId(it, to); it.build()
+            ContentUris.appendId(it, b); ContentUris.appendId(it, e); it.build()
         }
         val rows = ArrayList<InstanceRow>()
         runCatching {
@@ -36,7 +40,7 @@ class CalendarRepository(private val context: Context) {
                 }
             }
         }
-        rows.map { it.toItem() }.filter { it.occursOn(day, zone) }.distinctBy { it.eventId to it.begin }.agendaOrder()
+        groupByDay(rows.map { it.toItem() }, from, to, zone)
     }
 
     suspend fun writableCalendars(): List<CalendarInfo> = withContext(Dispatchers.IO) {
@@ -53,7 +57,7 @@ class CalendarRepository(private val context: Context) {
     }
 
     /** Inserts an event; [allDay] events use UTC midnight bounds as the provider requires. Returns the event id or null. */
-    suspend fun addEvent(calendarId: Long, title: String, day: LocalDate, startMinutes: Int?, durationMinutes: Int, zone: ZoneId = ZoneId.systemDefault()): Long? =
+    suspend fun addEvent(calendarId: Long, title: String, day: LocalDate, startMinutes: Int?, durationMinutes: Int, zone: ZoneId = ZoneId.systemDefault(), reminderMinutes: Int? = null): Long? =
         withContext(Dispatchers.IO) {
             if (!canWrite()) return@withContext null
             val v = ContentValues().apply {
@@ -69,7 +73,15 @@ class CalendarRepository(private val context: Context) {
                     put(CalendarContract.Events.EVENT_TIMEZONE, zone.id.ifBlank { TimeZone.getDefault().id })
                 }
             }
-            runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() }.getOrNull()
+            val id = runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)?.lastPathSegment?.toLongOrNull() }.getOrNull()
+            if (id != null && reminderMinutes != null) runCatching {
+                val r = ContentValues().apply {
+                    put(CalendarContract.Reminders.EVENT_ID, id); put(CalendarContract.Reminders.MINUTES, reminderMinutes)
+                    put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                }
+                context.contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, r)
+            }
+            id
         }
 
     fun eventUri(id: Long): Uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)

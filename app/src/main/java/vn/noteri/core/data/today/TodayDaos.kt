@@ -59,3 +59,15 @@ interface TodayCardDao {
     @Query("DELETE FROM today_cards WHERE id = :id")
     suspend fun delete(id: String)
 }
+
+@Dao
+interface TimetableDao {
+    @Query("SELECT * FROM timetable_slots ORDER BY weekday ASC, start ASC")
+    fun observeAll(): Flow<List<TimetableSlot>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(s: TimetableSlot): Long
+
+    @Query("DELETE FROM timetable_slots WHERE id = :id")
+    suspend fun delete(id: Long)
+}

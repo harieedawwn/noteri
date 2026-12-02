@@ -1,5 +1,5 @@
-Phóng to tới 6 lần nét chữ vẫn sắc, không còn vỡ hạt
-Bút viết tự nhiên hơn: mượt khi viết chậm, đầu cuối nét thon nhẹ
-Bút đánh dấu tô qua chữ đen thì chữ vẫn đen rõ, cả trên ảnh và PDF
-Tẩy có hai kiểu: "Từng phần" và "Cả nét"
-Chọn vùng chữ viết tay: thêm "Làm thẳng dòng" và "Làm gọn"
+Tab "Hôm nay" thành "Lịch": xem theo Ngày, Tuần, Tháng, chụm hai ngón để đổi cách xem
+Gõ nhanh "Kiểm tra Lý thứ 6 lúc 7h", app tự hiểu ngày, giờ và nhắc trước
+Đánh dấu ngày quan trọng, hiện số ngày còn lại ngay trên lịch
+Thêm thời khoá biểu, tiết học hiện mờ trong lịch Ngày và Tuần
+Chữ viết tay phóng to vẫn sắc, bút viết mượt hơn, tẩy có hai kiểu

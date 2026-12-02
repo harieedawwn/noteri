@@ -41,7 +41,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
     val pdfImport = vn.noteri.feature.pdf.rememberPdfImport(container, openDoc)
     val thumbs = remember(container) { InkThumbnails(container) }
-    CompositionLocalProvider(vn.noteri.feature.today.cards.LocalOpenDoc provides openDoc, LocalThumbnails provides thumbs,
+    CompositionLocalProvider(LocalThumbnails provides thumbs,
         vn.noteri.feature.pdf.LocalPdfImport provides pdfImport) {
     SharedTransitionLayout {
         NavHost(

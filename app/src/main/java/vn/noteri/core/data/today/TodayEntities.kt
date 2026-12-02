@@ -1,11 +1,29 @@
 package vn.noteri.core.data.today
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** A user-coloured day with an optional note. [date] is ISO yyyy-MM-dd. [color] indexes DayColors. */
+/** A user-coloured day with an optional note. [date] is ISO yyyy-MM-dd. [color] indexes DayColors. [important] adds a countdown. */
 @Entity(tableName = "day_marks")
-data class DayMark(@PrimaryKey val date: String, val color: Int?, val note: String?)
+data class DayMark(
+    @PrimaryKey val date: String,
+    val color: Int?,
+    val note: String?,
+    @ColumnInfo(defaultValue = "0") val important: Boolean = false,
+)
+
+/** One weekly timetable block (Thời khoá biểu). [weekday] is 1 = Monday … 7 = Sunday; [start]/[end] are minutes since midnight. */
+@Entity(tableName = "timetable_slots")
+data class TimetableSlot(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val weekday: Int,
+    val start: Int,
+    val end: Int,
+    val subject: String,
+    val room: String?,
+    val colorIndex: Int,
+)
 
 /** A to-do. [time] = minutes since midnight, [reminderMinutes] = how long before [time] to notify (0 = at time). */
 @Entity(tableName = "todos")

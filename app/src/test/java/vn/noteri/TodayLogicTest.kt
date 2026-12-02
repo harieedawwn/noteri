@@ -6,9 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.noteri.core.data.today.AgendaItem
-import vn.noteri.core.data.today.CardType
 import vn.noteri.core.data.today.InstanceRow
-import vn.noteri.core.data.today.TodayCard
 import vn.noteri.core.data.today.Todo
 import vn.noteri.core.data.today.agendaOrder
 import vn.noteri.core.data.today.firstDate
@@ -19,11 +17,6 @@ import vn.noteri.core.data.today.toItem
 import vn.noteri.core.data.today.weekOf
 import vn.noteri.feature.today.weekdayLabels
 import vn.noteri.feature.reminders.ReminderMath
-import vn.noteri.feature.today.addableTypes
-import vn.noteri.feature.today.layoutRows
-import vn.noteri.feature.today.dragSteps
-import vn.noteri.feature.today.moveCard
-import vn.noteri.feature.today.moveCardBy
 import vn.noteri.feature.today.todosFor
 import java.time.LocalDate
 import java.time.YearMonth
@@ -118,29 +111,6 @@ class TodayLogicTest {
         assertEquals(1_000L + 600_000L, ReminderMath.snoozeAt(1_000L))
     }
 
-    // --- card order ---
-    private fun card(id: String, t: CardType) = TodayCard(id, t.name, 0)
-
-    @Test fun halfCardsPairUpAndLoneHalfGoesFull() {
-        val cards = listOf(card("a", CardType.AGENDA), card("n", CardType.QUICK_NOTE), card("c", CardType.COUNTDOWN), card("t", CardType.TODO), card("r", CardType.RECENT))
-        assertEquals(listOf(listOf("a"), listOf("n", "c"), listOf("t"), listOf("r")), layoutRows(cards).map { r -> r.map { it.id } })
-    }
-
-    @Test fun moveCardSwapsAndStopsAtEnds() {
-        val l = listOf(card("a", CardType.AGENDA), card("t", CardType.TODO), card("m", CardType.MONTH))
-        assertEquals(listOf("t", "a", "m"), moveCard(l, "t", -1).map { it.id })
-        assertEquals(listOf("a", "t", "m"), moveCard(l, "a", -1).map { it.id })
-        assertEquals(listOf("a", "t", "m"), moveCard(l, "m", 1).map { it.id })
-    }
-
-    @Test fun moveCardByJumpsAndClamps() {
-        val l = listOf(card("a", CardType.AGENDA), card("t", CardType.TODO), card("m", CardType.MONTH))
-        assertEquals(listOf("t", "m", "a"), moveCardBy(l, "a", 2).map { it.id })
-        assertEquals(listOf("m", "a", "t"), moveCardBy(l, "m", -9).map { it.id })
-        assertEquals(l, moveCardBy(l, "t", 0))
-        assertEquals(2, dragSteps(190f, 100)); assertEquals(-1, dragSteps(-60f, 100)); assertEquals(0, dragSteps(40f, 100)); assertEquals(0, dragSteps(50f, 0))
-    }
-
     @Test fun snoozeSurvivesRescheduleAndReplacesOwnAlarm() {
         val a = Todo(1, "2027-03-02", 600, 0, "a"); val b = Todo(2, "2027-03-02", 700, 0, "b", done = true); val c = Todo(3, "2027-03-02", 800, 0, "c")
         val now = 1_000L
@@ -148,13 +118,6 @@ class TodayLogicTest {
         val r = ReminderMath.withSnoozes(pending, listOf(a, b, c), mapOf(1L to 3_000L, 2L to 3_000L, 3L to 2_000L, 9L to 3_000L, 1L to 3_000L), now)
         assertEquals(listOf(3L to 2_000L, 1L to 3_000L), r.map { it.first.id to it.second }) // done/unknown ignored; c's snooze replaces 5_000
         assertTrue(ReminderMath.withSnoozes(pending, listOf(c), mapOf(3L to 500L), now).map { it.second } == listOf(5_000L)) // expired snooze dropped
-    }
-
-    @Test fun uniqueCardsCannotBeAddedTwice() {
-        val l = listOf(card("agenda", CardType.AGENDA), card("q1", CardType.QUICK_NOTE))
-        val types = addableTypes(l)
-        assertFalse(CardType.AGENDA in types)
-        assertTrue(CardType.QUICK_NOTE in types && CardType.COUNTDOWN in types)
     }
 
     @Test fun todosForShowsDayUndatedAndOverdueOnToday() {

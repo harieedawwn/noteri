@@ -11,10 +11,16 @@ class TodayRepository(private val db: AppDatabase, private val onTodosChanged: (
     val cards: Flow<List<TodayCard>> = db.todayCards().observeAll()
     fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> = db.dayMarks().observeRange(from.toString(), to.toString())
 
-    suspend fun setMark(date: LocalDate, color: Int?, note: String?) {
+    val timetable: Flow<List<TimetableSlot>> = db.timetable().observeAll()
+
+    suspend fun setMark(date: LocalDate, color: Int?, note: String?, important: Boolean = false) {
         val n = note?.trim()?.takeIf { it.isNotEmpty() }
-        if (color == null && n == null) db.dayMarks().delete(date.toString()) else db.dayMarks().upsert(DayMark(date.toString(), color, n))
+        if (color == null && n == null && !important) db.dayMarks().delete(date.toString())
+        else db.dayMarks().upsert(DayMark(date.toString(), color, n, important))
     }
+
+    suspend fun saveSlot(s: TimetableSlot) { db.timetable().upsert(s) }
+    suspend fun deleteSlot(id: Long) = db.timetable().delete(id)
 
     suspend fun addTodo(text: String, date: LocalDate?, time: Int?, reminderMinutes: Int?): Long? {
         val t = text.trim()
