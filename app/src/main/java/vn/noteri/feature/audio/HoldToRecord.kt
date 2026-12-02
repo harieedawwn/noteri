@@ -6,48 +6,80 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import vn.noteri.App
 
-/** A short press calls [onTap]; holding past the system long-press time calls `onHold(true)`, releasing `onHold(false)`. */
-fun Modifier.tapOrHold(onTap: () -> Unit, onHold: (Boolean) -> Unit): Modifier = pointerInput(onTap, onHold) {
-    awaitEachGesture {
-        awaitFirstDown()
-        when (withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() != null }) {
-            true -> onTap()
-            false -> Unit // cancelled (scrolled away)
-            null -> { onHold(true); waitForUpOrCancellation(); onHold(false) }
-        }
-    }
-}
+/** What a finished hold asks the library to open: the recorder sheet, either locked or ready to name. */
+enum class RecordNext { Locked, Finish }
+
+/** The audio tile's gesture plus the live [zone] the floating bar highlights. */
+class HoldRecord(val modifier: Modifier, val zone: State<RecGesture.Zone>)
 
 /**
- * Quick record from the create sheet: hold to record, release to save as a new audio doc in [folderId].
- * Without the microphone permission a hold falls back to [openSheet] (the recorder sheet asks for it).
- * [onSaved] gets the new doc id once saved.
+ * Hold the audio tile: recording starts after 140ms, slide left to cancel, right to lock, release to stop and name.
+ * A quick tap starts a hands-free (locked) recording. [openRecorder] shows the sheet that owns the running recording
+ * (also used when the microphone permission is missing: the sheet asks for it). [onCancelled] fires after a slide-cancel.
  */
 @Composable
-fun rememberQuickRecord(folderId: String?, openSheet: () -> Unit, onSaved: (String) -> Unit): (Boolean) -> Unit {
+fun rememberHoldRecord(openRecorder: (RecordNext) -> Unit, onCancelled: () -> Unit = {}): HoldRecord {
     val ctx = LocalContext.current
     val container = remember { (ctx.applicationContext as App).container }
-    val scope = rememberCoroutineScope()
-    return remember(folderId) {
-        { down: Boolean ->
-            val rec = container.recorder
-            if (down) {
-                val ok = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                if (!ok || !rec.start(container.audio.tempFile())) openSheet()
-            } else if (rec.state.value != AudioRecorder.State.Idle) {
-                val r = rec.stop()
-                if (r != null) scope.launch { onSaved(container.audio.saveRecording(r, folderId)) }
+    val haptic = LocalHapticFeedback.current
+    val zone = remember { mutableStateOf(RecGesture.Zone.None) }
+    val shift = remember { mutableStateOf(0f) }
+    val modifier = Modifier.pointerInput(Unit) {
+        val slidePx = RecGesture.SLIDE_DP * density
+        fun begin(): Boolean {
+            val ok = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            return ok && container.recorder.start(container.audio.tempFile())
+        }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val t0 = down.uptimeMillis
+            val early = withTimeoutOrNull(RecGesture.HOLD_DELAY_MS) { waitForUpOrCancellation() != null }
+            if (early == false) return@awaitEachGesture
+            if (early == true) { // lifted before the hold delay: a quick tap locks a hands-free recording
+                if (begin()) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); openRecorder(RecordNext.Locked) }
+                else openRecorder(RecordNext.Locked)
+                return@awaitEachGesture
+            }
+            val running = begin()
+            if (running) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            var z = RecGesture.Zone.None
+            var upAt = t0
+            while (true) {
+                val ev = awaitPointerEvent(PointerEventPass.Main)
+                val ch = ev.changes.firstOrNull { it.id == down.id }
+                if (ch == null) { z = RecGesture.Zone.None; upAt = Long.MAX_VALUE; break } // cancelled by the system
+                if (ch.changedToUp()) { upAt = ch.uptimeMillis; break }
+                ch.consume()
+                val dx = (ch.position.x - down.position.x)
+                shift.value = dx
+                val nz = RecGesture.zone(dx / density)
+                if (nz != z) { z = nz; zone.value = nz; if (nz != RecGesture.Zone.None) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+            }
+            zone.value = RecGesture.Zone.None; shift.value = 0f
+            if (!running) { openRecorder(RecordNext.Locked); return@awaitEachGesture }
+            // System cancel of a running recording locks it instead of losing it.
+            val out = if (upAt == Long.MAX_VALUE) RecGesture.Outcome.Lock else RecGesture.release(z, upAt - t0)
+            when (out) {
+                RecGesture.Outcome.Cancel -> { container.recorder.cancel(); onCancelled() }
+                RecGesture.Outcome.Lock -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); openRecorder(RecordNext.Locked) }
+                RecGesture.Outcome.Save -> openRecorder(RecordNext.Finish)
             }
         }
-    }
+    }.graphicsLayer { translationX = RecGesture.tileShiftDp(shift.value / density) * density }
+    return remember { HoldRecord(modifier, zone) }
 }

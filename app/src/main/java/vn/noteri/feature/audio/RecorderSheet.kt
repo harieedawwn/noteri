@@ -50,7 +50,7 @@ import androidx.compose.material3.Icon
  * what was captured (never lose a recording); only the explicit "Bỏ" discards.
  */
 @Composable
-fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () -> Unit) {
+fun RecorderSheet(folderId: String?, next: RecordNext?, onSaved: (String) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val container = remember { (ctx.applicationContext as App).container }
     val rec = container.recorder
@@ -86,7 +86,8 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
         val r = rec.stop()
         if (r == null) onDismiss() else { pending = r; player.load(r.file, r.durMs) }
     }
-    fun savePending() { val r = pending ?: return; pending = null; player.release(); scope.launch { onSaved(container.audio.saveRecording(r, folderId)) } }
+    var naming by remember { mutableStateOf(false) }
+    fun savePending(name: String) { val r = pending ?: return; pending = null; player.release(); scope.launch { onSaved(container.audio.saveRecording(r, folderId, name)) } }
     fun discardPending() { pending?.file?.delete(); pending = null; player.release(); onDismiss() }
     DisposableEffect(Unit) {
         onDispose {
@@ -96,7 +97,16 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
         }
     }
 
-    NoteriSheet(onDismiss = { onDismiss() }, title = stringResource(R.string.audio_record_title)) {
+    LaunchedEffect(Unit) { // released after a hold: stop and go straight to naming
+        if (next == RecordNext.Finish && rec.state.value != AudioRecorder.State.Idle) { stopForReview(); naming = pending != null }
+    }
+
+    NoteriSheet(onDismiss = { onDismiss() }, title = stringResource(if (naming) R.string.audio_name_title else R.string.audio_record_title)) {
+        val toName = pending
+        if (naming && toName != null) {
+            NameStep(RecGesture.defaultName(java.util.Calendar.getInstance()), toName.durMs, playing, { player.toggle() }, ::savePending) { discardPending() }
+            return@NoteriSheet
+        }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val review = pending
             Text(Waveform.clock(review?.durMs ?: elapsed), style = NoteriTheme.type.display, color = c.ink, maxLines = 1,
@@ -115,7 +125,7 @@ fun RecorderSheet(folderId: String?, onSaved: (String) -> Unit, onDismiss: () ->
             if (review != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(NoteriIcons.Close, stringResource(R.string.audio_discard), c.surface2, c.ink, enabled = true) { discardPending() }
                 BigButton(if (playing) Glyph.Pause else Glyph.Play, stringResource(if (playing) R.string.audio_pause_play else R.string.audio_preview)) { player.toggle() }
-                RoundButton(NoteriIcons.Check, stringResource(R.string.audio_save), c.accent, c.onAccent, enabled = true) { savePending() }
+                RoundButton(NoteriIcons.Check, stringResource(R.string.audio_save), c.accent, c.onAccent, enabled = true) { naming = true }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(NoteriIcons.Close, stringResource(R.string.audio_discard), c.surface2, c.ink, enabled = state != AudioRecorder.State.Idle) {
                     rec.cancel(); onDismiss()

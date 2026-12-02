@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -70,6 +71,19 @@ fun PlayerSheet(docId: String, title: String, onDismiss: () -> Unit) {
                 Text(Waveform.clock(dur), style = NoteriTheme.type.number, color = c.ink2, maxLines = 1, overflow = TextOverflow.Clip)
             }
             val label = stringResource(if (playing) R.string.audio_pause_play else R.string.audio_play)
+            val speed by player.speed.collectAsState()
+            Row(Modifier.padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                for (v in SPEEDS) {
+                    val on = speed == v
+                    val txt = if (v == 1f) "1×" else "1.5×".takeIf { v == 1.5f } ?: "2×"
+                    val desc = stringResource(R.string.audio_speed, txt)
+                    Box(
+                        Modifier.heightIn(min = Sizes.touchMin).clip(Shapes.capsule).background(if (on) c.accent else c.surface2)
+                            .clickable { player.setSpeed(v) }.padding(horizontal = Space.l).semantics { role = Role.RadioButton; contentDescription = desc },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(txt, style = NoteriTheme.type.label, color = if (on) c.onAccent else c.ink, maxLines = 1) }
+                }
+            }
             Box(
                 Modifier.padding(top = Space.l).size(Sizes.addButton + Space.s).clip(Shapes.capsule).background(c.accent)
                     .clickable { player.toggle() }.semantics { role = Role.Button; contentDescription = label },
@@ -78,3 +92,5 @@ fun PlayerSheet(docId: String, title: String, onDismiss: () -> Unit) {
         }
     }
 }
+
+private val SPEEDS = listOf(1f, 1.5f, 2f)

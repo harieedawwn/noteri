@@ -420,4 +420,9 @@
     <string name="editor_save_color">Lưu màu hiện tại</string>
     <string name="editor_unsave_color">Bỏ màu đã lưu</string>
     <string name="save_failed">Không lưu được. Bộ nhớ có thể đã đầy.</string>
+    <string name="audio_name_title">Lưu bản ghi</string>
+    <string name="audio_delete">Xóa</string>
+    <string name="audio_slide_cancel">Trượt để huỷ</string>
+    <string name="audio_slide_lock">Khoá</string>
+    <string name="audio_speed">Tốc độ phát %1$s</string>
 </resources>

@@ -54,7 +54,7 @@ sealed interface Overlay {
     data class ColorOf(val folder: Folder) : Overlay
     data class IconOf(val folder: Folder) : Overlay
     data class MoveOf(val target: Target) : Overlay
-    data object Record : Overlay
+    data class Record(val next: vn.noteri.feature.audio.RecordNext? = null) : Overlay
     data object ImageSource : Overlay
     data class Player(val doc: Doc) : Overlay
 }
@@ -100,24 +100,26 @@ fun LibraryOverlays(
             val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
             val container = remember { (appCtx as vn.noteri.App).container }
             val recState = container.recorder.state.collectAsState().value
-            val saved = stringResource(R.string.audio_saved)
-            val hold = vn.noteri.feature.audio.rememberQuickRecord(parentId, { state.open(Overlay.Record) }) { state.close(); state.message = saved }
+            val hold = vn.noteri.feature.audio.rememberHoldRecord({ state.open(Overlay.Record(it)) }, { state.close() })
+            if (recState != vn.noteri.feature.audio.AudioRecorder.State.Idle) {
+                vn.noteri.feature.audio.HoldBar(hold.zone.value, Modifier.padding(bottom = Space.m))
+            }
             CreateTiles(
-                onAudioHold = hold, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
+                audioPress = hold.modifier, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
                 onNote = { state.close(); vm.createNote(parentId, onOpen) },
                 onPdf = { state.close(); if (pdfImport != null) pdfImport.pick(parentId) else state.message = soon },
                 onImage = { state.open(Overlay.ImageSource) },
-                onAudio = { state.open(Overlay.Record) },
+                onAudio = { state.open(Overlay.Record()) },
                 onFolder = { state.open(Overlay.NewFolder) },
             )
         }
         Overlay.ImageSource -> vn.noteri.feature.editor.tools.ImageSourceSheet(
             { state.close(); imageImport.pickGallery() }, { state.close(); imageImport.takePhoto() }, state::close,
         )
-        Overlay.Record -> {
+        is Overlay.Record -> {
             val saved = stringResource(R.string.audio_saved)
-            vn.noteri.feature.audio.RecorderSheet(parentId, { state.close(); state.message = saved }, state::close)
+            vn.noteri.feature.audio.RecorderSheet(parentId, ov.next, { state.close(); state.message = saved }, state::close)
         }
         is Overlay.Player -> vn.noteri.feature.audio.PlayerSheet(ov.doc.id, ov.doc.title.ifBlank { stringResource(R.string.audio_record_title) }, state::close)
         Overlay.NewPage -> {

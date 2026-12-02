@@ -21,6 +21,12 @@ class AudioPlayer(private val scope: CoroutineScope) {
     private var mp: MediaPlayer? = null
     private var tick: Job? = null
     var durationMs: Long = 0; private set
+    private val _speed = MutableStateFlow(1f)
+    val speed: StateFlow<Float> = _speed
+
+    /** Playback speed (1, 1.5, 2). Applied on the next [play] when paused: setting it on a paused MediaPlayer can start it. */
+    fun setSpeed(v: Float) { _speed.value = v; if (_playing.value) applySpeed() }
+    private fun applySpeed() { runCatching { mp?.let { it.playbackParams = it.playbackParams.setSpeed(_speed.value) } } }
 
     fun load(file: File, knownDurMs: Long): Boolean {
         release()
@@ -40,7 +46,7 @@ class AudioPlayer(private val scope: CoroutineScope) {
 
     fun play() {
         val p = mp ?: return
-        p.start(); _playing.value = true
+        p.start(); _playing.value = true; if (_speed.value != 1f) applySpeed()
         tick?.cancel()
         tick = scope.launch { while (true) { _pos.value = runCatching { p.currentPosition.toLong() }.getOrDefault(0); delay(TICK_MS) } }
     }
