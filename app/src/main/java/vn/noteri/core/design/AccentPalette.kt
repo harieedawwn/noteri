@@ -22,14 +22,20 @@ object AccentPalette {
 
     /** Accent for [seed] on [base] colours (light or dark). */
     fun apply(base: NoteriColors, seed: Color): NoteriColors {
-        val dark = base.isDark
-        var accent = seed
-        fun ok(c: Color) = contrast(c, base.bg) >= MIN_CONTRAST && contrast(c, base.surface) >= MIN_CONTRAST
-        var steps = 0
-        while (!ok(accent) && steps++ < 60) accent = shift(accent, if (dark) 0.02f else -0.02f)
-        val on = if (contrast(Color.White, accent) >= contrast(darkText, accent)) Color.White else darkText
-        return base.copy(accent = accent, onAccent = on)
+        val accent = fit(seed, listOf(base.bg, base.surface), base.isDark)
+        return base.copy(accent = accent, onAccent = onColor(accent))
     }
+
+    /** Moves [seed]'s lightness (lighter when [dark], else darker) until it reads at [MIN_CONTRAST] on every colour of [against]. */
+    fun fit(seed: Color, against: List<Color>, dark: Boolean): Color {
+        var c = seed
+        var steps = 0
+        while (against.any { contrast(c, it) < MIN_CONTRAST } && steps++ < 60) c = shift(c, if (dark) 0.02f else -0.02f)
+        return c
+    }
+
+    /** White or the near-black ink, whichever reads better on [fill]. */
+    fun onColor(fill: Color): Color = if (contrast(Color.White, fill) >= contrast(darkText, fill)) Color.White else darkText
 
     fun contrast(a: Color, b: Color): Float {
         val la = a.compositeOver(Color.White).luminance(); val lb = b.compositeOver(Color.White).luminance()
@@ -42,7 +48,7 @@ object AccentPalette {
     }
 
     /** Moves HSL lightness by [dl], keeping hue and saturation. */
-    private fun shift(c: Color, dl: Float): Color {
+    internal fun shift(c: Color, dl: Float): Color {
         val mx = max(c.red, max(c.green, c.blue)); val mn = min(c.red, min(c.green, c.blue))
         val l = (mx + mn) / 2
         val d = mx - mn

@@ -16,11 +16,12 @@ fun NoteriTheme(
     reducedMotion: Boolean = false,
     family: FontFamily = GoogleSansFlex,
     accentSeed: androidx.compose.ui.graphics.Color? = null,
+    look: ThemeLook? = null,
     content: @Composable () -> Unit,
 ) {
     val base = if (dark) DarkColors else LightColors
-    val c = if (accentSeed == null) base else AccentPalette.apply(base, accentSeed)
-    val m3 = if (dark) {
+    val c = look?.colors ?: if (accentSeed == null) base else AccentPalette.apply(base, accentSeed)
+    val m3 = if (c.isDark) {
         darkColorScheme(primary = c.accent, onPrimary = c.onAccent, background = c.bg, surface = c.surface,
             onBackground = c.ink, onSurface = c.ink, surfaceVariant = c.surface2, outline = c.line, error = c.danger)
     } else {
@@ -31,6 +32,7 @@ fun NoteriTheme(
         LocalNoteriColors provides c,
         LocalNoteriType provides noteriType(family),
         LocalReducedMotion provides reducedMotion,
+        LocalDeskBonus provides (look?.bonus ?: DeskBonus.None),
     ) {
         MaterialTheme(colorScheme = m3, content = content)
     }

@@ -1,12 +1,26 @@
 package vn.noteri.feature.settings
 
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,27 +28,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import vn.noteri.App
+import vn.noteri.AppContainer
 import vn.noteri.R
 import vn.noteri.core.data.library.SortMode
 import vn.noteri.core.data.settings.InkSettings
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.SettingsBento
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.LargeTitleScaffold
 import vn.noteri.feature.backup.BackupDialogs
-import vn.noteri.feature.update.UpdateController
+import java.time.LocalDate
 
-/** The pages of settings: [Root] lists the others (docs/DESIGN.md "Cài đặt"). */
-enum class SettingsPage(val title: Int) {
-    Root(R.string.settings), Write(R.string.settings_write), Look(R.string.settings_appearance), Library(R.string.settings_library),
-    Today(R.string.settings_today), Widget(R.string.settings_widget), Backup(R.string.settings_backup), App(R.string.settings_app),
-}
-
-/** Settings: root with the theme picker and grouped navigation rows, plus one sub-screen per group. Back leaves a sub-screen first. */
+/** Settings: a live bento home and one page per tile. Back leaves a page (or the search) first. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: () -> Unit = {}, startPage: SettingsPage = SettingsPage.Root) {
     val ctx = LocalContext.current
@@ -45,83 +62,123 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val sort by container.libraryPrefs.sort.collectAsState(SortMode.RECENT_EDIT)
     val columns by container.libraryPrefs.columns.collectAsState(2)
     val widgets = remember { WidgetCount.placed(ctx) }
-    var page by rememberSaveable { mutableStateOf(startPage) }
+    val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0)).versionName ?: "" }
+    val week = remember { weekOf(LocalDate.now()) }
+    val marks by container.today.marks(week.first(), week.last()).collectAsState(emptyList())
+    val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
+    val model = SettingsModel(
+        prefs = prefs, ink = ink, sort = sort, columns = columns, widgets = widgets, version = version,
+        weekColors = week.map { d -> marks.firstOrNull { it.date == d.toString() }?.color }, todayIndex = LocalDate.now().dayOfWeek.value - 1,
+        calendarLinked = container.calendar.canRead(), updateAvailable = capsule != vn.noteri.feature.update.UpdateCapsule.None,
+    )
+    val s = container.settings; val ip = container.inkPrefs; val lp = container.libraryPrefs
     val actions = remember(container) {
         SettingsActions(
-            setTheme = { scope.launch { container.settings.setTheme(it) } }, setReduce = { scope.launch { container.settings.setReduceEffects(it) } },
-            setAccent = { i, c -> scope.launch { container.settings.setAccent(i, c) } },
-            setSort = { scope.launch { container.libraryPrefs.setSort(it) } }, setColumns = { scope.launch { container.libraryPrefs.setColumns(it) } },
-            setShowRecent = { scope.launch { container.settings.setShowRecent(it) } },
-            setPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } }, setFinger = { scope.launch { container.inkPrefs.setDrawWithFinger(it) } },
-            setSmoothing = { scope.launch { container.inkPrefs.setSmoothing(it) } },
-            setKeepOn = { scope.launch { container.settings.setKeepScreenOn(it) } }, setNoteTyping = { scope.launch { container.settings.setNoteTypingFirst(it) } },
-            setWeekMonday = { scope.launch { container.settings.setWeekStartsMonday(it) } }, setReminder = { scope.launch { container.settings.setDefaultReminderMin(it) } },
-            setUiSounds = { scope.launch { container.settings.setUiSounds(it) } }, setMuteInSilent = { scope.launch { container.settings.setMuteInSilent(it) } }, setSnap = { scope.launch { container.inkPrefs.setSnap(it) } },
+            setMode = { scope.launch { s.setMode(it) } }, setPalette = { scope.launch { s.setPalette(it) } }, setHue = { h, st -> scope.launch { s.setHue(h, st) } },
+            setReduce = { scope.launch { s.setReduceEffects(it) } },
+            setSort = { scope.launch { lp.setSort(it) } }, setColumns = { scope.launch { lp.setColumns(it) } }, setShowRecent = { scope.launch { s.setShowRecent(it) } },
+            setPalm = { scope.launch { ip.setPalmRejection(it) } }, setFinger = { scope.launch { ip.setDrawWithFinger(it) } },
+            setSmoothing = { scope.launch { ip.setSmoothing(it) } }, setKeepOn = { scope.launch { s.setKeepScreenOn(it) } },
+            setNoteTyping = { scope.launch { s.setNoteTypingFirst(it) } }, setSnap = { scope.launch { ip.setSnap(it) } },
+            setGestureMap = { scope.launch { ip.setGestureMap(it) } },
+            setWeekMonday = { scope.launch { s.setWeekStartsMonday(it) } }, setReminder = { scope.launch { s.setDefaultReminderMin(it) } },
+            setUiSounds = { scope.launch { s.setUiSounds(it) } }, setMuteInSilent = { scope.launch { s.setMuteInSilent(it) } },
+            onPermissions = onPermissions, onCalibrate = onCalibrate,
         )
     }
-    BackHandler(page != SettingsPage.Root) { page = SettingsPage.Root }
-    val fade = if (NoteriTheme.reducedMotion) androidx.compose.animation.core.snap<Float>() else Motion.standard<Float>(Motion.SHORT_MS)
-    Crossfade(page, animationSpec = fade, label = "settings-page") { p ->
-        val leave = if (p == SettingsPage.Root) onBack else ({ page = SettingsPage.Root })
-        LargeTitleScaffold(title = stringResource(p.title), onBack = leave) {
-            item(key = "page-${p.name}") {
-                androidx.compose.foundation.layout.Column {
-                    when (p) {
-                        SettingsPage.Root -> SettingsRoot(prefs, ink, sort, columns, widgets, actions) { page = it }
-                        SettingsPage.Write -> WritePage(ink, prefs, actions, onCalibrate)
-                        SettingsPage.Look -> AppearancePage(prefs, actions)
-                        SettingsPage.Library -> LibraryPage(sort, columns, prefs, actions)
-                        SettingsPage.Today -> TodayPage(prefs, actions, onPermissions)
-                        SettingsPage.Widget -> WidgetPage(widgets)
-                        SettingsPage.Backup -> BackupPage(container)
-                        SettingsPage.App -> AppPage(container, prefs, onPermissions)
+    SettingsContent(model, actions, onBack, startPage, backup = { BackupPage(container) }, app = { AppPage(model, actions, container) })
+}
+
+/** Monday-first dates of the week containing [d]. */
+internal fun weekOf(d: LocalDate): List<LocalDate> = d.minusDays((d.dayOfWeek.value - 1).toLong()).let { mon -> List(7) { mon.plusDays(it.toLong()) } }
+
+/** Stateless settings UI (screenshot tests drive this directly). [backup] and [app] hold the pages that need the app container. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun SettingsContent(
+    m: SettingsModel, a: SettingsActions, onBack: () -> Unit, startPage: SettingsPage = SettingsPage.Root,
+    backup: @Composable () -> Unit = {}, app: @Composable () -> Unit = {},
+) {
+    val c = NoteriTheme.colors
+    var page by rememberSaveable { mutableStateOf(startPage) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var highlight by remember { mutableStateOf<String?>(null) }
+    var lastDown by remember { mutableStateOf(Offset.Zero) }
+    var reveal by remember { mutableStateOf<Reveal?>(null) }
+    val reduced = NoteriTheme.reducedMotion
+    var revealId by remember { mutableStateOf(0) }
+    val actions = a.copy(setMode = { mode ->
+        if (!reduced && mode != m.prefs.mode) reveal = Reveal(lastDown, c.bg, ++revealId)
+        a.setMode(mode)
+    })
+    BackHandler(page != SettingsPage.Root || searching) { if (searching && page == SettingsPage.Root) { searching = false; query = "" } else page = SettingsPage.Root }
+    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        awaitEachGesture { lastDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position }
+    }) {
+        SharedTransitionLayout {
+            AnimatedContent(
+                page, label = "settings-page",
+                transitionSpec = {
+                    if (reduced) (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None)
+                    else fadeIn(Motion.standard(Motion.MEDIUM_MS)) togetherWith fadeOut(Motion.exit(Motion.SHORT_MS))
+                },
+            ) { p ->
+                val scopes = if (reduced) null else SettingsScopes(this@SharedTransitionLayout, this)
+                CompositionLocalProvider(LocalSettingsScopes provides scopes, LocalHighlight provides highlight) {
+                    val leave = { if (p == SettingsPage.Root) onBack() else { page = SettingsPage.Root; highlight = null } }
+                    LargeTitleScaffold(
+                        title = stringResource(p.title), onBack = leave,
+                        onGear = if (p == SettingsPage.Root && !searching) ({ searching = true }) else null,
+                        endIcon = NoteriIcons.Search, endDescription = stringResource(R.string.settings_search),
+                    ) {
+                        item(key = "page-${p.name}") {
+                            Column(Modifier.fillMaxWidth()) {
+                                if (p == SettingsPage.Root) {
+                                    if (searching) SettingsSearch(query, { query = it }) { e -> highlight = e.id; searching = false; query = ""; page = e.page }
+                                    else SettingsHome(m, actions) { page = it; highlight = null }
+                                } else {
+                                    if (p != SettingsPage.Gestures) PageHeader(p, m)
+                                    val more = highlight?.let { id -> SettingsIndex.all.any { it.id == id && it.more } } == true
+                                    when (p) {
+                                        SettingsPage.Look -> LookPage(m, actions, more)
+                                        SettingsPage.Write -> WritePage(m, actions, more)
+                                        SettingsPage.Gestures -> GesturesPage(m, actions)
+                                        SettingsPage.Today -> TodayPage(m, actions)
+                                        SettingsPage.Sound -> SoundPage(m, actions)
+                                        SettingsPage.Widget -> WidgetPage(m)
+                                        SettingsPage.Backup -> backup()
+                                        SettingsPage.App -> app()
+                                        SettingsPage.Root -> Unit
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+        ThemeReveal(reveal, c.bg) { reveal = null }
+    }
+}
+
+/** The tile's live preview, enlarged on top of its page (shares bounds with the tile for the container transform). */
+@Composable
+private fun PageHeader(page: SettingsPage, m: SettingsModel) {
+    Box(Modifier.fillMaxWidth().padding(top = Space.s).settingsBounds(page).clip(Shapes.card).background(NoteriTheme.colors.surface).padding(Space.m)) {
+        SettingsPreview(page, m, height = SettingsBento.headerHeight)
     }
 }
 
 @Composable
-private fun BackupPage(container: vn.noteri.AppContainer) {
+private fun BackupPage(container: AppContainer) {
     val exportPick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { it?.let(container.backup::exportAll) }
     val openPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(container.backup::open) }
-    val backupFileName = stringResource(R.string.backup_file_name, remember { java.time.LocalDate.now().toString() }) + ".noteri"
+    val backupFileName = stringResource(R.string.backup_file_name, remember { LocalDate.now().toString() }) + ".noteri"
     BackupDialogs(container.backup, container.backup.ui.collectAsState().value)
     SettingsGroup {
-        SettingsRow(NoteriIcons.Archive, stringResource(R.string.backup_all), onClick = { exportPick.launch(backupFileName) })
-        SettingsRow(NoteriIcons.File, stringResource(R.string.backup_restore), onClick = { openPick.launch(arrayOf("*/*")) })
-        SettingsRow(NoteriIcons.Folder, stringResource(R.string.backup_import_old), onClick = { openPick.launch(arrayOf("*/*")) }, last = true)
-    }
-}
-
-@Composable
-private fun AppPage(container: vn.noteri.AppContainer, prefs: AppPrefs, onPermissions: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0)).versionName ?: "" }
-    val upToDate = stringResource(R.string.update_none)
-    val failed = stringResource(R.string.update_failed)
-    val reported = stringResource(R.string.settings_report_done)
-    val checking by container.updates.checking.collectAsState()
-    SettingsGroup {
-        SettingsRow(NoteriIcons.Check, stringResource(R.string.settings_check_update),
-            value = if (checking) stringResource(R.string.update_checking) else null,
-            onClick = {
-                if (!checking) scope.launch {
-                    when (container.updates.check(manual = true)) {
-                        UpdateController.CheckResult.UpToDate -> Toast.makeText(ctx, upToDate, Toast.LENGTH_SHORT).show()
-                        UpdateController.CheckResult.Failed -> Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show()
-                        UpdateController.CheckResult.Available -> Unit
-                    }
-                }
-            })
-        SettingsRow(NoteriIcons.Bell, stringResource(R.string.settings_permissions), onClick = onPermissions)
-        SettingsRow(NoteriIcons.Gear, stringResource(R.string.settings_version), value = version, chevron = false)
-        SettingsRow(NoteriIcons.Copy, stringResource(R.string.settings_report), last = true, onClick = {
-            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Noteri", Diagnostics.text(ctx, version, prefs)))
-            Toast.makeText(ctx, reported, Toast.LENGTH_SHORT).show()
-        })
+        SettingsRow(NoteriIcons.Archive, stringResource(R.string.backup_all), onClick = { exportPick.launch(backupFileName) }, id = SettingsId.BACKUP)
+        SettingsRow(NoteriIcons.File, stringResource(R.string.backup_restore), onClick = { openPick.launch(arrayOf("*/*")) }, id = SettingsId.RESTORE)
+        SettingsRow(NoteriIcons.Folder, stringResource(R.string.backup_import_old), onClick = { openPick.launch(arrayOf("*/*")) }, last = true, id = SettingsId.IMPORT_OLD)
     }
 }

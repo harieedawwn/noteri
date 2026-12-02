@@ -48,11 +48,11 @@ object SmoothingPreview {
 }
 
 @Composable
-fun SmoothingCanvas(smoothing: Float, modifier: Modifier = Modifier) {
+fun SmoothingCanvas(smoothing: Float, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = SettingsDims.strokePreviewHeight) {
     val pts = remember(smoothing) { SmoothingPreview.points(smoothing) }
     val paper = PaperColors.all[0]
     val line = PaperColors.lineInk
-    Canvas(modifier.fillMaxWidth().height(SettingsDims.strokePreviewHeight).clip(Shapes.field).background(paper)) {
+    Canvas(modifier.fillMaxWidth().height(height).clip(Shapes.field).background(paper)) {
         val step = SettingsDims.strokePreviewLine.toPx()
         var y = step; while (y < size.height) { drawLine(line, Offset(0f, y), Offset(size.width, y), Sizes.hairline.toPx()); y += step }
         val pad = SettingsDims.strokePreviewPad.toPx()

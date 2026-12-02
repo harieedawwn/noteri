@@ -32,14 +32,14 @@ val LightColors = NoteriColors(
     surface = Color(0xFFFFFFFF),
     surface2 = Color(0xFFEDEAE4),
     ink = Ink,
-    ink2 = Color(0xFF6B6F78),
+    ink2 = Color(0xFF60646D),
     line = Ink.copy(alpha = 0.08f),
     accent = Color(0xFF2F4FD0),
     onAccent = Color(0xFFFFFFFF),
     material = Color.White.copy(alpha = 0.74f),
     materialOpaque = Color(0xFFF1EEE8),
     materialBorder = Ink.copy(alpha = 0.06f),
-    danger = Color(0xFFC2412D),
+    danger = Color(0xFFB93B28),
     isDark = false,
 )
 

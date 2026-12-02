@@ -438,4 +438,33 @@
     <string name="gesture_colors">Mở bảng màu</string>
     <string name="gesture_cursor">Bật con trỏ</string>
     <string name="gesture_none">Không làm gì</string>
+    <!-- P23: settings v3 -->
+    <string name="settings_gestures">Cử chỉ</string>
+    <string name="settings_sound">Âm thanh</string>
+    <string name="settings_more">Thêm</string>
+    <string name="settings_palette">Bảng màu</string>
+    <string name="settings_search">Tìm trong cài đặt</string>
+    <string name="settings_search_hint">Tìm trong cài đặt</string>
+    <string name="settings_search_none">Không có mục nào khớp. Thử từ khác.</string>
+    <string name="theme_dim">Dịu</string>
+    <string name="mode_system">Theo máy</string>
+    <string name="palette_hue">Sắc</string>
+    <string name="palette_strength">Độ đậm của sắc trên nền</string>
+    <string name="palette_pure">Màu thuần</string>
+    <string name="palette_n">Bảng màu %1$d</string>
+    <string name="sum_widgets_set">%1$d đang đặt</string>
+    <string name="sum_backup_short">Xuất và khôi phục</string>
+    <string name="sum_app_new">Có bản mới · %1$s</string>
+    <string name="sum_app_latest">Mới nhất · %1$s</string>
+    <string name="sum_offset_on">Độ lệch đang bật</string>
+    <string name="sum_offset_off">Độ lệch chưa chỉnh</string>
+    <string name="sum_gesture_two">Chạm 2 ngón: %1$s</string>
+    <string name="sum_cal_linked">Google Lịch đã nối</string>
+    <string name="sum_cal_unlinked">Chưa nối Google Lịch</string>
+    <string name="gestures_pad">Chạm thử bằng nhiều ngón</string>
+    <string name="gestures_pad_hint">Cử chỉ nhận ra sẽ hiện ở đây</string>
+    <string name="gestures_seen">%1$d ngón: %2$s</string>
+    <string name="gesture_tap_n">Chạm %1$d ngón</string>
+    <string name="gesture_double_n">Chạm đúp %1$d ngón</string>
+    <string name="gestures_reset">Đặt lại mặc định</string>
 </resources>

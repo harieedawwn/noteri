@@ -16,6 +16,9 @@ private val Context.store by preferencesDataStore("settings")
 
 enum class ThemeMode { System, Light, Dark }
 
+/** What the user picks in Giao diện. Stored as [ThemeMode] + a "dim" flag (Dịu counts as Dark for older readers such as widgets). */
+enum class AppMode { Light, Dim, Dark, System }
+
 /** Immutable snapshot of everything the app shell reads. */
 data class AppPrefs(
     val theme: ThemeMode = ThemeMode.System,
@@ -37,7 +40,17 @@ data class AppPrefs(
     val defaultReminderMin: Int = 10,
     val uiSounds: Boolean = true,
     val muteInSilent: Boolean = false,
-)
+    /** Dịu: soft grey surfaces, only meaningful while [theme] is Dark. */
+    val dim: Boolean = false,
+    /** 0..11 = the palettes of core/design/Palettes, 12 = pure hue ([hue] + [strength]). */
+    val palette: Int = 0,
+    val hue: Float = 220f,
+    val strength: Float = 0.5f,
+) {
+    val mode: AppMode get() = when (theme) {
+        ThemeMode.System -> AppMode.System; ThemeMode.Light -> AppMode.Light; ThemeMode.Dark -> if (dim) AppMode.Dim else AppMode.Dark
+    }
+}
 
 /** DataStore-backed app settings. Writes are atomic (DataStore). */
 class AppSettings(private val context: Context) {
@@ -60,11 +73,21 @@ class AppSettings(private val context: Context) {
             defaultReminderMin = p[REMIND_MIN] ?: 10,
             uiSounds = p[UI_SOUNDS] ?: true,
             muteInSilent = p[MUTE_IN_SILENT] ?: false,
+            dim = p[DIM] ?: false,
+            palette = (p[PALETTE] ?: 0).coerceIn(0, 12),
+            hue = (p[HUE] ?: 220f).coerceIn(0f, 360f),
+            strength = (p[STRENGTH] ?: 0.5f).coerceIn(0f, 1f),
         )
     }
 
     suspend fun current(): AppPrefs = flow.first()
     suspend fun setTheme(m: ThemeMode) = edit { it[THEME] = m.name }
+    suspend fun setMode(m: AppMode) = edit {
+        it[THEME] = when (m) { AppMode.Light -> ThemeMode.Light; AppMode.System -> ThemeMode.System; else -> ThemeMode.Dark }.name
+        it[DIM] = m == AppMode.Dim
+    }
+    suspend fun setPalette(index: Int) = edit { it[PALETTE] = index.coerceIn(0, 12) }
+    suspend fun setHue(h: Float, strength: Float) = edit { it[PALETTE] = 12; it[HUE] = h; it[STRENGTH] = strength }
     suspend fun setReduceEffects(v: Boolean) = edit { it[REDUCE] = v }
     suspend fun setOnboardingDone() = edit { it[ONBOARDED] = true }
     suspend fun snooze(code: Int, until: Long) = edit { it[SNOOZE_CODE] = code; it[SNOOZE_UNTIL] = until }
@@ -85,6 +108,10 @@ class AppSettings(private val context: Context) {
     }
 
     private companion object {
+        val DIM = booleanPreferencesKey("theme_dim")
+        val PALETTE = intPreferencesKey("palette")
+        val HUE = androidx.datastore.preferences.core.floatPreferencesKey("palette_hue")
+        val STRENGTH = androidx.datastore.preferences.core.floatPreferencesKey("palette_strength")
         val THEME = stringPreferencesKey("theme")
         val REDUCE = booleanPreferencesKey("reduce_effects")
         val ONBOARDED = booleanPreferencesKey("onboarding_done")

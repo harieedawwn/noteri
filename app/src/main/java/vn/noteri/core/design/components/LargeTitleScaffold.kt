@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import vn.noteri.R
 import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.desk
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -53,6 +54,8 @@ fun LargeTitleScaffold(
     subtitle: String? = null,
     onGear: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    endIcon: androidx.compose.ui.graphics.vector.ImageVector = NoteriIcons.Gear,
+    endDescription: String? = null,
     listState: LazyListState = rememberLazyListState(),
     bottomPadding: androidx.compose.ui.unit.Dp = Space.xxxl,
     content: LazyListScope.() -> Unit,
@@ -68,7 +71,7 @@ fun LargeTitleScaffold(
             else (listState.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().background(c.bg)) {
+    Box(modifier.fillMaxSize().desk()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -77,7 +80,7 @@ fun LargeTitleScaffold(
             item(key = "large-title") { LargeTitleText(title, subtitle) { collapse } }
             content()
         }
-        LargeTitleChrome(title, { collapse }, onBack, onGear)
+        LargeTitleChrome(title, { collapse }, onBack, onGear, endIcon, endDescription)
     }
 }
 
@@ -86,7 +89,10 @@ fun LargeTitleScaffold(
 val LocalGearDot = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable
-internal fun LargeTitleChrome(title: String, collapse: () -> Float, onBack: (() -> Unit)?, onGear: (() -> Unit)?) {
+internal fun LargeTitleChrome(
+    title: String, collapse: () -> Float, onBack: (() -> Unit)?, onGear: (() -> Unit)?,
+    endIcon: androidx.compose.ui.graphics.vector.ImageVector = NoteriIcons.Gear, endDescription: String? = null,
+) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -111,9 +117,9 @@ internal fun LargeTitleChrome(title: String, collapse: () -> Float, onBack: (() 
                     Modifier.align(Alignment.BottomStart).padding(start = Space.s))
             }
             if (onGear != null) {
-                IconTap(NoteriIcons.Gear, stringResource(R.string.settings), onGear,
+                IconTap(endIcon, endDescription ?: stringResource(R.string.settings), onGear,
                     Modifier.align(Alignment.BottomEnd).padding(end = Space.s))
-                if (LocalGearDot.current) {
+                if (LocalGearDot.current && onGear != null && endIcon == NoteriIcons.Gear) {
                     Box(Modifier.align(Alignment.BottomEnd).padding(end = Space.s + Space.m, bottom = Space.xs + Space.s)
                         .size(Space.s).background(c.danger, CircleShape))
                 }

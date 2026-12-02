@@ -45,8 +45,8 @@ The user's words: giống app xịn như Apple Music, nhìn expensive, gọn, b�
   Giao diện, Viết và vẽ, Hôm nay và thông báo, Widget, Sao lưu, Ứng dụng (cập nhật, phiên bản, quyền).
 
 ## Tokens
-Light: bg #F7F5F0 · surface #FFFFFF · surface2 #EDEAE4 · ink #16181D · ink2 #6B6F78 · line ink@8% ·
-accent #2F4FD0 / on #FFFFFF · material rgba(255,255,255,.74) · danger #C2412D.
+Light: bg #F7F5F0 · surface #FFFFFF · surface2 #EDEAE4 · ink #16181D · ink2 #60646D (was #6B6F78: 4.2:1 on surface2, P23 contrast test) · line ink@8% ·
+accent #2F4FD0 / on #FFFFFF · material rgba(255,255,255,.74) · danger #B93B28 (was #C2412D: 4.3:1 on surface2).
 Dark (first-class, Apple Music-like): bg #0D0E11 · surface #17191E · surface2 #22242A · ink #F2F0EC · ink2 #9A9DA6 ·
 line white@8% · accent #8EA4FF / on #0E1430 · material rgba(30,32,38,.72). Dark: no shadows; page thumbnails keep
 their paper colours (pages are paper, not UI).

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,6 +49,20 @@ import vn.noteri.core.design.Space
 import vn.noteri.core.sound.UiSound
 import vn.noteri.core.sound.soundClick
 
+/** Id of the row the search just jumped to; that row flashes once in the accent colour. */
+val LocalHighlight = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+@Composable
+fun Modifier.flash(id: String?): Modifier {
+    if (id == null || LocalHighlight.current != id) return this
+    val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { a.animateTo(0f, vn.noteri.core.design.Motion.standard(vn.noteri.core.design.SettingsMotion.HIGHLIGHT_MS)) }
+    val tint = NoteriTheme.colors.accent
+    return this.drawBehind { drawRect(tint.copy(alpha = HIGHLIGHT_ALPHA * a.value)) }
+}
+
+private const val HIGHLIGHT_ALPHA = 0.18f
+
 /** White rounded group of rows (docs/DESIGN.md "Cài đặt"): no section captions, rows carry their own titles. */
 @Composable
 fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -60,38 +75,11 @@ private fun RowLine(show: Boolean) {
     if (show) Box(Modifier.fillMaxWidth().height(Sizes.hairline).background(NoteriTheme.colors.line))
 }
 
-/** Root row: coloured icon tile, title, one-line live [summary], chevron. */
-@Composable
-fun NavRow(icon: ImageVector, tile: Color, title: String, summary: String, last: Boolean, onClick: () -> Unit) {
-    val c = NoteriTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = Sizes.touch + Space.m).soundClick(UiSound.Tap).clickable(onClick = onClick)
-            .padding(start = Space.l),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(Sizes.iconTile).background(tile, Shapes.field), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(Sizes.iconSmall))
-        }
-        Column(Modifier.weight(1f).padding(start = Space.m)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = Sizes.touch + Space.m - Sizes.hairline).padding(end = Space.l),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = Space.m)) {
-                    Text(title, style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis)
-                    Text(summary, style = NoteriTheme.type.label, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(NoteriIcons.Chevron, null, tint = c.ink2, modifier = Modifier.padding(start = Space.s).size(Sizes.iconSmall))
-            }
-            RowLine(!last)
-        }
-    }
-}
-
 /** Switch row: bold title, optional one-line explanation (only where the name is not enough). */
 @Composable
-fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, last: Boolean, description: String? = null) {
+fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, last: Boolean, description: String? = null, id: String? = null) {
     val c = NoteriTheme.colors
-    Column(Modifier.fillMaxWidth().soundClick(UiSound.Toggle).clickable { onChange(!checked) }.padding(start = Space.l)) {
+    Column(Modifier.fillMaxWidth().flash(id).soundClick(UiSound.Toggle).clickable { onChange(!checked) }.padding(start = Space.l)) {
         Row(Modifier.fillMaxWidth().heightIn(min = Sizes.touch + Space.m).padding(end = Space.l), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = Space.m)) {
                 Text(title, style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
@@ -105,9 +93,9 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, last
 
 /** A titled card holding a control that shows its effect (segmented choice, slider, picker). */
 @Composable
-fun ChoiceCard(title: String, modifier: Modifier = Modifier, description: String? = null, value: String? = null, content: @Composable () -> Unit) {
+fun ChoiceCard(title: String, modifier: Modifier = Modifier, description: String? = null, value: String? = null, id: String? = null, content: @Composable () -> Unit) {
     val c = NoteriTheme.colors
-    Column(modifier.padding(top = Space.l).fillMaxWidth().clip(Shapes.card).background(c.surface).padding(Space.l)) {
+    Column(modifier.padding(top = Space.l).fillMaxWidth().clip(Shapes.card).background(c.surface).flash(id).padding(Space.l)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink, modifier = Modifier.weight(1f, fill = false))
             if (value != null) Text(value, style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(start = Space.m))
@@ -127,10 +115,11 @@ fun SettingsRow(
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     last: Boolean = false,
+    id: String? = null,
 ) {
     val c = NoteriTheme.colors
     Row(
-        modifier.fillMaxWidth().then(if (onClick != null) Modifier.soundClick(UiSound.Tap).clickable(onClick = onClick) else Modifier)
+        modifier.fillMaxWidth().flash(id).then(if (onClick != null) Modifier.soundClick(UiSound.Tap).clickable(onClick = onClick) else Modifier)
             .padding(start = Space.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -182,48 +171,21 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     }
 }
 
-/** Theme picker card: three miniature app previews (Sáng / Tối / Tự động), the chosen one ringed in the accent. */
-@Composable
-fun ThemePicker(selected: ThemeMode, onPick: (ThemeMode) -> Unit, labels: Map<ThemeMode, String>) {
-    val c = NoteriTheme.colors
-    Row(Modifier.padding(top = Space.l).fillMaxWidth().clip(Shapes.card).background(c.surface).padding(Space.m),
-        horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-        listOf(ThemeMode.Light, ThemeMode.Dark, ThemeMode.System).forEach { mode ->
-            val on = mode == selected
-            Column(
-                Modifier.weight(1f).soundClick(UiSound.Tool).clickable { onPick(mode) }.semantics { this.selected = on; role = Role.RadioButton },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s),
-            ) {
-                Box(
-                    Modifier.fillMaxWidth().height(THEME_PREVIEW_H).clip(Shapes.field)
-                        .border(if (on) Sizes.ringBold else Sizes.hairline, if (on) c.accent else c.line, Shapes.field),
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        when (mode) {
-                            ThemeMode.Light -> drawMini(LightColors, 0f, size.width)
-                            ThemeMode.Dark -> drawMini(DarkColors, 0f, size.width)
-                            ThemeMode.System -> { drawMini(LightColors, 0f, size.width / 2); drawMini(DarkColors, size.width / 2, size.width) }
-                        }
-                    }
-                }
-                Text(labels.getValue(mode), style = NoteriTheme.type.label.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (on) c.accent else c.ink, maxLines = 1)
-            }
-        }
-    }
-}
-
-private val THEME_PREVIEW_H = Sizes.touch * 2
-
-/** A tiny page (title bar, two cards, dock pill) in palette [p], visible only between [from] and [to] px. */
-private fun DrawScope.drawMini(p: NoteriColors, from: Float, to: Float) = clipRect(from, 0f, to, size.height) {
-    val w = size.width; val h = size.height; val r = CornerRadius(SettingsDims.miniCardRadius.toPx())
-    drawRect(p.bg)
-    drawRoundRect(p.ink, Offset(w * 0.10f, h * 0.12f), Size(w * 0.44f, SettingsDims.miniBarHeight.toPx()), CornerRadius(SettingsDims.miniBarRadius.toPx()))
-    drawRoundRect(p.surface, Offset(w * 0.10f, h * 0.32f), Size(w * 0.34f, h * 0.34f), r)
-    drawRoundRect(p.surface, Offset(w * 0.56f, h * 0.32f), Size(w * 0.34f, h * 0.46f), r)
-    drawRoundRect(p.surface, Offset(w * 0.28f, h * 0.86f - SettingsDims.miniPillHeight.toPx() / 2), Size(w * 0.44f, SettingsDims.miniPillHeight.toPx()), CornerRadius(SettingsDims.miniPillRadius.toPx()))
-}
-
 @Composable
 fun SettingsDivider() = RowLine(true)
+
+/** "Thêm" header: advanced items stay folded under it until opened (or until search jumps to one of them). */
+@Composable
+fun MoreSection(open: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val c = NoteriTheme.colors
+    Row(
+        Modifier.padding(top = Space.l).fillMaxWidth().clip(Shapes.chip).soundClick(UiSound.Tap).clickable(onClick = onToggle)
+            .heightIn(min = Sizes.touchMin).padding(horizontal = Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(androidx.compose.ui.res.stringResource(vn.noteri.R.string.settings_more), style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.accent,
+            modifier = Modifier.weight(1f))
+        Icon(if (open) NoteriIcons.ArrowUp else NoteriIcons.ArrowDown, null, tint = c.accent, modifier = Modifier.size(Sizes.iconSmall))
+    }
+    if (open) content()
+}

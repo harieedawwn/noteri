@@ -25,13 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import vn.noteri.core.design.AccentPalette
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.sound.UiSoundPlayer
 import vn.noteri.feature.intro.IntroGate
 import vn.noteri.feature.intro.IntroScreen
 import vn.noteri.feature.settings.AppPrefs
-import vn.noteri.feature.settings.ThemeMode
 import vn.noteri.feature.update.UpdateHost
 import vn.noteri.nav.NoteriNavHost
 
@@ -54,25 +52,17 @@ class MainActivity : ComponentActivity() {
             val first = firstState
             if (first != null) {
                 val p = prefs ?: first
-                val dark = when (p.theme) {
-                    ThemeMode.System -> isSystemInDarkTheme()
-                    ThemeMode.Light -> false
-                    ThemeMode.Dark -> true
-                }
+                val look = vn.noteri.core.data.settings.ThemeRepository.look(p, isSystemInDarkTheme())
+                val dark = look.colors.isDark
                 SideEffect {
                     val s = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                     enableEdgeToEdge(s, s)
-                }
-                val seed = when (p.accentIndex) {
-                    0 -> null
-                    AccentPalette.CUSTOM_INDEX -> androidx.compose.ui.graphics.Color(p.customAccent)
-                    else -> AccentPalette.presets[p.accentIndex]
                 }
                 SideEffect { UiSoundPlayer.setEnabled(p.uiSounds); UiSoundPlayer.setMuteInSilent(p.muteInSilent) }
                 // Cold start only: the intro plays once per process, never on return from background or rotation.
                 var intro by remember { mutableStateOf(!IntroGate.played) }
                 LaunchedEffect(intro) { if (!intro) UiSoundPlayer.load(applicationContext) }
-                NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, accentSeed = seed) {
+                NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, look = look) {
                     Box(Modifier.fillMaxSize()) {
                         NoteriNavHost(onboardingDone = first.onboardingDone)
                         UpdateHost()

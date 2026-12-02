@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import vn.noteri.core.design.desk
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -49,7 +50,7 @@ fun LargeTitleGridScaffold(
             else (state.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().background(c.bg)) {
+    Box(modifier.fillMaxSize().desk()) {
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(columns),
             state = state,
