@@ -11,3 +11,5 @@
 ## Đã xong
 - (P14) Đọc màn hình (TalkBack) nhận ra tiêu đề lớn; bật "Giảm hiệu ứng" thì hộp thoại cập nhật không co giãn nữa.
 - (P14) Widget lịch/tuần/tháng: chữ không còn phóng theo cỡ chữ hệ thống quá 1.15×, nhãn sự kiện xuống dòng (tối đa 3 dòng) thay vì "…" ngay.
+
+## 2026-12-02 (manager): all 16 user points are planned in P17–P26 (docs/spec/v3/). Nothing open here.

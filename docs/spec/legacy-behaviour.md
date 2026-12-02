@@ -56,3 +56,23 @@ Object bar: Độ mờ, Chữ lớn/nhỏ, Lên trên/Xuống dưới, Khóa, G�
 (Thưa/Vừa/Sát) and the dark board paper colour. Move up a level / "Ngoài cùng". Folder icon chooser. "Lưu màu hiện tại".
 Editor "Khóa trang vào giữa" and "Vừa khung". Arrow/edge line styles + heads + width. Audio "Nghe thử" in the recorder.
 Rename from the editor title. PDF magnet snap after fling. Relative times on items.
+
+## Second walkthrough (2026-12-02, headless Chrome + beautified code) — details that matter
+- **Cursor mode** (`sel` tool, 08-tools-mindmap.js ~line 690): tapping "Chọn" while active toggles `compact`; compact dock
+  shows only the cursor button. In cursor mode one finger pans the page (10-gestures-draw.js: `P.pan`), holding still
+  350ms starts a lasso (`P.lqT`), tapping objects selects them, double tap = fit (`fitPg`), locked objects pan.
+  New pages open in cursor + compact mode. The dock itself is draggable by its cursor button (drop at an edge = vertical).
+- **Palm rule**: once a stylus was seen (`T.stylus`), finger touches never draw; they pan/zoom (old setting text).
+- **Two-finger tap = undo, three-finger tap = redo** (`taps` + `tapT0`, < 260ms, movement < 10px).
+- **Text tool**: first tap shows a ghost "Nhập văn bản…" at the point; tapping the ghost creates the text box.
+- **Highlighter** (`hl`, called "Bút dạ" in the old app) uses hold-to-straighten (`hsInit`), drawn on a separate canvas
+  with `mix-blend-mode: multiply` — but images are DOM elements above it, which is why it washed uploaded images.
+- **Eraser popup**: "Từng phần" (partial) and "Cả nét" (whole stroke) + size.
+- **Mind map** (`mm*`): tap empty = node (edit text), "+" under a selected node adds a child, an edge handle links nodes,
+  dropping a node on another groups them ("Tên nhóm…"), popup: line style (thẳng/cong/gấp khúc), arrow head, thickness,
+  node colour, "Sắp xếp tự động". Node object bar: A− A+, 8 colours + custom, duplicate, front, back, lock, delete.
+- **Recorder** (04-audio.js `recHold`): hold to record, slide left ≥ 56px cancel, slide right ≥ 56px lock, tap < 320ms = lock;
+  locked UI: Xóa / Lưu / Nghe thử; then name it; it becomes an audio card in the library.
+- **Settings sheet** (one long sheet): Nền sáng/xám/tối + hue bar + "Độ đậm của sắc trên nền", palettes, ảnh nền,
+  chống chạm tay, giấy note mở sẵn gõ chữ, hít căn chỉnh (Tắt/Vừa/Tối đa with explanations), cỡ chữ khi gõ, sắp xếp file,
+  rung, tắt animation, giao diện kính, giữ màn hình sáng, sao lưu.

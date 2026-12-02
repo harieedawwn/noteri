@@ -1,4 +1,15 @@
-# Noteri design v2 (locked 2026-12-01, supersedes v1 "Góc bàn học")
+# Noteri design v2 (locked 2026-12-01) + v3 changes (2026-12-02)
+
+## v3 changes (override anything below that disagrees)
+- Tabs are "Thư viện" and "Lịch" (the Hôm nay page is replaced by the calendar, docs/spec/v3/calendar.md).
+- Editor dock: Con trỏ, Bút, Bút đánh dấu, Tẩy, Chữ, Ảnh, Giấy note, Sơ đồ tư duy. No "Bút dạ". New pages open in cursor
+  mode with the compact dock. Popups use theme ink colours (never hardcoded black).
+- Settings home is a live bento of tiles (docs/spec/v3/settings-themes.md, artboard SettingsV3); no phone-style list.
+- Modes: Sáng, Dịu, Tối, Theo máy; 12 unnamed palettes with light "bonus" desk patterns + a pure-hue slider.
+- Highlighter composites over everything on the page (multiply on light, screen on dark) and under pen ink.
+- Library on phones: 2 columns by default; titles up to 2 lines; untitled pages show a date-time title.
+- Launcher icon art ≈ 58% of the tile (scale 0.92). Intro and transitions: docs/spec/v3/motion.md.
+- Preview canvas page "v3: nâng cấp toàn diện" is the visual reference for all of the above.
 
 Preview: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — artboards Main (Thư viện ↔ Hôm nay ↔ editor),
 Widgets, WidgetConfig, Update, Calibrate. Match them; when this file and the preview disagree, this file wins.

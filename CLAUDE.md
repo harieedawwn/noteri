@@ -37,8 +37,8 @@ is the update check (docs/spec/update-and-permissions.md).
 - `core/model/` plain immutable data (Doc, Folder, Page, Stroke refs, PageObject sealed types)
 - `core/data/` Room db, DAOs, `files/` doc storage, `settings/` DataStore
 - `feature/library/` home grid, folders, search, drag
-- `feature/today/` Hôm nay page; `cards/` = one file per card type + `CardRegistry.kt`
-- `feature/editor/` `canvas/` render, `input/` pointer pipeline + pen offset, `tools/`, `objects/`
+- `feature/calendar/` Lịch tab (Ngày/Tuần/Tháng, quick add, timetable) — replaces `feature/today/` in P19
+- `feature/editor/` `canvas/` render (RenderNode layers), `input/` pointer pipeline, pen offset, smoothing, `MultiTapDetector`, `tools/`, `objects/` (mind map), `select/`
 - `feature/pdf/` PDF render, tiles, cache · `feature/calibrate/` pen offset screen
 - `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri) · `feature/export/`
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
@@ -57,7 +57,7 @@ is the update check (docs/spec/update-and-permissions.md).
 
 ## Docs
 - Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
-- Look and motion: `docs/DESIGN.md` (locked). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
+- v3 overhaul specs: `docs/spec/v3/` (start at README.md). Look and motion: `docs/DESIGN.md` (locked). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
 - Design preview (v2, Apple-Music-like): https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — compare your screenshots with it.
 
 ## Compact instructions

@@ -1,4 +1,4 @@
-Status: TODO
+Status: DONE
 Needs: P14
 Touches: app/src/main/java/vn/noteri/core/design/**, app/src/main/java/vn/noteri/feature/settings/**, app/src/main/java/vn/noteri/MainActivity.kt, app/src/main/java/vn/noteri/widget/WidgetTheme.kt, app/src/main/res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — a token system change: every screen must stay readable (contrast tests) in ~30 palettes
@@ -29,3 +29,5 @@ DESIGN.md note that the grey theme was dropped; update DESIGN.md Tokens with a "
 - [ ] Grey theme and all legacy palettes selectable, persisted, applied without restart; contrast test green.
 - [ ] Screenshots: library + settings in gray, butter, one dark palette, custom hue; 360dp, font 1.3.
 ## Log
+
+- 2026-12-02 manager: superseded by P23 (settings v3 + themes). Do not run.

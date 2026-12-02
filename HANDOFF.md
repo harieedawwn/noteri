@@ -30,7 +30,17 @@ Design preview (approved direction, iterate there first for UI questions): https
    from backup once. Remind the user at P09.
 2. Allow Claude Code network domains (see CLAUDE.md) so executors can build and screenshot locally.
 
-## Next
+## Next (2026-12-02, v3 overhaul)
+User tested P01–P16: likes the low ink latency, the smart pen offset and that their handwriting looks nice — KEEP these.
+16 requests (Vietnamese) → specs in docs/spec/v3/, preview canvas page "v3: nâng cấp toàn diện", phases P17–P26.
+Order: P17 → (P18 ∥ P19) → (P20 ∥ P21) → (P22 ∥ P23) → P24 → P25 → P26. P16 superseded by P23.
+Root causes already found (fixes.md, ink-quality.md, motion.md): undo scrolls the camera; calibration path never
+breaks between strokes; sounds use the ring stream and skip when the phone is silent; page ink is one capped bitmap
+(pixelated zoom); highlighter multiplies against a transparent layer on PDF/image pages; the editor surface cannot be
+transformed in shared-bounds transitions and the arrow back uses a different path than system back.
+The user explicitly asked the manager to explore the old app thoroughly; findings appended to docs/spec/legacy-behaviour.md.
+
+## Earlier notes
 State 2026-12-01 (P14 done): P01–P15 DONE. Next: P16 theme palettes. Compose stability: `app/compose_stability.conf`
 marks java.time stable; `./gradlew compileDebugKotlin -PcomposeReports` writes reports to app/build/compose_reports.
 Baseline profile skipped (no emulator CI job yet). Keystore: still the dev key; only matters before Google Play.
