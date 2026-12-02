@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-02T10:18Z
 Needs: -
 Touches: app/src/main/java/vn/noteri/feature/editor/{EditorViewModel.kt,EditorScreen.kt,ui/**,tools/**}, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/core/sound/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/design/components/**, app/src/main/java/vn/noteri/feature/today/**, app/src/main/java/vn/noteri/nav/home/**, app/src/main/java/vn/noteri/feature/update/**, app/src/main/res/{drawable,mipmap-anydpi-v26,values}/**, app/src/test/**, release/**
 Model: Sonnet 5.5 · medium — ten small fixes whose root causes are already found and written down
