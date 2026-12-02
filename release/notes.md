@@ -1,4 +1,5 @@
-Màn mở app mới: túi giấy nảy lên, tờ giấy trượt ra, rồi thu gọn mượt vào app.
-Nút mũi tên quay lại và thao tác vuốt quay lại giờ chạy giống hệt nhau.
-Mở và đóng vở: trang phóng to từ ảnh bìa và thu về đúng chỗ, không còn chớp đen.
-Chuyển giữa Thư viện và Lịch mượt hơn, tiếng "lật trang" phát khi đã dừng hẳn.
+Tìm ghi chú theo chữ bạn viết tay (bật trong Cài đặt, mục Viết và vẽ).
+Trang chưa đặt tên tự lấy dòng chữ đầu làm tên.
+Giữ biểu tượng Noteri để mở nhanh Ghi nhanh, Trang mới, Ghi âm, Lịch hôm nay; có thêm ô Ghi nhanh ở thanh cài đặt nhanh.
+Mở lại ghi chú đúng trang, đúng mức phóng to; Thư viện có hàng "Mở lại" 5 ghi chú gần nhất.
+Tự sao lưu mỗi tuần vào thư mục bạn chọn; việc có giờ tự nhắc, ngày quan trọng nhắc lúc 7:00.

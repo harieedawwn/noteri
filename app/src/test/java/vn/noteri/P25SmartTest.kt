@@ -95,7 +95,7 @@ class P25SmartTest {
 
     @Test fun snippetCentresOnTheHitAndTitleTakesTheFirstLine() {
         val text = "Bài giảng tuần ba về dãy số. Cấp số cộng có công sai d không đổi, số hạng tổng quát u_n = u_1 + (n-1)d. Hết."
-        val s = PageTextQuery.snippet(text, "cấp số")
+        val s = PageTextQuery.snippet(text, "cấp số", radius = 14)
         assertTrue(s, "Cấp số cộng" in s)
         assertTrue(s.startsWith("…") && s.endsWith("…"))
         assertEquals("Bài giảng tuần ba về dãy số", PageTextQuery.title("\nBài giảng tuần ba về dãy số\nCấp số cộng"))

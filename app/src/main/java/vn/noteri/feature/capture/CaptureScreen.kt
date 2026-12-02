@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import vn.noteri.R
 import vn.noteri.core.data.settings.InkSettings
@@ -70,7 +69,7 @@ fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit)
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.statusBarsPadding().navigationBarsPadding().padding(Space.m).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.8f)
+            Modifier.statusBarsPadding().navigationBarsPadding().padding(Space.m).widthIn(max = Sizes.sheetMaxWidth).fillMaxWidth().fillMaxHeight(0.8f)
                 .clip(Shapes.sheet).background(c.surface)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
         ) {
@@ -81,7 +80,7 @@ fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit)
                         Modifier.size(Sizes.touchMin).clip(CircleShape).clickable { color = col }.semantics { role = Role.RadioButton; contentDescription = "" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(if (color == col) 22.dp else 16.dp).clip(CircleShape).background(Color(col)))
+                        Box(Modifier.size(if (color == col) Sizes.icon else Sizes.iconSmall).clip(CircleShape).background(Color(col)))
                     }
                 }
                 Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable(enabled = session.canUndo) { session.undo(); tick++ }, contentAlignment = Alignment.Center) {

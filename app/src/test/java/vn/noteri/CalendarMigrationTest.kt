@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.db.MIGRATION_3_4
+import vn.noteri.core.data.db.MIGRATION_5_6
 import vn.noteri.core.data.today.MIGRATION_1_2
 import vn.noteri.core.data.today.MIGRATION_2_3
 import vn.noteri.core.data.today.MIGRATION_4_5
@@ -50,7 +51,7 @@ class CalendarMigrationTest {
             db.version = 4
         }
         val room = Room.databaseBuilder(ctx, AppDatabase::class.java, "migr.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).allowMainThreadQueries().build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).allowMainThreadQueries().build()
         runBlocking {
             val m = room.dayMarks().get("2027-03-02")!!
             assertEquals(3, m.color); assertEquals("Thi giữa kỳ", m.note); assertFalse(m.important)
