@@ -55,9 +55,11 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
         onCreated(repo.createDoc(DocKind.NOTE, "", paper, folderId).id)
     }
 
-    fun createFolder(name: String, parentId: String?) = viewModelScope.launch {
-        val color = data.value.folders.size % FOLDER_COLORS
-        repo.createFolder(name, parentId, color)
+    /** Colour the next new folder gets by default (cycles through the palette). */
+    fun nextFolderColor(): Int = data.value.folders.size % FOLDER_COLORS
+
+    fun createFolder(name: String, parentId: String?, color: Int = nextFolderColor(), icon: Int = 0) = viewModelScope.launch {
+        repo.createFolder(name, parentId, color, icon)
     }
 
     fun rename(doc: Doc, title: String) = viewModelScope.launch { repo.renameDoc(doc.id, title) }

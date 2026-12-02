@@ -96,7 +96,7 @@ fun LibraryOverlays(
     vn.noteri.feature.backup.BackupDialogs(backup, backup.ui.collectAsState().value)
     when (ov) {
         null -> Unit
-        Overlay.Create -> NoteriSheet(state::close) {
+        Overlay.Create -> NoteriSheet(state::close, stringResource(R.string.add_new)) {
             val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
             val container = remember { (appCtx as vn.noteri.App).container }
             val recState = container.recorder.state.collectAsState().value
@@ -133,9 +133,8 @@ fun LibraryOverlays(
                 ) { Text(stringResource(R.string.create_confirm), style = NoteriTheme.type.headline) }
             }
         }
-        Overlay.NewFolder -> NameDialog(
-            stringResource(R.string.create_folder), "", stringResource(R.string.create_confirm),
-            { vm.createFolder(it, parentId); state.close() }, state::close,
+        Overlay.NewFolder -> NewFolderSheet(
+            remember { vm.nextFolderColor() }, { name, color, icon -> vm.createFolder(name, parentId, color, icon); state.close() }, state::close,
         )
         is Overlay.Menu -> NoteriSheet(state::close, targetName(ov.target)) { MenuRows(ov.target, targetName(ov.target), state, vm, onOpen, soon) }
         is Overlay.Rename -> {

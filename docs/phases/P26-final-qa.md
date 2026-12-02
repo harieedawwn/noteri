@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-02T15:58Z
+Status: PARTIAL
 Needs: P21, P22, P25
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — whole-app taste, parity and performance review; judgment over volume
@@ -14,3 +14,13 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
 ## Done when
 - [ ] Every Done-when of P17–P25 re-checked. Report ends with a 10-line device test checklist.
 ## Log
+- 2026-12-02 (part 1, user requests): closing a page by back gesture no longer re-sorts the library under the moving
+  page: the PostExit save is now `save(quiet = true)` (ink files only); the library row + thumbnail update in onCleared,
+  after the transition. ProgressCornerShape returns Outline.Rounded (no Path per frame). New "Tạo mới" sheet
+  (CreateSheet.kt + CreateArt.kt, tokens in core/design/CreateDims.kt): hero tiles Trang mới / Ghi âm, 2×2 grid, per-kind
+  tint, canvas art (audio bars + page wave animate in draw phase only), staggered rise-in (Motion.STAGGER_MS).
+  New-folder sheet with live pocket preview, colour and icon (NewFolderSheet.kt; repo.createFolder takes icon).
+  Tests: P26ScreenshotTest (create/new-folder, light/dark, font 1.3). Gotcha: P15 photoEditor and Calendar screenshot
+  tests are flaky on a loaded container (timing / CME), they pass alone.
+- Remaining (exact): Do 1 (walk every screen vs v3 artboards), Do 2 (legacy parity re-run), Do 3 (perf + Baseline
+  Profile job), Do 4 (HANDOFF.md), INBOX item "folder lid colour → folder header", the 10-line device checklist.

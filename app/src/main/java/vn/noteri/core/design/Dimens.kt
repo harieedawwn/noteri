@@ -62,6 +62,8 @@ object Sizes {
     val ring = 2.dp
     val ringBold = 3.dp
     val sheetMaxWidth = 560.dp
+    /** Live pocket preview in the "Thư mục mới" sheet. */
+    val folderPreview = 168.dp
     val checkCircle = 22.dp
     val checkIcon = 14.dp
     val cardMinHeight = 132.dp

@@ -425,12 +425,19 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         saveJob = viewModelScope.launch { delay(AUTOSAVE_MS); save() }
     }
 
-    /** Writes dirty pages now. Runs in the app scope so leaving the editor never drops ink. */
-    fun save(thumbnail: Boolean = false) {
+    /** Set when ink was written with [save] `quiet = true`: the library row and thumbnail still need updating. */
+    private var libraryStale = false
+
+    /**
+     * Writes dirty pages now. Runs in the app scope so leaving the editor never drops ink. [quiet] writes the ink
+     * files only and leaves the library row (updatedAt, page count) and thumbnail for a later save: used while the
+     * close transition runs, so the library grid does not re-sort or swap thumbnails under the moving page.
+     */
+    fun save(thumbnail: Boolean = false, quiet: Boolean = false) {
         val d = document ?: return
         val docModel = doc ?: return
         val changes = d.changeCount
-        if (changes == savedChanges && !thumbnail) return
+        if (changes == savedChanges && !thumbnail && !libraryStale) return
         val dirty = d.dirty.associateWith { d.snapshot(it) }
         val objectBytes = d.dirty.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
         val erased = d.erased.toSet()
@@ -441,13 +448,15 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         savedStructure = d.structureVersion
         d.dirty.clear(); d.erased.clear()
         val wrote = changes != savedChanges
+        val notify = !quiet && (wrote || libraryStale)
+        libraryStale = quiet && (wrote || libraryStale)
         savedChanges = changes
         c.appScope.launch {
-            if (wrote) {
+            if (wrote || notify) {
                 try {
-                    c.pages.writePages(docId, dirty, erased, count, objectBytes)
+                    if (wrote) c.pages.writePages(docId, dirty, erased, count, objectBytes)
                     geomNow?.let { c.pdf.savePages(docId, it) }
-                    c.library.savedPages(docId, count)
+                    if (notify) c.library.savedPages(docId, count)
                 } catch (e: java.io.IOException) {
                     // Disk full or unwritable: keep the pages dirty so the next autosave retries, and tell the user.
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -456,7 +465,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                     }
                 }
             }
-            if (thumbnail && (wrote || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
+            if (!quiet && thumbnail && (notify || !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
         }
     }
 

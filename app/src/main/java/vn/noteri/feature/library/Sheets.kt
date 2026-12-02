@@ -70,42 +70,6 @@ fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boo
     }
 }
 
-/** Equal-size create tiles, two per row (features.md "Create sheet"). */
-@Composable
-fun CreateTiles(
-    onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit,
-    audioPress: Modifier? = null, audioRecording: Boolean = false,
-) {
-    val tiles = listOf(
-        Triple(NoteriIcons.File, R.string.create_page, onPage),
-        Triple(NoteriIcons.Note, R.string.create_note, onNote),
-        Triple(NoteriIcons.Archive, R.string.create_pdf, onPdf),
-        Triple(NoteriIcons.Image, R.string.create_image, onImage),
-        Triple(NoteriIcons.Mic, R.string.create_audio, onAudio),
-        Triple(NoteriIcons.Folder, R.string.create_folder, onFolder),
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                row.forEach { (icon, label, action) ->
-                    val isAudio = label == R.string.create_audio
-                    val press = if (isAudio && audioPress != null) audioPress else Modifier.clickable(onClick = action)
-                    Column(
-                        Modifier.weight(1f).heightIn(min = Sizes.touch * 2).background(NoteriTheme.colors.surface2, Shapes.card)
-                            .then(press).padding(Space.l).semantics { role = Role.Button },
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Icon(icon, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.icon))
-                        Text(stringResource(if (isAudio && audioRecording) R.string.audio_hold_recording else label),
-                            style = NoteriTheme.type.headline, color = if (isAudio && audioRecording) NoteriTheme.colors.danger else NoteriTheme.colors.ink,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.m))
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** Destinations for "Chuyển tới…": the library root plus every folder (path shown), minus [exclude] and its subtree. */
 @Composable
 fun MoveList(data: LibraryData, exclude: Set<String>, onPick: (String?) -> Unit) {

@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
@@ -89,6 +88,7 @@ private class ProgressCornerShape(private val shown: State<Float>, private val p
         val cell = with(density) { Space.m.toPx() }
         val p = if (page) shown.value else 1f - shown.value
         val r = DocMotion.corner(cell, p)
-        return Outline.Generic(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) })
+        // Outline.Rounded: no Path allocated per frame (the overlay clip asks for the outline every frame).
+        return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
     }
 }

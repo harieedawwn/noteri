@@ -85,11 +85,12 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val ui by vm.ui.collectAsState()
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save(thumbnail = true) }
-    // Back (arrow or gesture, same path) starts the exit transition: save now so the thumbnail it lands on is fresh.
+    // Back (arrow or gesture, same path) starts the exit transition: save the ink now, but quietly; the library row
+    // and thumbnail update in onCleared, after the transition, so the grid does not re-sort under the moving page.
     val anim = vn.noteri.feature.library.LocalAnimatedScope.current
     if (anim != null) LaunchedEffect(anim) {
         androidx.compose.runtime.snapshotFlow { anim.transition.targetState }
-            .collect { if (it == androidx.compose.animation.EnterExitState.PostExit) vm.save(thumbnail = true) }
+            .collect { if (it == androidx.compose.animation.EnterExitState.PostExit) vm.save(quiet = true) }
     }
     val keepOn by remember { container.settings.flow.map { it.keepScreenOn } }.collectAsState(false)
     val view = androidx.compose.ui.platform.LocalView.current

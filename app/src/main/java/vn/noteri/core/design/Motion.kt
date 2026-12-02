@@ -20,6 +20,8 @@ object Motion {
     /** Checkbox fill (to-do check). */
     const val CHECK_MS = 160
     const val PRESS_SCALE = 0.97f
+    /** Delay between items of a staggered entrance (create sheet tiles). */
+    const val STAGGER_MS = 45
 
     fun <T> standard(ms: Int = SHORT_MS): FiniteAnimationSpec<T> = tween(ms, easing = standard)
     fun <T> emphasized(ms: Int = LONG_MS): FiniteAnimationSpec<T> = tween(ms, easing = emphasized)

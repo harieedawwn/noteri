@@ -40,9 +40,9 @@ class LibraryRepository(
         doc
     }
 
-    suspend fun createFolder(name: String, parentId: String?, colorIndex: Int): Folder = io {
+    suspend fun createFolder(name: String, parentId: String?, colorIndex: Int, icon: Int = 0): Folder = io {
         val now = clock()
-        val f = Folder(newId(), parentId, name, colorIndex, db.folders().maxSort() + 1, now, now)
+        val f = Folder(newId(), parentId, name, colorIndex, db.folders().maxSort() + 1, now, now, icon = icon)
         db.folders().upsert(f.toEntity())
         f
     }
