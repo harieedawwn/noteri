@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T21:06Z
 Needs: P33
 Touches: app/src/main/java/vn/noteri/widget/**, res/xml/widget_*.xml, res/layout/widget_preview_*.xml, res/values/strings.xml, nav/NoteriNavHost.kt (today deep link only), HomeScreen.kt (initial tab only), app/src/test/**
 Model: Sonnet 5.5 · high — Glance limits at many sizes and launchers; looks are pinned by the canvas artboards
