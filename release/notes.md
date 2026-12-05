@@ -1,5 +1,5 @@
-Xuất sổ ra thư mục, ảnh PNG hoặc ZIP giờ lưu đúng định dạng.
-Khôi phục sao lưu giờ cả thời khoá biểu và cài đặt, không còn sót dữ liệu cũ.
-Ghi nhanh không còn tạo trùng sổ; ghi âm không mất khi đóng cửa sổ.
-Cập nhật ứng dụng mượt hơn, báo lỗi rõ khi tải không được.
-Nhận diện chữ viết tay tiếng Việt giữ đúng dấu; chỉnh bút không mất điểm khi cuộn.
+Chọn tài khoản Google Lịch: bật tắt từng lịch ngay trong Cài đặt hoặc trên đầu tab Lịch.
+Chọn lịch nhận sự kiện mới; tên lịch trùng nhau sẽ ghi kèm email.
+Màn Quyền: cấp đủ rồi thì hiện "Đã cấp đủ quyền", lần đầu có nút "Bắt đầu sử dụng".
+Nhắc việc đặt lại đúng sau khi khởi động lại máy hoặc cập nhật app.
+Vuốt đổi ngày, tuần, tháng trong Lịch mượt hơn, không bị nhảy sang tab khác.

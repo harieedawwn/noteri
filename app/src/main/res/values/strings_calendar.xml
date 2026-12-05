@@ -48,4 +48,13 @@
     <string name="cal_tt_color">Màu</string>
     <string name="cal_delete">Xoá</string>
     <string name="cal_event_saved">Đã thêm sự kiện</string>
+    <string name="cal_event_failed">Không thêm được sự kiện. Kiểm tra quyền Lịch rồi thử lại.</string>
+    <string name="cal_account_device">Trên máy</string>
+    <string name="cal_default_target">Sự kiện mới được lưu vào đây</string>
+    <string name="cal_read_only">Chỉ xem</string>
+    <string name="cal_accounts_title">Lịch hiển thị</string>
+    <string name="cal_accounts_hint">Bật tắt từng lịch. Chạm tên lịch để lưu sự kiện mới vào đó.</string>
+    <string name="cal_accounts_button">Tài khoản và lịch</string>
+    <string name="cal_accounts_none">Chưa có lịch nào trên máy. Thêm tài khoản Google trong Cài đặt của điện thoại.</string>
+    <string name="cal_accounts_grant">Cho phép truy cập Lịch để chọn tài khoản</string>
 </resources>

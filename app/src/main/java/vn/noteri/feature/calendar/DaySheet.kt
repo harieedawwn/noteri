@@ -62,12 +62,13 @@ fun DaySheet(day: LocalDate, ctx: CalCtx, vm: CalendarViewModel, mark: DayMark?,
     var reminder by remember { mutableStateOf<Int?>(null) }
     var pickTime by remember { mutableStateOf(false) }
     val defaultReminder by vm.defaultReminder.collectAsState()
+    val canWrite by vm.canWrite.collectAsState()
     val tasks = remember(ctx, day) { todosFor(ctx.allTodos, day, ctx.today) }
     val events = ctx.eventsOn(day)
     fun close() { vm.setMark(day, color, note, important); onClose() }
     NoteriSheet(::close, day.longVi()) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            QuickAddBar(ctx.today, day, ctx.monday, true, { vm.quickAdd(it, day) }, Modifier.background(c.surface))
+            QuickAddBar(ctx.today, day, ctx.monday, canWrite, { vm.quickAdd(it, day) }, Modifier.background(c.surface))
             Text(stringResource(R.string.today_day_color), style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(top = Space.s))
             FlowRow(Modifier.padding(vertical = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 Pill(stringResource(R.string.today_day_color_none), color == null, { color = null })

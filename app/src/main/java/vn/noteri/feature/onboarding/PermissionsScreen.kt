@@ -20,9 +20,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,12 +67,23 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
         val item = queue.firstOrNull() ?: return
         queue = queue.drop(1)
         val intent = item.settingsIntent(ctx)
-        if (intent == null || item.granted(ctx)) next() else ctx.startActivity(intent)
+        if (intent == null || item.granted(ctx)) next() else openSafely(ctx, intent)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         tick++
         queue = PermissionItem.entries.filter { it.special && !it.granted(ctx) }
         next()
+    }
+    // Rows ask for their own permission only; a second refusal ("don't ask again") is sent to the app details page.
+    var asked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val single = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    fun requestOne(item: PermissionItem) {
+        val activity = ctx.findActivity()
+        val blocked = item.name in asked && activity != null && item.runtime.any {
+            ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED && !activity.shouldShowRequestPermissionRationale(it)
+        }
+        if (blocked) openSafely(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)))
+        else { asked = asked + item.name; single.launch(item.runtime.toTypedArray()) }
     }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -84,16 +103,26 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
                 @Suppress("UNUSED_EXPRESSION") tick
                 PermissionRow(item, item.granted(ctx)) {
                     val intent = item.settingsIntent(ctx)
-                    if (item.special) { if (intent != null) ctx.startActivity(intent) }
-                    else launcher.launch(item.runtime.toTypedArray())
+                    if (item.special) { if (intent != null) openSafely(ctx, intent) }
+                    else requestOne(item)
                 }
             }
         }
+        @Suppress("UNUSED_EXPRESSION") tick
+        val allGranted = PermissionItem.entries.all { it.granted(ctx) }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.bg).navigationBarsPadding()
                 .padding(horizontal = Space.screen, vertical = Space.m),
         ) {
-            Box(
+            if (allGranted && !firstRun) {
+                Box(Modifier.fillMaxWidth().heightIn(min = Sizes.touch), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.perm_all_granted), style = NoteriTheme.type.headline.copy(fontWeight = FontWeight.Normal), color = c.ink2, textAlign = TextAlign.Center)
+                }
+            } else if (allGranted) {
+                Box(Modifier.fillMaxWidth().heightIn(min = Sizes.touch).background(c.accent, Shapes.button).clickable { finish() }, contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.perm_start), style = NoteriTheme.type.headline, color = c.onAccent)
+                }
+            } else Box(
                 Modifier.fillMaxWidth().heightIn(min = Sizes.touch).background(c.accent, Shapes.button)
                     .clickable {
                         val req = PermissionItem.runtimeToRequest(ctx)
@@ -104,7 +133,7 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
             ) {
                 Text(stringResource(R.string.perm_allow_all), style = NoteriTheme.type.headline, color = c.onAccent)
             }
-            if (firstRun) {
+            if (firstRun && !allGranted) {
                 Box(Modifier.fillMaxWidth().heightIn(min = Sizes.touch).clickable { finish() }, contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.later), style = NoteriTheme.type.headline.copy(fontWeight = FontWeight.Normal), color = c.ink2, textAlign = TextAlign.Center)
                 }
@@ -133,4 +162,13 @@ private fun PermissionRow(item: PermissionItem, granted: Boolean, onClick: () ->
             style = NoteriTheme.type.label.copy(fontWeight = FontWeight.SemiBold), color = if (granted) c.ink2 else c.accent,
         )
     }
+}
+
+/** Starts a system page; a ROM or work profile without it must not crash the app. */
+private fun openSafely(ctx: Context, intent: Intent) { runCatching { ctx.startActivity(intent) } }
+
+private tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

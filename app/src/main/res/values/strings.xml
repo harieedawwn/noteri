@@ -43,6 +43,8 @@
     <string name="perm_title">Cho phép để Noteri làm được hết việc</string>
     <string name="perm_allow_all">Cho phép tất cả</string>
     <string name="perm_allow">Cho phép</string>
+    <string name="perm_all_granted">Đã cấp đủ quyền</string>
+    <string name="perm_start">Bắt đầu sử dụng</string>
     <string name="perm_granted">Đã cho phép</string>
     <string name="perm_notifications">Thông báo</string>
     <string name="perm_notifications_why">Nhắc việc và lịch đúng giờ</string>

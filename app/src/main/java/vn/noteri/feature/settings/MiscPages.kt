@@ -21,9 +21,12 @@ import vn.noteri.feature.update.UpdateController
 /** "Lịch và nhắc việc": calendar link, default reminder, week start. */
 @Composable
 fun TodayPage(m: SettingsModel, a: SettingsActions) {
-    SettingsGroup {
+    if (!m.calendarLinked) SettingsGroup {
         SettingsRow(NoteriIcons.Calendar, stringResource(R.string.settings_google_calendar), onClick = a.onPermissions, last = true,
-            value = stringResource(if (m.calendarLinked) R.string.sum_cal_linked else R.string.sum_cal_unlinked), id = SettingsId.GCAL)
+            value = stringResource(R.string.sum_cal_unlinked), id = SettingsId.GCAL)
+    } else ChoiceCard(stringResource(R.string.cal_accounts_title), description = stringResource(R.string.cal_accounts_hint), id = SettingsId.GCAL) {
+        if (m.calendars.isEmpty()) Text(stringResource(R.string.cal_accounts_none), style = NoteriTheme.type.body, color = NoteriTheme.colors.ink2)
+        else vn.noteri.feature.calendar.CalendarAccounts(m.calendars, m.hiddenCalendars, m.targetCalendar, a.setCalendarShown, a.setCalendarTarget)
     }
     ChoiceCard(stringResource(R.string.settings_default_reminder), id = SettingsId.REMIND) {
         Segmented(listOf(0, 5, 10, 30).map { min ->

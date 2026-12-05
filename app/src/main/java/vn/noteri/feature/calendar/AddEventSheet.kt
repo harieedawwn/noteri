@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import vn.noteri.R
 import vn.noteri.core.data.today.CalendarInfo
+import vn.noteri.core.data.today.label
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Space
 import vn.noteri.feature.library.NoteriSheet
@@ -42,7 +43,7 @@ fun AddEventSheet(day: LocalDate, vm: CalendarViewModel, onClose: () -> Unit) {
     var calendars by remember { mutableStateOf<List<CalendarInfo>?>(null) }
     var calId by remember { mutableStateOf<Long?>(null) }
     var pickTime by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { calendars = vm.calendars().also { l -> calId = l.firstOrNull { it.id == vm.targetCalendar() }?.id ?: l.firstOrNull()?.id } }
+    LaunchedEffect(Unit) { calendars = vm.calendars().also { l -> calId = l.firstOrNull { it.id == vm.targetCalendar() }?.id ?: l.firstOrNull { it.primary }?.id ?: l.firstOrNull()?.id } }
     NoteriSheet(onClose, stringResource(R.string.today_add_event)) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             TodayField(title, { title = it }, stringResource(R.string.today_event_title_hint))
@@ -61,7 +62,7 @@ fun AddEventSheet(day: LocalDate, vm: CalendarViewModel, onClose: () -> Unit) {
             val list = calendars
             if (list != null && list.isEmpty()) Text(stringResource(R.string.today_event_no_calendar), style = NoteriTheme.type.body, color = c.ink2)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                list.orEmpty().forEach { Pill(it.name, calId == it.id, { calId = it.id }) }
+                list.orEmpty().forEach { Pill(list.orEmpty().label(it), calId == it.id, { calId = it.id }) }
             }
             TextAction(stringResource(R.string.save), {
                 val id = calId

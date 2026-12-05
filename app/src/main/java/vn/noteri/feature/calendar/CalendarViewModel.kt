@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import vn.noteri.AppContainer
 import vn.noteri.core.data.today.AgendaItem
+import vn.noteri.R
 import vn.noteri.core.data.today.CalendarInfo
 import vn.noteri.core.data.today.CalendarPrefs
 import vn.noteri.core.data.today.DayMark
@@ -31,7 +32,7 @@ data class DeletedTodo(val todo: Todo)
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModel(private val c: AppContainer) : ViewModel() {
     private val repo = c.today
-    private val prefs = CalendarPrefs(c.context)
+    private val prefs = CalendarPrefs.of(c.context)
     val today: LocalDate get() = LocalDate.now()
 
     val mode = MutableStateFlow(CalMode.entries.firstOrNull { it.name == prefs.mode.value } ?: CalMode.MONTH)
@@ -39,6 +40,9 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
     val compact: StateFlow<Boolean> = prefs.compactMonth
     val undo = MutableStateFlow<DeletedTodo?>(null)
     val calendarGranted = MutableStateFlow(c.calendar.canRead())
+    val canWrite = MutableStateFlow(c.calendar.canWrite())
+    /** One-shot message for a failed save (null = nothing to show). */
+    val message = MutableStateFlow<Int?>(null)
     val permissionDenials = MutableStateFlow(0)
     private val refresh = MutableStateFlow(0)
 
@@ -54,7 +58,7 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Events for the month of [anchor] plus one month either side, so swiping to a neighbour period is instant. */
     val events: StateFlow<Map<LocalDate, List<AgendaItem>>> =
-        combine(anchor.map { YearMonth.from(it) }.distinctUntilChanged(), calendarGranted, refresh) { ym, g, _ -> ym to g }
+        combine(anchor.map { YearMonth.from(it) }.distinctUntilChanged(), calendarGranted, refresh, prefs.hiddenCalendars) { ym, g, _, _ -> ym to g }
             .flatMapLatest { (ym, g) ->
                 flow { emit(if (g) c.calendar.eventsBetween(ym.minusMonths(1).atDay(1), ym.plusMonths(1).atEndOfMonth()) else emptyMap()) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), emptyMap())
@@ -65,9 +69,9 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
     fun shift(delta: Int) { anchor.value = shiftPeriod(mode.value, anchor.value, delta) }
     fun setCompact(v: Boolean) = prefs.setCompact(v)
 
-    fun onResume() { calendarGranted.value = c.calendar.canRead(); refresh.value++ }
+    fun onResume() { calendarGranted.value = c.calendar.canRead(); canWrite.value = c.calendar.canWrite(); refresh.value++ }
     fun onPermissionResult(granted: Boolean) {
-        calendarGranted.value = c.calendar.canRead()
+        calendarGranted.value = c.calendar.canRead(); canWrite.value = c.calendar.canWrite()
         if (!granted) permissionDenials.value++
     }
 
@@ -80,13 +84,23 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
     fun saveSlot(s: TimetableSlot) = viewModelScope.launch { repo.saveSlot(s) }
     fun deleteSlot(id: Long) = viewModelScope.launch { repo.deleteSlot(id) }
 
-    suspend fun calendars(): List<CalendarInfo> = c.calendar.writableCalendars()
+    suspend fun calendars(): List<CalendarInfo> = c.calendar.writableCalendars().filter { it.id !in prefs.hiddenCalendars.value || it.id == prefs.targetCalendar.value }
     fun eventUri(id: Long) = c.calendar.eventUri(id)
     fun targetCalendar(): Long? = prefs.targetCalendar.value
+    fun clearMessage() { message.value = null }
 
-    fun addEvent(cal: Long, title: String, d: LocalDate, start: Int?, duration: Int, reminder: Int? = null) = viewModelScope.launch {
+    /** The "account chip" of the Lịch header: all calendars, which are shown, and which one receives new events. */
+    val hiddenCalendars: StateFlow<Set<Long>> = prefs.hiddenCalendars
+    val target: StateFlow<Long?> = prefs.targetCalendar
+    suspend fun allCalendars(): List<CalendarInfo> = c.calendar.allCalendars()
+    fun setShown(id: Long, shown: Boolean) = prefs.setCalendarShown(id, shown)
+    fun setTarget(id: Long) = prefs.setTarget(id)
+
+    fun addEvent(cal: Long, title: String, d: LocalDate, start: Int?, duration: Int, reminder: Int? = defaultReminder.value.takeIf { start != null }) = viewModelScope.launch {
         prefs.setTarget(cal)
-        c.calendar.addEvent(cal, title, d, start, duration, reminderMinutes = reminder); refresh.value++
+        val id = c.calendar.addEvent(cal, title, d, start, duration, reminderMinutes = reminder)
+        if (id == null) message.value = R.string.cal_event_failed
+        refresh.value++
     }
 
     /**
@@ -98,9 +112,10 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
         val title = p.title.ifBlank { return@launch }
         val reminder = p.reminderMinutes ?: if (p.time != null) defaultReminder.value else null
         val writable = if (c.calendar.canWrite() && (p.time != null || p.allDay)) c.calendar.writableCalendars() else emptyList()
-        val cal = writable.firstOrNull { it.id == prefs.targetCalendar.value } ?: writable.firstOrNull()
+        val cal = c.calendar.pickTarget(writable, prefs.targetCalendar.value)
         if (cal != null) {
-            c.calendar.addEvent(cal.id, title, day, if (p.allDay) null else p.time, EVENT_MIN, reminderMinutes = reminder)
+            val id = c.calendar.addEvent(cal.id, title, day, if (p.allDay) null else p.time, EVENT_MIN, reminderMinutes = reminder)
+            if (id == null) message.value = R.string.cal_event_failed
             refresh.value++
         } else repo.addTodo(title, day, if (p.allDay) null else p.time, reminder)
         if (p.important) repo.setMark(day, marks.value[day.toString()]?.color, marks.value[day.toString()]?.note, true)

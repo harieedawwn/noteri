@@ -24,6 +24,9 @@ data class SettingsModel(
     /** Index 0..6 of today within [weekColors]. */
     val todayIndex: Int = 0,
     val calendarLinked: Boolean = false,
+    val calendars: List<vn.noteri.core.data.today.CalendarInfo> = emptyList(),
+    val hiddenCalendars: Set<Long> = emptySet(),
+    val targetCalendar: Long? = null,
     val updateAvailable: Boolean = false,
     val version: String = "",
     val recognizeState: vn.noteri.feature.recognize.RecognizeState = vn.noteri.feature.recognize.RecognizeState.IDLE,
@@ -44,5 +47,6 @@ data class SettingsActions(
     val onPermissions: () -> Unit = {}, val onCalibrate: () -> Unit = {},
     val setRecognize: (Boolean) -> Unit = {}, val retryRecognize: () -> Unit = {},
     val setSmartReminders: (Boolean) -> Unit = {},
+    val setCalendarShown: (Long, Boolean) -> Unit = { _, _ -> }, val setCalendarTarget: (Long) -> Unit = {},
     val pickAutoBackup: () -> Unit = {}, val stopAutoBackup: () -> Unit = {},
 )

@@ -85,6 +85,7 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
     val timetable by vm.timetable.collectAsState()
     val events by vm.events.collectAsState()
     val granted by vm.calendarGranted.collectAsState()
+    val canWrite by vm.canWrite.collectAsState()
     val denials by vm.permissionDenials.collectAsState()
     val undo by vm.undo.collectAsState()
     val today = vm.today
@@ -92,6 +93,7 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
     var daySheet by remember { mutableStateOf<LocalDate?>(null) }
     var addEvent by remember { mutableStateOf<LocalDate?>(null) }
     var showTimetable by remember { mutableStateOf(false) }
+    var showAccounts by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(TransformOrigin.Center) }
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
@@ -124,6 +126,7 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
             CalendarHeader(
                 year = anchor.year, title = periodTitle(mode, anchor, monday), mode = mode, compact = compact, showToday = !inCurrentPeriod(mode, anchor, today, monday),
                 onMode = vm::setMode, onToday = vm::goToday, onSettings = onSettings, onStyle = { vm.setCompact(!compact) }, onTimetable = { showTimetable = true },
+                onAccounts = if (granted) ({ showAccounts = true }) else null,
             )
             if (!granted) TextAction(
                 stringResource(if (denials >= 2) R.string.today_open_app_settings else R.string.cal_connect),
@@ -145,8 +148,15 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
                     }
                 })
             }
-            if (showBar) QuickAddBar(today, anchor, monday, granted, { vm.quickAdd(it, anchor) })
+            if (showBar) QuickAddBar(today, anchor, monday, canWrite, { vm.quickAdd(it, anchor) })
             Box(Modifier.height(bottomInset))
+        }
+        val msg by vm.message.collectAsState()
+        msg?.let {
+            UndoSnack(
+                stringResource(it), null, {}, vm::clearMessage,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = nav + Sizes.tabBarGap * 2 + Sizes.tabBarHeight, start = Space.screen, end = Space.screen),
+            )
         }
         undo?.let {
             UndoSnack(
@@ -158,6 +168,7 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
     daySheet?.let { d -> DaySheet(d, ctx, vm, marks[d.toString()], actions.onOpenEvent, { addEvent = d }) { daySheet = null } }
     addEvent?.let { AddEventSheet(it, vm) { addEvent = null } }
     if (showTimetable) TimetableEditor(vm) { showTimetable = false }
+    if (showAccounts) AccountsSheet(vm) { showAccounts = false }
 }
 
 @Composable

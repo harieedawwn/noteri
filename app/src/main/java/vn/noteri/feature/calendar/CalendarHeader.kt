@@ -43,7 +43,7 @@ import vn.noteri.core.sound.soundClick
 fun CalendarHeader(
     year: Int, title: String, mode: CalMode, compact: Boolean, showToday: Boolean,
     onMode: (CalMode) -> Unit, onToday: () -> Unit, onSettings: () -> Unit, onStyle: () -> Unit, onTimetable: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier, onAccounts: (() -> Unit)? = null,
 ) {
     val c = NoteriTheme.colors
     Column(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.screen)) {
@@ -67,6 +67,7 @@ fun CalendarHeader(
                 if (compact) NoteriIcons.Rect else NoteriIcons.Tidy,
                 stringResource(if (compact) R.string.cal_style_to_full else R.string.cal_style_to_compact), onStyle,
             )
+            if (onAccounts != null) SquareButton(NoteriIcons.Calendar, stringResource(R.string.cal_accounts_button), onAccounts)
             SquareButton(NoteriIcons.File, stringResource(R.string.cal_timetable), onTimetable)
         }
     }

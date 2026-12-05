@@ -13,12 +13,15 @@ import java.time.ZoneId
 /** Schedules reminders. */
 interface AlarmScheduler {
     /** Re-create every pending alarm from storage (after boot, time change, timezone change, any to-do edit). */
-    fun rescheduleAll()
+    fun rescheduleAll() = rescheduleAll {}
+
+    /** Same, and calls [done] when the alarms are set (on a background thread). */
+    fun rescheduleAll(done: () -> Unit)
 }
 
 /** Used by tests and previews. */
 object NoAlarmScheduler : AlarmScheduler {
-    override fun rescheduleAll() = Unit
+    override fun rescheduleAll(done: () -> Unit) = done()
 }
 
 /** AlarmManager exact alarms; falls back to inexact when exact alarms are not permitted. One alarm per to-do id. */
@@ -33,8 +36,8 @@ class AlarmManagerScheduler(
     private val planLock = kotlinx.coroutines.sync.Mutex()
     private val snoozes = context.getSharedPreferences("reminder_snoozes", Context.MODE_PRIVATE)
 
-    override fun rescheduleAll() {
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) { planLock.withLock {
+    override fun rescheduleAll(done: () -> Unit) {
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { try { planLock.withLock {
             val todos = db.todos().all()
             val now = System.currentTimeMillis()
             val smart = smartDefault()
@@ -47,7 +50,7 @@ class AlarmManagerScheduler(
             todos.filter { it.id !in keep }.forEach { cancel(it.id) }
             pending.forEach { (t, at) -> schedule(t.id, at) }
             planImportant(now, smart != null)
-        } }
+        } } finally { done() } }
     }
 
     private var plannedImportant = HashSet<ImportantAlarm>()

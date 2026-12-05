@@ -1,4 +1,4 @@
-Status: CLAIMED 14:37 UTC 2026-12-05
+Status: DONE
 Needs: P27
 Touches: app/src/main/java/vn/noteri/core/data/today/**, feature/calendar/** (not layout sizes), feature/settings/MiscPages.kt and a new calendar settings page, feature/onboarding/**, feature/reminders/**, AndroidManifest.xml (receiver actions), res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · medium — clear CalendarContract and permission work against an exact spec
@@ -20,7 +20,18 @@ Read: docs/spec/v4/README.md, docs/spec/v4/qa-report.md §I.12, §I.13, §II.16
    replaced, reschedule all when the default lead time changes. Calendar day/week/month swipe does not fight the tab pager.
 
 ## Done when
-- [ ] Tests with a fake ContentProvider holding two Google accounts with same-named calendars.
-- [ ] Screenshots: calendar settings page, permissions screen all-granted (settings and first-run variants).
+- [x] Tests with a fake ContentProvider holding two Google accounts with same-named calendars.
+- [x] Screenshots: calendar settings page, permissions screen all-granted (settings and first-run variants).
 
 ## Log
+
+- Accounts: `CalendarInfo` has account/type/primary/writable; `CalendarPrefs.of(ctx)` is now a process singleton with a hidden-calendars set.
+  One Instances query per range filters hidden, holiday, cancelled and declined events; no more "read everything" fallback.
+- The calendar settings UI lives inside Cài đặt → "Hôm nay và nhắc việc" (shared `CalendarAccounts`), and the Lịch header has an
+  accounts button opening `AccountsSheet`. Not a separate SettingsPage (avoids touching every exhaustive `when`).
+- Fixed: DaySheet/QuickAddBar use `canWrite`; default reminder on create; failures show a snack (`cal_event_failed`).
+- Permissions screen: all-granted states, per-row request, permanent denial -> app details, runCatching on startActivity.
+- Reminders: `rescheduleAll(done)` + goAsync; manifest MY_PACKAGE_REPLACED and exact-alarm state change; default lead time change reschedules.
+- Calendar swipe now claims the drag at 0.7x slop and bias 1.2 so the tab pager does not fight it. Not tried on a device.
+- Not done: `LargeTitleScaffold` padding and update capsule (those belong to P32).
+- Tests: P33CalendarTest (fake provider, two accounts), P33ScreenshotTest (3 shots).

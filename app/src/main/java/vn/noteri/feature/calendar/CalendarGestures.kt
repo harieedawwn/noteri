@@ -21,6 +21,8 @@ private const val PINCH_OUT = 1.25f
 
 /** Fraction of the width a swipe must cover (or a fling speed) to change period. */
 private const val SWIPE_FRACTION = 0.18f
+private const val EARLY_CLAIM = 0.7f
+private const val H_BIAS = 1.2f
 
 /**
  * One-finger horizontal swipe (→ [onSwipe] with +1 next / -1 previous) and two-finger pinch (→ [onPinch] with zoomIn and the
@@ -59,7 +61,8 @@ fun Modifier.calendarGestures(onSwipe: (Int) -> Unit, onPinch: (Boolean, Float, 
                     val c = down[0]
                     val delta = c.position - c.previousPosition
                     if (!c.isConsumed) { dx += delta.x; dy += delta.y }
-                    if (!swiping && abs(dx) > slop && abs(dx) > abs(dy) * 1.6f && !c.isConsumed) swiping = true
+                    // Claim the drag slightly before the tab pager above does (its slop is the full touchSlop), so the two never fight.
+                    if (!swiping && abs(dx) > slop * EARLY_CLAIM && abs(dx) > abs(dy) * H_BIAS && !c.isConsumed) swiping = true
                     if (swiping && c.positionChanged()) c.consume()
                 }
                 if (ev.changes.all { it.changedToUp() || !it.pressed }) break

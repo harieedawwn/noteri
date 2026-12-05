@@ -69,7 +69,18 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val marks by container.today.marks(week.first(), week.last()).collectAsState(emptyList())
     val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
     val recognizeState by container.recognition.state.collectAsState()
+    val calPrefs = remember { vn.noteri.core.data.today.CalendarPrefs.of(ctx) }
+    val hidden by calPrefs.hiddenCalendars.collectAsState()
+    val target by calPrefs.targetCalendar.collectAsState()
+    var resumes by remember { mutableStateOf(0) }
+    val lifeOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifeOwner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumes++ }
+        lifeOwner.lifecycle.addObserver(o); onDispose { lifeOwner.lifecycle.removeObserver(o) }
+    }
+    val calendars by androidx.compose.runtime.produceState(emptyList<vn.noteri.core.data.today.CalendarInfo>(), resumes) { value = container.calendar.allCalendars() }
     val model = SettingsModel(
+        calendars = calendars, hiddenCalendars = hidden, targetCalendar = target,
         prefs = prefs, ink = ink, sort = sort, columns = columns, widgets = widgets, version = version,
         weekColors = week.map { d -> marks.firstOrNull { it.date == d.toString() }?.color }, todayIndex = LocalDate.now().dayOfWeek.value - 1,
         calendarLinked = container.calendar.canRead(), recognizeState = recognizeState,
@@ -85,11 +96,12 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             setSmoothing = { scope.launch { ip.setSmoothing(it) } }, setSmoothMode = { scope.launch { ip.setSmoothMode(it) } }, setHoldShape = { scope.launch { ip.setHoldToShape(it) } }, setKeepOn = { scope.launch { s.setKeepScreenOn(it) } },
             setNoteTyping = { scope.launch { s.setNoteTypingFirst(it) } }, setSnap = { scope.launch { ip.setSnap(it) } },
             setGestureMap = { scope.launch { ip.setGestureMap(it) } },
-            setWeekMonday = { scope.launch { s.setWeekStartsMonday(it) } }, setReminder = { scope.launch { s.setDefaultReminderMin(it) } },
+            setWeekMonday = { scope.launch { s.setWeekStartsMonday(it) } }, setReminder = { scope.launch { s.setDefaultReminderMin(it); container.alarms.rescheduleAll() } },
             setUiSounds = { scope.launch { s.setUiSounds(it) } }, setMuteInSilent = { scope.launch { s.setMuteInSilent(it) } },
             onPermissions = onPermissions, onCalibrate = onCalibrate,
             setRecognize = { if (it) container.recognition.enable() else container.recognition.disable() },
             retryRecognize = { container.recognition.retryDownload() },
+            setCalendarShown = { id, on -> calPrefs.setCalendarShown(id, on) }, setCalendarTarget = { calPrefs.setTarget(it) },
             setSmartReminders = { scope.launch { s.setSmartReminders(it); container.alarms.rescheduleAll() } },
             pickAutoBackup = {}, stopAutoBackup = { scope.launch { container.autoBackup.stop() } },
         )
