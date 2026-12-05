@@ -93,7 +93,7 @@ class PdfRepository(
         ?: if (uri.scheme == "file") uri.path?.let { File(it).length() }?.takeIf { it > 0 } ?: -1L else -1L
 
     private fun displayName(uri: Uri): String {
-        val raw = query(uri, OpenableColumns.DISPLAY_NAME) ?: uri.lastPathSegment ?: ""
+        val raw = query(uri, OpenableColumns.DISPLAY_NAME) ?: uri.lastPathSegment?.substringAfterLast('\\') ?: ""
         return raw.removeSuffix(".pdf").removeSuffix(".PDF").trim()
     }
 

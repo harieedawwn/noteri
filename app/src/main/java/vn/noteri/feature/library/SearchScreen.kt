@@ -77,7 +77,7 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (folders.isNotEmpty()) {
                 full("h-folders") { SectionHeading(stringResource(R.string.search_folders), null) }
                 items(folderPockets, key = { "f-" + it.folder.id }) { f ->
-                    FolderCell(f, { actions.onOpenFolder(f.folder.id) })
+                    FolderCell(f, { actions.onOpenFolder(f.folder.id) }, onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
                 }
             }
             if (docs.isNotEmpty()) {

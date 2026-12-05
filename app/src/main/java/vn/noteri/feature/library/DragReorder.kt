@@ -3,6 +3,7 @@ package vn.noteri.feature.library
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.scrollBy
 import kotlinx.coroutines.delay
@@ -111,6 +112,11 @@ fun Modifier.dragReorder(
     onLongPressOnly: (String) -> Unit,
 ): Modifier {
     val ids = rememberUpdatedState(docIds)
+    // pointerInput(grid) below lives as long as the grid, so it must read the newest callbacks (new docs, new state).
+    val reorder = rememberUpdatedState(onReorder)
+    val moveToFolder = rememberUpdatedState(onMoveToFolder)
+    val longPress = rememberUpdatedState(onLongPressOnly)
+    val moveUp = rememberUpdatedState(onMoveUp)
     LaunchedEffect(drag.dragId) {
         // Edge auto-scroll while a doc is held near the top or bottom of the grid.
         while (drag.dragId != null) {
@@ -139,7 +145,7 @@ fun Modifier.dragReorder(
                     drag.move(change.position, grid)
                 }
             },
-            onDragEnd = { finishDrag(drag, ids.value, onReorder, onMoveToFolder, onLongPressOnly, onMoveUp) },
+            onDragEnd = { finishDrag(drag, ids.value, reorder.value, moveToFolder.value, longPress.value, moveUp.value) },
             onDragCancel = { drag.finish() },
         )
     }
@@ -175,9 +181,12 @@ fun Modifier.draggedCell(drag: DragState, grid: LazyStaggeredGridState, id: Stri
 
 /** Marks a pocket as a drop target and scales it up while a doc hovers over it. */
 @Composable
-fun Modifier.dropTarget(drag: DragState, folderId: String): Modifier =
-    this.onGloballyPositioned { drag.registerPocket(folderId, it.boundsInWindow()) }
+fun Modifier.dropTarget(drag: DragState, folderId: String): Modifier {
+    // A pocket scrolled out of the grid leaves composition: forget its rectangle or it stays an invisible drop target.
+    DisposableEffect(drag, folderId) { onDispose { drag.unregisterPocket(folderId) } }
+    return this.onGloballyPositioned { drag.registerPocket(folderId, it.boundsInWindow()) }
         .graphicsLayer { if (drag.overFolder == folderId) { scaleX = HOVER; scaleY = HOVER } }
+}
 
 private const val SLOP = 24f
 private const val UP_ZONE = 56f

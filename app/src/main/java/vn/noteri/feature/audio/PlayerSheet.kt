@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import vn.noteri.App
 import vn.noteri.R
 import vn.noteri.core.design.NoteriTheme
@@ -45,11 +47,14 @@ fun PlayerSheet(docId: String, title: String, onDismiss: () -> Unit) {
     val container = remember { (ctx.applicationContext as App).container }
     val scope = rememberCoroutineScope()
     val player = remember { AudioPlayer(scope) }
-    val info = remember(docId) { AudioFiles.readInfo(container.docFiles.dir(docId)) }
+    var info by remember(docId) { mutableStateOf<AudioInfo?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(docId) {
-        val i = info
-        failed = i == null || !player.load(AudioFiles.clip(container.docFiles.dir(docId), i), i.durMs)
+        // Metadata and MediaPlayer.prepare() both touch disk: keep them off the main thread.
+        val dir = container.docFiles.dir(docId)
+        val i = withContext(Dispatchers.IO) { AudioFiles.readInfo(dir) }
+        info = i
+        failed = i == null || !player.loadAsync(AudioFiles.clip(dir, i), i.durMs)
         if (!failed) player.play()
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
@@ -59,6 +64,8 @@ fun PlayerSheet(docId: String, title: String, onDismiss: () -> Unit) {
     val c = NoteriTheme.colors
 
     NoteriSheet(onDismiss, title) {
+        val info = info
+        if (info == null && !failed) return@NoteriSheet
         if (failed || info == null) {
             Text(stringResource(R.string.audio_unplayable), style = NoteriTheme.type.body, color = c.danger, modifier = Modifier.padding(vertical = Space.xl))
             return@NoteriSheet

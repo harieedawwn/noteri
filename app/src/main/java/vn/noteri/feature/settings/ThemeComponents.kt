@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,10 +84,14 @@ fun TrackSlider(value: Float, stops: List<Color>, onChange: (Float) -> Unit, onD
     val c = NoteriTheme.colors
     var width by remember { mutableStateOf(1) }
     fun at(x: Float) = (x / width).coerceIn(0f, 1f)
+    // The pointer blocks below never restart, so they must call the newest lambdas: otherwise the hue slider keeps
+    // reporting the strength it had when it was composed and pushes it back after the other slider moved.
+    val change by rememberUpdatedState(onChange)
+    val done by rememberUpdatedState(onDone)
     Box(
         modifier.fillMaxWidth().height(SettingsBento.sliderHeight).onSizeChanged { width = it.width.coerceAtLeast(1) }
-            .pointerInput(Unit) { detectTapGestures { onChange(at(it.x)); onDone() } }
-            .pointerInput(Unit) { detectDragGestures(onDragEnd = onDone, onDragCancel = onDone) { ch, _ -> ch.consume(); onChange(at(ch.position.x)) } }
+            .pointerInput(Unit) { detectTapGestures { change(at(it.x)); done() } }
+            .pointerInput(Unit) { detectDragGestures(onDragEnd = { done() }, onDragCancel = { done() }) { ch, _ -> ch.consume(); change(at(ch.position.x)) } }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.CenterStart,
     ) {

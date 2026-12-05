@@ -47,11 +47,12 @@ fun displayTitle(doc: Doc): String =
 
 /** One library cell: thumbnail from the active ThumbnailProvider, shared-element key `doc-<id>`. */
 @Composable
-fun DocCell(doc: Doc, onOpen: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+/** [onLongPress] is null where a grid-level drag gesture owns the long-press (library, folders); Search passes the menu. */
+fun DocCell(doc: Doc, onOpen: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, onLongPress: (() -> Unit)? = null) {
     val thumbs = LocalThumbnails.current
     PageThumb(
         paper = doc.paper, title = displayTitle(doc), subtitle = docSubtitle(doc), isPdf = doc.kind == DocKind.PDF,
-        onClick = onOpen, onMore = onMore, modifier = modifier, onLongPress = null,
+        onClick = onOpen, onMore = onMore, modifier = modifier, onLongPress = onLongPress,
         page = { thumbs.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth()) },
     )
 }

@@ -73,4 +73,10 @@ interface TimetableDao {
 
     @Query("DELETE FROM timetable_slots WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM timetable_slots ORDER BY id ASC")
+    suspend fun all(): List<TimetableSlot>
+
+    @Query("DELETE FROM timetable_slots")
+    suspend fun clear()
 }

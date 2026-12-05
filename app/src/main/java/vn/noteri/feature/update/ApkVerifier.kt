@@ -13,8 +13,15 @@ object ApkVerifier {
         val archive = pm.getPackageArchiveInfo(file.path, flags) ?: return false
         if (archive.packageName != context.packageName) return false
         val installed = pm.getPackageInfo(context.packageName, flags)
-        val a = archive.signingInfo?.apkContentsSigners?.map { it.toByteArray().contentHashCode() }?.toSet() ?: return false
-        val b = installed.signingInfo?.apkContentsSigners?.map { it.toByteArray().contentHashCode() }?.toSet() ?: return false
-        return a.isNotEmpty() && a == b
+        val a = archive.signingInfo?.apkContentsSigners?.map { it.toByteArray() } ?: return false
+        val b = installed.signingInfo?.apkContentsSigners?.map { it.toByteArray() } ?: return false
+        return sameSigners(a, b)
+    }
+
+    /** Compares certificates by SHA-256 (a 32-bit hashCode can collide). Both lists must be non-empty and equal as sets. */
+    fun sameSigners(a: List<ByteArray>, b: List<ByteArray>): Boolean {
+        fun digests(l: List<ByteArray>) = l.map { java.security.MessageDigest.getInstance("SHA-256").digest(it).joinToString("") { x -> "%02x".format(x) } }.toSet()
+        val da = digests(a)
+        return da.isNotEmpty() && da == digests(b)
     }
 }

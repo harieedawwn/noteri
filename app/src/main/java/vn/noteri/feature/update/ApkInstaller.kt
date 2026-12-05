@@ -19,6 +19,7 @@ object ApkInstaller {
         context.startActivity(i)
     }
 
+    /** Copies the APK into the installer session, so it does disk I/O: call it from a background thread. */
     fun install(context: Context, apk: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)

@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-05T13:31Z
+Status: DONE
 Needs: P27
 Touches: app/src/main/java/vn/noteri/feature/update/**, feature/backup/**, feature/export/**, feature/library/LibraryOverlays.kt, feature/library/DragReorder.kt, feature/search/**, capture files (QuickCaptureActivity, CaptureSession, CaptureScreen), feature/audio/**, feature/settings/ThemeComponents.kt, feature/recognize/**, feature/settings/WritePage.kt, feature/calibrate/**, AppContainer.kt (backup list only), app/src/test/**
 Model: Sonnet 5.5 · high — many separate bugs in existing code, each needs reproduction by a test first
@@ -31,3 +31,14 @@ Work in this order (data loss first). For each item: a failing test where practi
 - [ ] If the session runs long, stop after item 4 as PARTIAL with the exact remaining items.
 
 ## Log
+- 2026-12-05 (executor): all 9 items done in code, tests in `P31DataTest` (Robolectric: backup/restore/export contract/settings/legacy) and `P31LogicTest` (pure JVM).
+  1. Folder export: SAF launcher hoisted to `LibraryOverlays` (menu rows unmount on close). Export sheet: `ExportFiles.createContract { mime }` reads the MIME at launch, "wt" mode, sheet can't be dismissed while busy. Replace restore now also clears `timetable`, `page_text`, `thumbs/`, `cacheDir/pdf/`; backup writes `timetable` (new `TodayData.timetable`, old backups still load) and all user settings (`SettingsBackup.kt`: `backupMap`/`restoreMap`; old 2-key backups still load). Legacy import: preview uses `LegacyReader.read(skipBlobs = true)` (blobs unpacked once) and every PDF page keeps its own size (`pdfPageSizes`).
+  2. `CaptureSession.saveNow` under a `Mutex`; `CaptureStore.folderId` under a process-wide `Mutex`; undo/redo read a Compose state version.
+  3. Recorder: save/import run on `container.appScope`; closing Create mid-hold cancels the recorder (`handedOff` flag in `rememberHoldRecord`); `AudioPlayer.loadAsync` (prepare on IO, generation guard) used by the sheets, `PlayerSheet` reads metadata off main. The sync `load` stays for `EditorViewModel` (outside Touches).
+  4. Update: install runs on IO; background (worker) check never opens the dialog and skips auto-download for a snoozed version; "Để sau" persists the 24 h snooze; signer check by SHA-256 (`ApkVerifier.sameSigners`); `Files.move(REPLACE_EXISTING)`; `downloadFailed` flag shows `update_download_failed` in the dialog.
+  5. `dropTarget` unregisters its pocket on dispose; `dragReorder` uses `rememberUpdatedState` for all callbacks; Search: long-press on docs (`DocCell(onLongPress)`) and folders opens the menu.
+  6. `TrackSlider` uses `rememberUpdatedState` for `onChange`/`onDone`.
+  7. `LineGrouper`: small strokes (< 0.6 × median of the taller half) join the nearest line instead of forming their own; `MlKitRecognizer` sends points relative to the line box; the failed-model row retries (`retryRecognize`) instead of switching recognition off.
+  8. `CalibrationSession` works in board coordinates (`fit(ox, oy)` converts); switching tabs flushes and shows the latest saved values per tab.
+  9. `DesignRulesTest` uses `invariantSeparatorsPath`; `PdfRepository.displayName` also cuts at `\`. `P15ImageDocTest` untouched (passes on CI, Windows-only failure per the report).
+- No test for items 5 (DragState pocket map is private and needs a LazyStaggeredGridState) and 6 (pointer gestures in a Compose slider): reasoned from the code, both fixes are one-line `rememberUpdatedState` / `DisposableEffect` changes.

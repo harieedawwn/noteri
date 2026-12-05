@@ -94,6 +94,11 @@ fun LibraryOverlays(
     val backupAppCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val backup = remember { (backupAppCtx as vn.noteri.App).container.backup }
     vn.noteri.feature.backup.BackupDialogs(backup, backup.ui.collectAsState().value)
+    // The picker lives here, not in the menu: closing the menu unmounts its rows and would drop the result.
+    var exportFolderId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val exportPick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri -> val id = exportFolderId; exportFolderId = null; if (uri != null && id != null) backup.exportFolder(uri, id) }
     when (ov) {
         null -> Unit
         Overlay.Create -> NoteriSheet(state::close, stringResource(R.string.add_new)) {
@@ -136,7 +141,9 @@ fun LibraryOverlays(
         Overlay.NewFolder -> NewFolderSheet(
             remember { vm.nextFolderColor() }, { name, color, icon -> vm.createFolder(name, parentId, color, icon); state.close() }, state::close,
         )
-        is Overlay.Menu -> NoteriSheet(state::close, targetName(ov.target)) { MenuRows(ov.target, targetName(ov.target), state, vm, onOpen, soon) }
+        is Overlay.Menu -> NoteriSheet(state::close, targetName(ov.target)) { MenuRows(ov.target, targetName(ov.target), state, vm, onOpen, soon) { f ->
+                exportFolderId = f.id; exportPick.launch("${f.name.ifBlank { "Noteri" }}.noteri")
+            } }
         is Overlay.Rename -> {
             val t = ov.target
             NameDialog(stringResource(R.string.action_rename), targetName(t), stringResource(R.string.save), { name ->
@@ -175,7 +182,7 @@ fun LibraryOverlays(
 }
 
 @Composable
-private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryViewModel, onOpen: (String) -> Unit, soon: String) {
+private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryViewModel, onOpen: (String) -> Unit, soon: String, onExportFolder: (Folder) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val unsupported = stringResource(R.string.widget_pin_unsupported)
@@ -196,12 +203,7 @@ private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryVi
             ActionRow(NoteriIcons.Trash, stringResource(R.string.action_delete), { state.close(); vm.delete(t.doc, name) }, danger = true)
         }
         is Target.OfFolder -> Column {
-            val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-            val backup = remember { (appCtx as vn.noteri.App).container.backup }
-            val pick = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream"),
-            ) { uri -> uri?.let { backup.exportFolder(it, t.folder.id) } }
-            ActionRow(NoteriIcons.Archive, stringResource(R.string.backup_folder), { state.close(); pick.launch("${t.folder.name.ifBlank { "Noteri" }}.noteri") })
+            ActionRow(NoteriIcons.Archive, stringResource(R.string.backup_folder), { state.close(); onExportFolder(t.folder) })
             ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
             ActionRow(NoteriIcons.Palette, stringResource(R.string.action_folder_color), { state.open(Overlay.ColorOf(t.folder)) })
             ActionRow(NoteriIcons.Star, stringResource(R.string.action_folder_icon), { state.open(Overlay.IconOf(t.folder)) })

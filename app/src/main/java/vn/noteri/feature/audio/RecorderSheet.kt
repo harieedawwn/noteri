@@ -72,7 +72,7 @@ fun RecorderSheet(folderId: String?, next: RecordNext?, onSaved: (String) -> Uni
 
     val failedMsg = stringResource(R.string.audio_import_failed)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
+        if (uri != null) container.appScope.launch {
             val id = container.audio.import(uri, folderId)
             if (id != null) onSaved(id) else android.widget.Toast.makeText(ctx, failedMsg, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -84,10 +84,10 @@ fun RecorderSheet(folderId: String?, next: RecordNext?, onSaved: (String) -> Uni
     val playing by player.playing.collectAsState()
     fun stopForReview() {
         val r = rec.stop()
-        if (r == null) onDismiss() else { pending = r; player.load(r.file, r.durMs) }
+        if (r == null) onDismiss() else { pending = r; scope.launch { player.loadAsync(r.file, r.durMs) } }
     }
     var naming by remember { mutableStateOf(false) }
-    fun savePending(name: String) { val r = pending ?: return; pending = null; player.release(); scope.launch { onSaved(container.audio.saveRecording(r, folderId, name)) } }
+    fun savePending(name: String) { val r = pending ?: return; pending = null; player.release(); container.appScope.launch { onSaved(container.audio.saveRecording(r, folderId, name)) } }
     fun discardPending() { pending?.file?.delete(); pending = null; player.release(); onDismiss() }
     DisposableEffect(Unit) {
         onDispose {

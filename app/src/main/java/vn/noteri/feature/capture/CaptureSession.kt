@@ -4,6 +4,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import androidx.compose.runtime.mutableIntStateOf
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
@@ -24,8 +27,11 @@ class CaptureSession(
     private val undone = ArrayList<InkStroke>()
     private val done = ArrayList<InkStroke>()
 
-    val canUndo get() = done.isNotEmpty()
-    val canRedo get() = undone.isNotEmpty()
+    /** Bumped on every change so the undo/redo buttons (read in composition) follow the plain lists below. */
+    private val version = mutableIntStateOf(0)
+    private val saveLock = Mutex()
+    val canUndo get() = version.intValue >= 0 && done.isNotEmpty()
+    val canRedo get() = version.intValue >= 0 && undone.isNotEmpty()
     val isEmpty get() = document.strokeCount() == 0
 
     override fun commit(page: Int, stroke: InkStroke) {
@@ -48,12 +54,15 @@ class CaptureSession(
     override fun stylusSeen() {}
     override fun drawing(active: Boolean) {}
 
-    private fun changed() { onChanged(); job?.cancel(); job = scope.launch { delay(1000); saveNow() } }
+    private fun changed() { version.intValue++; onChanged(); job?.cancel(); job = scope.launch { delay(1000); saveNow() } }
 
     /** Saves when there is something to keep (an emptied sitting only rewrites an already created notebook). */
     suspend fun saveNow() {
         job?.cancel()
-        if (isEmpty && docId == null) return
-        docId = save(docId, document.snapshot(0))
+        // One save at a time: "Xong" and onStop both call this, and two concurrent first saves made two notebooks.
+        saveLock.withLock {
+            if (isEmpty && docId == null) return
+            docId = save(docId, document.snapshot(0))
+        }
     }
 }

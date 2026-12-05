@@ -65,7 +65,14 @@ fun WritePage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
     var consent by rememberSaveable { mutableStateOf(false) }
     val on = m.prefs.recognize == 1
     SettingsGroup {
-        ToggleRow(stringResource(R.string.recog_setting), on, { v -> if (v && m.prefs.recognize == 0) consent = true else a.setRecognize(v) }, last = true,
+        ToggleRow(stringResource(R.string.recog_setting), on, { v ->
+            when {
+                // "Chưa tải được gói, chạm để thử lại": the tap retries; it must not switch recognition off.
+                m.recognizeState == vn.noteri.feature.recognize.RecognizeState.FAILED && on -> a.retryRecognize()
+                v && m.prefs.recognize == 0 -> consent = true
+                else -> a.setRecognize(v)
+            }
+        }, last = true,
             description = stringResource(when (m.recognizeState) {
                 vn.noteri.feature.recognize.RecognizeState.DOWNLOADING -> R.string.recog_state_downloading
                 vn.noteri.feature.recognize.RecognizeState.FAILED -> R.string.recog_state_failed

@@ -44,9 +44,12 @@ class MlKitRecognizer : Recognizer {
         val c = client ?: DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(m).build()).also { client = it }
         val ink = Ink.builder()
         var clock = 0L
+        // The writing area is the line's own box, so points must be relative to its top-left corner, not to the page.
+        val ox = strokes.minOfOrNull { it.bounds[0] } ?: 0f
+        val oy = strokes.minOfOrNull { it.bounds[1] } ?: 0f
         for (s in strokes) {
             val sb = Ink.Stroke.builder()
-            for (i in 0 until s.count) sb.addPoint(Ink.Point.create(s.x(i), s.y(i), clock + s.t(i).toLong()))
+            for (i in 0 until s.count) sb.addPoint(Ink.Point.create(s.x(i) - ox, s.y(i) - oy, clock + s.t(i).toLong()))
             ink.addStroke(sb.build())
             clock += (if (s.count > 0) s.t(s.count - 1).toLong() else 0L) + 150
         }

@@ -9,7 +9,7 @@ import java.util.Locale
 import kotlin.math.hypot
 
 /**
- * Five-target calibration (docs/spec/ink.md): targets in window px, one active at a time. A second tap close to
+ * Five-target calibration (docs/spec/ink.md): targets in board px (relative to the board, not the screen), one active at a time. A second tap close to
  * the target just measured, shortly after, is averaged into it instead of counting for the next one.
  */
 class CalibrationSession(private val targets: List<Pair<Float, Float>>, private val nearPx: Float) {
@@ -35,12 +35,13 @@ class CalibrationSession(private val targets: List<Pair<Float, Float>>, private 
 
     fun reset() { hits.forEach { it.clear() }; active = 0; lastAt = 0L }
 
-    fun samples(): List<OffsetSample> = targets.indices.filter { hits[it].isNotEmpty() }.map { i ->
+    /** [ox]/[oy]: where the board is in the window now. The session itself works in board coordinates, so scrolling cannot lose taps. */
+    fun samples(ox: Float = 0f, oy: Float = 0f): List<OffsetSample> = targets.indices.filter { hits[it].isNotEmpty() }.map { i ->
         val h = hits[i]
-        OffsetSample(h.map { it.first }.average().toFloat(), h.map { it.second }.average().toFloat(), targets[i].first, targets[i].second)
+        OffsetSample(h.map { it.first }.average().toFloat() + ox, h.map { it.second }.average().toFloat() + oy, targets[i].first + ox, targets[i].second + oy)
     }
 
-    fun fit(): PenOffset = PenOffsetFit.fit(samples())
+    fun fit(ox: Float = 0f, oy: Float = 0f): PenOffset = PenOffsetFit.fit(samples(ox, oy))
 
     companion object {
         const val REPEAT_MS = 800L

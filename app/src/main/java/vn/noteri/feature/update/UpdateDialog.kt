@@ -40,7 +40,7 @@ private const val MAX_CARD_FRACTION = 0.86f
 
 /** The one update dialog: Có bản mới / Đang tải / Sẵn sàng (+ "Có gì mới" after an update). */
 @Composable
-fun UpdateDialog(state: UpdateUi, hero: ImageBitmap?, actions: UpdateActions) {
+fun UpdateDialog(state: UpdateUi, hero: ImageBitmap?, actions: UpdateActions, downloadFailed: Boolean = false) {
     val shown = when (state) {
         is UpdateUi.Available, is UpdateUi.Downloading, is UpdateUi.Ready, is UpdateUi.WhatsNew -> state
         else -> return
@@ -64,7 +64,7 @@ fun UpdateDialog(state: UpdateUi, hero: ImageBitmap?, actions: UpdateActions) {
                 is UpdateUi.WhatsNew -> shown.info
                 else -> return
             }
-            Header(shown, info)
+            Header(shown, info, downloadFailed && shown is UpdateUi.Available)
             Hairline()
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(Space.l)) {
                 Text(stringResource(R.string.update_whats_new), style = NoteriTheme.type.label, color = c.ink2)
@@ -89,7 +89,7 @@ fun UpdateDialog(state: UpdateUi, hero: ImageBitmap?, actions: UpdateActions) {
 }
 
 @Composable
-private fun Header(state: UpdateUi, info: UpdateInfo) {
+private fun Header(state: UpdateUi, info: UpdateInfo, failed: Boolean = false) {
     val c = NoteriTheme.colors
     val name = info.versionName
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.l).padding(top = Space.xl, bottom = Space.l)) {
@@ -105,6 +105,8 @@ private fun Header(state: UpdateUi, info: UpdateInfo) {
         }
         Text(sub, style = NoteriTheme.type.body, color = c.ink2, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = Space.xs))
+        if (failed) Text(stringResource(R.string.update_download_failed), style = NoteriTheme.type.caption, color = c.danger,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xs))
         if (state is UpdateUi.Downloading) {
             val p = state.progress
             Box(Modifier.padding(top = Space.m).fillMaxWidth().height(Sizes.progress).clip(Shapes.capsule).background(c.surface2)) {

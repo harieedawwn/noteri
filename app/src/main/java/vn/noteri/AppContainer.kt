@@ -21,7 +21,8 @@ import vn.noteri.feature.pdf.PdfRepository
 import vn.noteri.feature.reminders.AlarmManagerScheduler
 import vn.noteri.feature.reminders.AlarmScheduler
 import vn.noteri.feature.settings.AppSettings
-import vn.noteri.feature.settings.ThemeMode
+import vn.noteri.feature.settings.backupMap
+import vn.noteri.feature.settings.restoreMap
 import vn.noteri.feature.update.UpdateController
 
 /** Owns app-wide singletons (db, repositories, stores). Filled in by later phases; no DI framework. */
@@ -48,11 +49,8 @@ class AppContainer(val context: Context) {
         BackupService(
             db, docFiles, context.filesDir, context.cacheDir,
             appVersion = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty(),
-            settings = { settings.current().let { mapOf("theme" to it.theme.name, "reduceEffects" to it.reduceEffects.toString()) } },
-            applySettings = { m ->
-                m["theme"]?.let { t -> ThemeMode.entries.firstOrNull { it.name == t }?.let { settings.setTheme(it) } }
-                m["reduceEffects"]?.let { settings.setReduceEffects(it.toBoolean()) }
-            },
+            settings = { settings.backupMap() },
+            applySettings = { settings.restoreMap(it) },
             afterRestore = { alarms.rescheduleAll() },
         )
     }

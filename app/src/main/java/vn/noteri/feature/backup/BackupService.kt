@@ -60,7 +60,7 @@ class BackupService(
 
     private fun preview(f: File, progress: BackupProgress): BackupPreview {
         if (LegacyReader.isLegacy(f)) {
-            val a = LegacyReader.read(f, File(work, "peek"), progress)
+            val a = LegacyReader.read(f, File(work, "peek"), progress, skipBlobs = true)
             try {
                 val m = a.manifest
                 val all = m["scope"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } != "folder"
@@ -84,10 +84,10 @@ class BackupService(
             work.deleteRecursively(); work.mkdirs()
             val plan = if (p.preview.legacy) {
                 val a = LegacyReader.read(p.file, File(work, "blobs"), progress)
-                LegacyConverter(File(work, "stage"), pdfPageCount = ::pdfPages).convert(a, progress)
+                LegacyConverter(File(work, "stage"), pdfPageSizes = ::pdfSizes).convert(a, progress)
             } else BackupReader(work).stage(p.file, progress)
             progress.check()
-            val summary = RestoreCommitter(db, filesRoot, afterFileSwap = afterFileSwap).commit(plan, mode, targetFolderId)
+            val summary = RestoreCommitter(db, filesRoot, cacheDir, afterFileSwap = afterFileSwap).commit(plan, mode, targetFolderId)
             if (mode == RestoreMode.Replace && plan.settings.isNotEmpty()) applySettings(plan.settings)
             afterRestore()
             summary
@@ -96,9 +96,11 @@ class BackupService(
         }
     }
 
-    private fun pdfPages(f: File): Int = runCatching {
-        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
-    }.getOrDefault(1)
+    private fun pdfSizes(f: File): List<Pair<Float, Float>> = runCatching {
+        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { r -> List(r.pageCount) { i -> r.openPage(i).use { it.width.toFloat() to it.height.toFloat() } } }
+        }
+    }.getOrDefault(emptyList())
 
     private companion object {
         const val BUF = 64 * 1024

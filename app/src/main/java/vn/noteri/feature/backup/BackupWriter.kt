@@ -35,6 +35,7 @@ class BackupWriter(
             todos = db.todos().all().sortedBy { it.id }.map { it.dto() },
             cards = db.todayCards().observeAll().first().sortedBy { it.id }.map { it.dto() },
             dayMarks = db.dayMarks().observeRange("0000-01-01", "9999-12-31").first().sortedBy { it.date }.map { it.dto() },
+            timetable = db.timetable().all().map { it.dto() },
         )
         return BackupManifest(
             appVersion = appVersion, createdAt = clock(),

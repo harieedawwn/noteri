@@ -95,7 +95,10 @@ fun CalibrateContent(
     val density = LocalDensity.current
     var stylus by remember { mutableStateOf(false) }
     var detected by remember { mutableStateOf<Boolean?>(null) }
-    var offset by remember(stylus) { mutableStateOf(if (stylus) stylusSaved else fingerSaved) }
+    // What each tab last saved: switching tabs must show these, not the values the screen was opened with.
+    var latestStylus by remember { mutableStateOf(stylusSaved) }
+    var latestFinger by remember { mutableStateOf(fingerSaved) }
+    var offset by remember(stylus) { mutableStateOf(if (stylus) latestStylus else latestFinger) }
     var lastSaved by remember(stylus) { mutableStateOf(offset) }
     var touched by remember { mutableStateOf(false) }
     var measuring by remember(stylus) { mutableStateOf(startStep?.let { it == 0 } ?: offset.isIdentity) }
@@ -107,8 +110,9 @@ fun CalibrateContent(
     var tick by remember { mutableIntStateOf(0) }
     val centre = rememberWindowCentre()
     val nearPx = with(density) { EditorTokens.calTarget.toPx() }
-    val targets = remember(board, boardPos) {
-        CalibrationSession.LAYOUT.map { (fx, fy) -> boardPos.x + fx * board.width to boardPos.y + fy * board.height }
+    // Board coordinates: the page scrolls, so anything keyed on the board's window position would restart the session.
+    val targets = remember(board) {
+        CalibrationSession.LAYOUT.map { (fx, fy) -> fx * board.width to fy * board.height }
     }
     val session = remember(targets, stylus) {
         CalibrationSession(targets, nearPx).also { s ->
@@ -120,10 +124,14 @@ fun CalibrateContent(
     @Suppress("UNUSED_EXPRESSION") tick
 
     // Save a moment after the last change, at once when leaving.
-    LaunchedEffect(offset, stylus) {
-        if (offset != lastSaved) { delay(SAVE_DEBOUNCE_MS); onSave(stylus, offset.stored()); lastSaved = offset }
+    fun commit() {
+        onSave(stylus, offset.stored()); lastSaved = offset
+        if (stylus) latestStylus = offset else latestFinger = offset
     }
-    fun flush() { if (offset != lastSaved) { onSave(stylus, offset.stored()); lastSaved = offset } }
+    LaunchedEffect(offset, stylus) {
+        if (offset != lastSaved) { delay(SAVE_DEBOUNCE_MS); commit() }
+    }
+    fun flush() { if (offset != lastSaved) commit() }
     fun change(next: PenOffset) { offset = next; touched = true }
     LaunchedEffect(closing) { if (closing) { delay(DONE_SNACK_MS); onBack() } }
 
@@ -137,18 +145,18 @@ fun CalibrateContent(
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
                 verticalArrangement = Arrangement.spacedBy(Space.l)) {
-                Segmented(stylus) { stylus = it }
+                Segmented(stylus) { flush(); stylus = it }
                 DetectChip(detected)
                 Steps(step)
                 if (measuring) {
-                    Board(session, targets, boardPos, stylus,
+                    Board(session, targets, Offset.Zero, stylus,
                         Modifier.onGloballyPositioned { board = it.size; boardPos = it.positionInWindow() }
                             .pointerInteropFilter { ev ->
                                 if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
                                     val i = ev.actionIndex
                                     detected = isStylus(ev, i)
-                                    session.tap(ev.getX(i) + boardPos.x, ev.getY(i) + boardPos.y, ev.eventTime)
-                                    if (session.done) { change(session.fit()); measuring = false }
+                                    session.tap(ev.getX(i), ev.getY(i), ev.eventTime)
+                                    if (session.done) { change(session.fit(boardPos.x, boardPos.y)); measuring = false }
                                     tick++
                                 }
                                 true

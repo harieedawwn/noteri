@@ -55,7 +55,8 @@ fun UpdateHost() {
     val actions = remember(controller) {
         UpdateActions(controller::download, controller::cancelDownload, controller::install, controller::later, controller::dismissUpdated)
     }
-    UpdateDialog(ui, hero, actions)
+    val failed by controller.downloadFailed.collectAsStateWithLifecycle()
+    UpdateDialog(ui, hero, actions, failed)
     (ui as? UpdateUi.Updated)?.let { u ->
         Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = Sizes.addButton + Space.xl), contentAlignment = Alignment.BottomCenter) {
             UpdatedSnackbar(u.versionName, hasNotes = u.info != null, onShow = controller::showWhatsNew, onDismiss = controller::dismissUpdated)

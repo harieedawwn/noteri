@@ -7,6 +7,7 @@ import vn.noteri.core.data.db.FolderEntity
 import vn.noteri.core.data.db.PageEntity
 import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.data.today.TodayCard
+import vn.noteri.core.data.today.TimetableSlot
 import vn.noteri.core.data.today.Todo
 
 const val BACKUP_FORMAT = 2
@@ -68,7 +69,11 @@ data class TodayData(
     val todos: List<TodoDto> = emptyList(),
     val cards: List<CardDto> = emptyList(),
     val dayMarks: List<MarkDto> = emptyList(),
+    val timetable: List<SlotDto> = emptyList(),
 )
+
+@Serializable
+data class SlotDto(val weekday: Int, val start: Int, val end: Int, val subject: String, val room: String?, val colorIndex: Int)
 
 /** Stable JSON (no pretty print, defaults written) so identical data gives identical bytes. */
 val BackupJson = Json { encodeDefaults = true; ignoreUnknownKeys = true; explicitNulls = true }
@@ -84,4 +89,6 @@ fun TodoDto.entity() = Todo(id, date, time, reminderMinutes, text, done, sort)
 fun TodayCard.dto() = CardDto(id, type, sort, text, date, docId)
 fun CardDto.entity() = TodayCard(id, type, sort, text, date, docId)
 fun DayMark.dto() = MarkDto(date, color, note, important)
+fun TimetableSlot.dto() = SlotDto(weekday, start, end, subject, room, colorIndex)
+fun SlotDto.entity() = TimetableSlot(0, weekday, start, end, subject, room, colorIndex)
 fun MarkDto.entity() = DayMark(date, color, note, important)

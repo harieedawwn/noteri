@@ -36,7 +36,8 @@ object LegacyReader {
         file.inputStream().use { s -> val h = ByteArray(MAGIC.size); s.read(h) == h.size && h.contentEquals(MAGIC) }
     }.getOrDefault(false)
 
-    fun read(file: File, tmp: File, progress: BackupProgress = BackupProgress.None): LegacyArchive {
+    /** [skipBlobs]: only the manifest is wanted (the preview), so blob bodies are skipped instead of copied to disk. */
+    fun read(file: File, tmp: File, progress: BackupProgress = BackupProgress.None, skipBlobs: Boolean = false): LegacyArchive {
         tmp.deleteRecursively(); tmp.mkdirs()
         try {
             DataInputStream(BufferedInputStream(file.inputStream(), BUF)).use { i ->
@@ -44,7 +45,7 @@ object LegacyReader {
                 try { i.readFully(head) } catch (e: EOFException) { throw BackupException(BackupError.NotBackup, e) }
                 if (!head.copyOf(MAGIC.size).contentEquals(MAGIC)) throw BackupException(BackupError.NotBackup)
                 if ((head[6].toInt() and 0xff) > MAX_FORMAT) throw BackupException(BackupError.TooNew)
-                return readEntries(i, file.length(), tmp, progress)
+                return readEntries(i, file.length(), tmp, progress, skipBlobs)
             }
         } catch (e: BackupException) { tmp.deleteRecursively(); throw e }
         catch (e: BackupCancelled) { tmp.deleteRecursively(); throw e }
@@ -52,7 +53,7 @@ object LegacyReader {
         catch (e: IOException) { tmp.deleteRecursively(); throw BackupException(BackupError.Failed, e) }
     }
 
-    private fun readEntries(i: DataInputStream, total: Long, tmp: File, progress: BackupProgress): LegacyArchive {
+    private fun readEntries(i: DataInputStream, total: Long, tmp: File, progress: BackupProgress, skipBlobs: Boolean): LegacyArchive {
         var pos = 8L
         var manifest: JsonObject? = null
         var end: JsonObject? = null
@@ -85,6 +86,7 @@ object LegacyReader {
                         else -> { docs[key.removePrefix("d:")] = text; entries++ }
                     }
                 }
+                skipBlobs -> { skip(i, size); entries++ }
                 else -> {
                     val f = File(tmp, "b${n++}")
                     f.outputStream().use { o -> copy(i, o, size) }
@@ -107,6 +109,14 @@ object LegacyReader {
 
     private fun u32(b: ByteArray, o: Int): Long =
         ((b[o].toLong() and 0xff) shl 24) or ((b[o + 1].toLong() and 0xff) shl 16) or ((b[o + 2].toLong() and 0xff) shl 8) or (b[o + 3].toLong() and 0xff)
+
+    private fun skip(i: DataInputStream, size: Long) {
+        var left = size
+        while (left > 0) {
+            val r = i.skipBytes(minOf(left, Int.MAX_VALUE.toLong()).toInt())
+            if (r <= 0) { if (i.read() < 0) throw EOFException(); left-- } else left -= r
+        }
+    }
 
     private fun copy(i: DataInputStream, o: java.io.OutputStream, size: Long) {
         val buf = ByteArray(BUF)

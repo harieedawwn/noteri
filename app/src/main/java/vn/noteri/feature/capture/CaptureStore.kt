@@ -1,5 +1,7 @@
 package vn.noteri.feature.capture
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.files.PageStore
 import vn.noteri.core.data.library.LibraryRepository
@@ -16,9 +18,10 @@ class CaptureStore(
     private val pages: PageStore,
     private val folderName: String,
 ) {
-    suspend fun folderId(): String =
+    suspend fun folderId(): String = folderLock.withLock {
         db.folders().live().firstOrNull { it.parentId == null && it.name == folderName }?.id
             ?: library.createFolder(folderName, null, colorIndex = 2).id
+    }
 
     /** Creates the notebook the first time ([existing] null) and overwrites its page afterwards. Returns the doc id. */
     suspend fun save(existing: String?, ink: PageInk): String {
@@ -29,6 +32,8 @@ class CaptureStore(
     }
 
     companion object {
+        /** Process-wide: two captures opened back to back must not both create the "Ghi nhanh" folder. */
+        private val folderLock = Mutex()
         val PAPER = Paper(PaperStyle.LINED, PaperSize.A5)
     }
 }

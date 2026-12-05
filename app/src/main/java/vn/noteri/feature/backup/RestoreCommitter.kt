@@ -14,6 +14,7 @@ import java.util.UUID
 class RestoreCommitter(
     private val db: AppDatabase,
     private val filesRoot: File,
+    private val cacheDir: File = File(filesRoot, "cache"),
     private val newId: () -> String = { UUID.randomUUID().toString() },
     /** Test hook: runs between the file swap and the database transaction. */
     private val afterFileSwap: () -> Unit = {},
@@ -66,6 +67,7 @@ class RestoreCommitter(
                     t.todos.forEach { db.todos().upsert(it.entity()) }
                     db.todayCards().upsertAll(t.cards.map { it.entity() })
                     t.dayMarks.forEach { db.dayMarks().upsert(it.entity()) }
+                    t.timetable.forEach { db.timetable().upsert(it.entity()) }
                 }
             }
         } catch (e: Throwable) {
@@ -74,6 +76,7 @@ class RestoreCommitter(
             throw wrap(e)
         }
         old.deleteRecursively()
+        clearDerived()
         return RestoreSummary(p.docs.size, p.folders.size, p.unreadable, p.counts)
     }
 
@@ -87,6 +90,14 @@ class RestoreCommitter(
         db.todos().all().forEach { db.todos().delete(it.id) }
         db.todayCards().observeAll().first().forEach { db.todayCards().delete(it.id) }
         db.dayMarks().observeRange("0000-01-01", "9999-12-31").first().forEach { db.dayMarks().delete(it.date) }
+        db.timetable().clear()
+        db.pageText().clear()
+    }
+
+    /** Thumbnails and the PDF tile cache belong to the docs that were replaced; leaving them shows ghosts of deleted notebooks. */
+    private fun clearDerived() {
+        File(filesRoot, "thumbs").deleteRecursively()
+        File(cacheDir, "pdf").deleteRecursively()
     }
 
     /** New ids only where they clash with existing data; top-level folders/docs go under [target]. */

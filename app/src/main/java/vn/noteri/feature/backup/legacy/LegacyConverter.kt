@@ -41,7 +41,8 @@ import java.util.UUID
 class LegacyConverter(
     private val stage: File,
     private val newId: () -> String = { UUID.randomUUID().toString() },
-    private val pdfPageCount: (File) -> Int = { 1 },
+    /** Width and height in points of every page of a PDF; the default is one A4 page. */
+    private val pdfPageSizes: (File) -> List<Pair<Float, Float>> = { listOf(595f to 842f) },
 ) {
     fun convert(a: LegacyArchive, progress: BackupProgress = BackupProgress.None): RestorePlan {
         stage.deleteRecursively(); stage.mkdirs()
@@ -92,8 +93,8 @@ class LegacyConverter(
             DocKind.PDF -> {
                 val blob = a.blobs["p:$oldId"] ?: error("pdf missing")
                 val dst = File(dir, "source.pdf"); blob.file.copyTo(dst, overwrite = true)
-                val n = pdfPageCount(dst).coerceAtLeast(1)
-                pageRows = List(n) { PageEntity(id, it, w, 842f, "pdf:$it") }
+                val sizes = pdfPageSizes(dst).ifEmpty { listOf(595f to 842f) }
+                pageRows = sizes.mapIndexed { i, (pw, ph) -> PageEntity(id, i, pw, ph, "pdf:$i") }
                 paperStyle = PaperStyle.BLANK
             }
             DocKind.IMAGE -> {

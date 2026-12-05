@@ -46,6 +46,9 @@ class UpdateController(
     /** Library header capsule: "Bản mới đã sẵn sàng" (downloaded) or "Có bản mới" (metered, tap to download). */
     val capsule: StateFlow<UpdateCapsule> = _state.map { UpdateRules.capsuleOf(it) }
         .stateIn(scope, SharingStarted.Eagerly, UpdateCapsule.None)
+    /** The last download failed: the dialog shows a short error above the "Tải về ngay" button. */
+    private val _failed = MutableStateFlow(false)
+    val downloadFailed: StateFlow<Boolean> = _failed.asStateFlow()
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
     private var job: Job? = null
@@ -73,7 +76,7 @@ class UpdateController(
     }
 
     /** Silent check (launch, 6h, or the daily worker): never opens the dialog; downloads by itself on an unmetered network. */
-    suspend fun backgroundCheck() { if (_state.value !is UpdateUi.Downloading) check(manual = false) }
+    suspend fun backgroundCheck() { if (_state.value !is UpdateUi.Downloading) check(manual = false, background = true) }
 
     private fun metered(): Boolean =
         context.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
@@ -85,7 +88,7 @@ class UpdateController(
     }
 
     /** Fetch update.json. [manual] ignores the snooze and reports no-update through [checkResult]. */
-    suspend fun check(manual: Boolean): CheckResult {
+    suspend fun check(manual: Boolean, background: Boolean = false): CheckResult {
         if (!manual && _checking.value) return CheckResult.UpToDate // launch + resume fired together: one fetch
         _checking.value = true
         try {
@@ -95,8 +98,11 @@ class UpdateController(
             val newer = evaluate(info, honourSnooze = false)
             // A new build pops the dialog at once (P26, user request), unless "Để sau" was tapped for this version in
             // this session; launch/resume checks are throttled by UpdateRules.CHECK_EVERY_MS so this costs ~nothing.
-            if (newer && (manual || info.versionCode != dismissedCode)) _open.value = true
-            if (newer && !manual && _state.value is UpdateUi.Available && !metered()) download()
+            // The daily worker never opens the dialog, and it leaves a version alone that the user put off ("Để sau").
+            if (newer && !background && (manual || info.versionCode != dismissedCode)) _open.value = true
+            val p = settings.current()
+            val snoozed = UpdateRules.isSnoozed(info, p.snoozedCode, p.snoozedUntil, clock())
+            if (newer && !manual && !(background && snoozed) && _state.value is UpdateUi.Available && !metered()) download()
             return if (newer) CheckResult.Available else CheckResult.UpToDate
         } finally {
             _checking.value = false
@@ -123,6 +129,7 @@ class UpdateController(
 
     fun download() {
         val info = (_state.value as? UpdateUi.Available)?.info ?: return
+        _failed.value = false
         _state.value = UpdateUi.Downloading(info, null)
         job = scope.launch(Dispatchers.IO) {
             val target = apkFile(info)
@@ -159,14 +166,16 @@ class UpdateController(
                 } finally {
                     c.disconnect()
                 }
-                if (!part.renameTo(target) || !ApkVerifier.isOurs(context, target)) {
+                // renameTo fails on some filesystems when the target exists, so replace it explicitly.
+                java.nio.file.Files.move(part.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                if (!ApkVerifier.isOurs(context, target)) {
                     target.delete()
                     error("verify")
                 }
                 _state.value = UpdateUi.Ready(info, target)
             } catch (_: Exception) {
                 part.delete()
-                if (isActive) _state.value = UpdateUi.Available(info)
+                if (isActive) { _failed.value = true; _state.value = UpdateUi.Available(info) }
             }
         }
     }
@@ -180,6 +189,8 @@ class UpdateController(
     /** "Để sau": hide the dialog; the capsule stays. */
     fun later() {
         _open.value = false
+        val v = (_state.value as? UpdateUi.Available)?.info?.versionCode ?: (_state.value as? UpdateUi.Ready)?.info?.versionCode
+        if (v != null) scope.launch { settings.snooze(v, clock() + UpdateRules.SNOOZE_MS) }
         dismissedCode = (_state.value as? UpdateUi.Available)?.info?.versionCode
             ?: (_state.value as? UpdateUi.Ready)?.info?.versionCode ?: (_state.value as? UpdateUi.Downloading)?.info?.versionCode ?: dismissedCode
         if (_state.value is UpdateUi.Updated) _state.value = UpdateUi.None
@@ -200,7 +211,15 @@ class UpdateController(
             ApkInstaller.openUnknownSourcesSettings(context)
             return
         }
-        try { ApkInstaller.install(context, file) } catch (_: Exception) { file.delete(); _state.value = UpdateUi.None }
+        installInBackground(file)
+    }
+
+    /** Copying a ~13 MB APK into the installer session must not block the main thread (ANR). */
+    private fun installInBackground(file: File) {
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { ApkInstaller.install(context, file) }.isSuccess }
+            if (!ok) { withContext(Dispatchers.IO) { file.delete() }; _state.value = UpdateUi.None }
+        }
     }
 
     fun onResume() {
@@ -212,7 +231,7 @@ class UpdateController(
         val f = pendingInstall ?: return
         if (ApkInstaller.canInstall(context)) {
             pendingInstall = null
-            try { ApkInstaller.install(context, f) } catch (_: Exception) { f.delete(); _state.value = UpdateUi.None }
+            installInBackground(f)
         }
     }
 

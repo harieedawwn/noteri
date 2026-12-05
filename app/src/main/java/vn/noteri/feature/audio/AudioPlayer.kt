@@ -3,6 +3,8 @@ package vn.noteri.feature.audio
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,18 +30,35 @@ class AudioPlayer(private val scope: CoroutineScope) {
     fun setSpeed(v: Float) { _speed.value = v; if (_playing.value) applySpeed() }
     private fun applySpeed() { runCatching { mp?.let { it.playbackParams = it.playbackParams.setSpeed(_speed.value) } } }
 
-    fun load(file: File, knownDurMs: Long): Boolean {
-        release()
-        durationMs = knownDurMs
-        return try {
-            val p = MediaPlayer()
+    /** Bumped by every [load] and [release], so a slow [loadAsync] that was overtaken drops its player instead of attaching it. */
+    private var gen = 0
+
+    private fun open(file: File): MediaPlayer? = try {
+        MediaPlayer().also { p ->
             p.setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build())
-            p.setDataSource(file.path); p.prepare()
-            p.setOnCompletionListener { _playing.value = false; _pos.value = 0; tick?.cancel(); runCatching { it.seekTo(0) } }
-            mp = p; _ready.value = true
-            if (durationMs <= 0) durationMs = p.duration.toLong()
-            true
-        } catch (e: Exception) { _ready.value = false; false }
+            try { p.setDataSource(file.path); p.prepare() } catch (e: Exception) { p.release(); throw e }
+        }
+    } catch (e: Exception) { null }
+
+    private fun attach(p: MediaPlayer?, knownDurMs: Long): Boolean {
+        if (p == null) { _ready.value = false; return false }
+        durationMs = knownDurMs
+        p.setOnCompletionListener { _playing.value = false; _pos.value = 0; tick?.cancel(); runCatching { it.seekTo(0) } }
+        mp = p; _ready.value = true
+        if (durationMs <= 0) durationMs = p.duration.toLong()
+        return true
+    }
+
+    /** Blocking load; only for callers that are already off the main thread or load a tiny clip. */
+    fun load(file: File, knownDurMs: Long): Boolean { release(); return attach(open(file), knownDurMs) }
+
+    /** [load] with the slow `prepare()` on the IO dispatcher. false = unplayable, or released/reloaded meanwhile. */
+    suspend fun loadAsync(file: File, knownDurMs: Long): Boolean {
+        release()
+        val mine = gen
+        val p = withContext(Dispatchers.IO) { open(file) }
+        if (mine != gen) { runCatching { p?.release() }; return false }
+        return attach(p, knownDurMs)
     }
 
     fun toggle() { if (_playing.value) pause() else play() }
@@ -63,6 +82,7 @@ class AudioPlayer(private val scope: CoroutineScope) {
     fun playFrom(ms: Long) { seekTo(ms); play() }
 
     fun release() {
+        gen++
         tick?.cancel(); _playing.value = false; _pos.value = 0; _ready.value = false
         runCatching { mp?.release() }; mp = null
     }

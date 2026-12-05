@@ -128,7 +128,10 @@ internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () ->
 internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, grid: LazyStaggeredGridState? = null) {
     items(docs, key = { it.id }) { d ->
         val mod = if (drag != null && grid != null) Modifier.draggedCell(drag, grid, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
-        DocCell(d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod)
+        DocCell(
+            d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod,
+            onLongPress = if (drag == null) ({ actions.onMenu(Target.OfDoc(d)) }) else null,
+        )
     }
 }
 

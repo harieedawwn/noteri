@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,9 @@ fun rememberHoldRecord(openRecorder: (RecordNext) -> Unit, onCancelled: () -> Un
     val haptic = LocalHapticFeedback.current
     val zone = remember { mutableStateOf(RecGesture.Zone.None) }
     val shift = remember { mutableStateOf(0f) }
+    // Closing the sheet mid-hold (Back, swipe down) must not leave the microphone running; a hand-off to the recorder sheet is fine.
+    val handedOff = remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { if (!handedOff.value) container.recorder.cancel() } }
     val modifier = Modifier.pointerInput(Unit) {
         val slidePx = RecGesture.SLIDE_DP * density
         fun begin(): Boolean {
@@ -56,6 +60,7 @@ fun rememberHoldRecord(openRecorder: (RecordNext) -> Unit, onCancelled: () -> Un
                 return@awaitEachGesture
             }
             val running = begin()
+            handedOff.value = !running
             if (running) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             var z = RecGesture.Zone.None
             var upAt = t0
@@ -71,6 +76,7 @@ fun rememberHoldRecord(openRecorder: (RecordNext) -> Unit, onCancelled: () -> Un
                 if (nz != z) { z = nz; zone.value = nz; if (nz != RecGesture.Zone.None) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
             }
             zone.value = RecGesture.Zone.None; shift.value = 0f
+            handedOff.value = true
             if (!running) { openRecorder(RecordNext.Locked); return@awaitEachGesture }
             // System cancel of a running recording locks it instead of losing it.
             val out = if (upAt == Long.MAX_VALUE) RecGesture.Outcome.Lock else RecGesture.release(z, upAt - t0)

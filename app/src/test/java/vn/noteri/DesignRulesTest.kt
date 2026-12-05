@@ -9,7 +9,7 @@ class DesignRulesTest {
     private val root = File("src/main/java/vn/noteri")
 
     @Test fun noRawDesignValuesOutsideDesignPackage() {
-        val bad = root.walkTopDown().filter { it.extension == "kt" && !it.path.contains("core/design") }
+        val bad = root.walkTopDown().filter { it.extension == "kt" && !it.invariantSeparatorsPath.contains("core/design") }
             .flatMap { f ->
                 f.readLines().mapIndexedNotNull { i, line ->
                     val hit = Regex("""Color\(0x|\b\d+(\.\d+)?\.dp\b|tween\(\s*\d""").containsMatchIn(line)

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,17 +61,21 @@ fun ExportSheet(source: ExportSource, current: Int, title: String, isPdfDoc: Boo
     val failed = stringResource(R.string.export_failed)
     val empty = stringResource(R.string.export_empty)
     val ext = ExportFiles.extension(o, source.pageCount)
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFiles.mime(ext))) { uri ->
+    val mimeNow = rememberUpdatedState(ExportFiles.mime(ext))
+    // The contract is created once, so the MIME type is read at launch time (PNG/ZIP must not stay "application/pdf").
+    val contract = remember { ExportFiles.createContract { mimeNow.value } }
+    val save = rememberLauncherForActivityResult(contract) { uri ->
         if (uri != null) scope.launch {
             busy = true
-            val ok = ExportFiles.write(exporter, source, o, current, title) { ctx.contentResolver.openOutputStream(uri, "w") }
+            val ok = ExportFiles.write(exporter, source, o, current, title) { ctx.contentResolver.openOutputStream(uri, "wt") }
             busy = false
             if (ok == null) Toast.makeText(ctx, empty, Toast.LENGTH_SHORT).show()
             else if (!ok) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show() else { UiSound.Success.play(); onDismiss() }
         }
     }
 
-    NoteriSheet(onDismiss, title = stringResource(R.string.export_title)) {
+    // Swiping the sheet away mid-export would cancel the coroutine and leave a half-written file.
+    NoteriSheet({ if (!busy) onDismiss() }, title = stringResource(R.string.export_title)) {
         Segmented(listOf(ExportFormat.PDF to stringResource(R.string.export_pdf), ExportFormat.PNG to stringResource(R.string.export_png)),
             o.format, { o = o.copy(format = it) })
         Box(Modifier.padding(top = Space.m))
@@ -148,6 +153,9 @@ object ExportFiles {
         o.format == ExportFormat.PDF -> "pdf"
         ExportPlan.pages(o, 0, pages).size > 1 -> "zip"
         else -> "png"
+    }
+    fun createContract(mime: () -> String) = object : ActivityResultContracts.CreateDocument("*/*") {
+        override fun createIntent(context: Context, input: String): Intent = super.createIntent(context, input).setType(mime())
     }
     fun mime(ext: String) = when (ext) { "pdf" -> "application/pdf"; "zip" -> "application/zip"; else -> "image/png" }
 
