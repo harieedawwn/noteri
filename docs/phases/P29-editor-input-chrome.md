@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T12:38Z
 Needs: P27
 Touches: app/src/main/java/vn/noteri/feature/editor/input/**, feature/editor/tools/**, feature/editor/select/**, feature/editor/ui/ToolDock*.kt, feature/editor/EditorScreen.kt (chrome overlays), feature/editor/EditorViewModel.kt (gesture/undo part), feature/settings/** (one toggle), core/data/settings/** (one key), res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · high — debugging an existing pointer state machine with many edge cases; spec is exact
