@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -68,7 +66,7 @@ fun TimetableEditor(vm: CalendarViewModel, onClose: () -> Unit) {
     var weekday by remember { mutableIntStateOf(java.time.LocalDate.now().dayOfWeek.value) }
     var editing by remember { mutableStateOf<TimetableSlot?>(null) }
     NoteriSheet(onClose, stringResource(R.string.cal_tt_title)) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column {
             Text(stringResource(R.string.cal_tt_hint), style = NoteriTheme.type.caption, color = c.ink2, modifier = Modifier.padding(bottom = Space.s))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 order.forEachIndexed { i, w -> Pill(labels[i], weekday == w, { weekday = w; editing = null }) }

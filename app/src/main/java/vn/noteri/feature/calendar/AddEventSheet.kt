@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +43,7 @@ fun AddEventSheet(day: LocalDate, vm: CalendarViewModel, onClose: () -> Unit) {
     var pickTime by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { calendars = vm.calendars().also { l -> calId = l.firstOrNull { it.id == vm.targetCalendar() }?.id ?: l.firstOrNull { it.primary }?.id ?: l.firstOrNull()?.id } }
     NoteriSheet(onClose, stringResource(R.string.today_add_event)) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column {
             TodayField(title, { title = it }, stringResource(R.string.today_event_title_hint))
             FlowRow(Modifier.padding(top = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 Pill(stringResource(R.string.today_all_day), time == null, { time = if (time == null) DEFAULT_TIME else null })

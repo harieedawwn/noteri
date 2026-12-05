@@ -1,5 +1,5 @@
-Chọn tài khoản Google Lịch: bật tắt từng lịch ngay trong Cài đặt hoặc trên đầu tab Lịch.
-Chọn lịch nhận sự kiện mới; tên lịch trùng nhau sẽ ghi kèm email.
-Màn Quyền: cấp đủ rồi thì hiện "Đã cấp đủ quyền", lần đầu có nút "Bắt đầu sử dụng".
-Nhắc việc đặt lại đúng sau khi khởi động lại máy hoặc cập nhật app.
-Vuốt đổi ngày, tuần, tháng trong Lịch mượt hơn, không bị nhảy sang tab khác.
+Giao diện gọn hơn một chút, nút và thanh công cụ nhỏ lại cho đỡ chiếm chỗ.
+Xoay ngang: thanh trên thấp hơn, thanh công cụ nằm ở cạnh trái để có nhiều chỗ viết hơn.
+Bảng "Thêm mới" mở hết ngay, màu đổi theo giao diện bạn chọn, xoay ngang thấy đủ 6 mục.
+Thư viện xoay ngang hiện nhiều cột hơn; các bảng chọn cuộn được, không còn bị cắt nút.
+Nội dung không còn bị lỗ camera hay thanh điều hướng che khi xoay ngang.

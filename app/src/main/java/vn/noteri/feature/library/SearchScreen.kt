@@ -1,5 +1,6 @@
 package vn.noteri.feature.library
 
+import vn.noteri.core.design.horizontalSafeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,9 +63,9 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
     val hitRows = remember(hits, data.docs) { hitDocs(hits, data.docs) }
     val folderPockets = remember(folders) { folders.map { folderUiFor(data, it) } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Box(Modifier.fillMaxSize().background(c.bg).horizontalSafeArea()) {
         LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(columns), modifier = Modifier.fillMaxSize(),
+            columns = vn.noteri.core.design.AdaptiveCells(columns), modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + Sizes.topBar + Space.s, bottom = Space.xxxl),
             horizontalArrangement = Arrangement.spacedBy(Space.gridH), verticalItemSpacing = Space.gridV,
         ) {

@@ -43,6 +43,8 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
+import vn.noteri.core.design.rememberCreateTones
+import vn.noteri.core.design.isCompactHeight
 import vn.noteri.core.design.components.pressScale
 
 /**
@@ -55,12 +57,26 @@ fun CreateTiles(
     onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit,
     audioPress: Modifier? = null, audioRecording: Boolean = false,
 ) {
+    val rec = if (audioRecording) R.string.audio_hold_recording else R.string.create_audio
+    if (isCompactHeight()) {
+        // Phone landscape: 3×2 compact tiles so all six show without scrolling (QA §I.1).
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                CreateTile(CreateKind.PAGE, R.string.create_page, R.string.create_page_sub, 0, onClick = onPage, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.AUDIO, rec, R.string.create_audio_sub, 1, onClick = onAudio, press = audioPress, alert = audioRecording, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 2, onClick = onNote, modifier = Modifier.weight(1f), compact = true)
+            }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 3, onClick = onPdf, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.IMAGE, R.string.create_image, R.string.create_image_sub, 4, onClick = onImage, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.FOLDER, R.string.create_folder, R.string.create_folder_sub, 5, onClick = onFolder, modifier = Modifier.weight(1f), compact = true)
+            }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         CreateTile(CreateKind.PAGE, R.string.create_page, R.string.create_page_sub, 0, hero = true, onClick = onPage)
-        CreateTile(
-            CreateKind.AUDIO, if (audioRecording) R.string.audio_hold_recording else R.string.create_audio,
-            R.string.create_audio_sub, 1, hero = true, onClick = onAudio, press = audioPress, alert = audioRecording,
-        )
+        CreateTile(CreateKind.AUDIO, rec, R.string.create_audio_sub, 1, hero = true, onClick = onAudio, press = audioPress, alert = audioRecording)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 2, onClick = onNote, modifier = Modifier.weight(1f))
             CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 3, onClick = onPdf, modifier = Modifier.weight(1f))
@@ -75,10 +91,10 @@ fun CreateTiles(
 @Composable
 private fun CreateTile(
     kind: CreateKind, title: Int, sub: Int, index: Int, onClick: () -> Unit,
-    modifier: Modifier = Modifier, hero: Boolean = false, press: Modifier? = null, alert: Boolean = false,
+    modifier: Modifier = Modifier, hero: Boolean = false, press: Modifier? = null, alert: Boolean = false, compact: Boolean = false,
 ) {
     val c = NoteriTheme.colors
-    val tint = kind.tint()
+    val tint = kind.tint(rememberCreateTones())
     val reduced = NoteriTheme.reducedMotion
     val shown = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -105,7 +121,7 @@ private fun CreateTile(
                 drawCircle(tint.copy(alpha = CreateDims.DISC_ALPHA), r, Offset(size.width - r / 3f, size.height - r / 3f))
             }
             .border(Sizes.hairline, tint.copy(alpha = CreateDims.BORDER_ALPHA), Shapes.card)
-            .heightIn(min = if (hero) CreateDims.heroMinHeight else CreateDims.tileMinHeight),
+            .heightIn(min = when { hero -> CreateDims.heroMinHeight; compact -> CreateDims.compactMinHeight; else -> CreateDims.tileMinHeight }),
     ) {
         Box(
             Modifier.align(Alignment.TopEnd).padding(Space.m).size(CreateDims.plus)
@@ -122,11 +138,11 @@ private fun CreateTile(
                 }
             }
         } else {
-            Column(Modifier.fillMaxHeight().padding(Space.l)) {
-                CreateArt(kind, Modifier.size(CreateDims.art))
-                Spacer(Modifier.weight(1f).heightIn(min = Space.m))
-                Text(label, style = NoteriTheme.type.headline, color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(sub), style = NoteriTheme.type.caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.fillMaxHeight().padding(if (compact) Space.m else Space.l)) {
+                CreateArt(kind, Modifier.size(if (compact) CreateDims.compactArt else CreateDims.art))
+                Spacer(Modifier.weight(1f).heightIn(min = if (compact) Space.s else Space.m))
+                Text(label, style = NoteriTheme.type.headline, color = titleColor, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(sub), style = NoteriTheme.type.caption, color = c.ink2, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

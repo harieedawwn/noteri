@@ -1,5 +1,6 @@
 package vn.noteri.nav.home
 
+import vn.noteri.core.design.horizontalSafeArea
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +80,7 @@ fun HomeScreen(
                 }
             }) { if (page == 0) library() else today() }
         }
-        val chromePad = Modifier.align(Alignment.BottomStart)
+        val chromePad = Modifier.align(Alignment.BottomStart).horizontalSafeArea()
             .padding(start = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)
         FloatingTabBar(
             tabs = tabs,
@@ -93,11 +94,12 @@ fun HomeScreen(
         )
         AddButton(
             onAdd,
-            Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap),
+            Modifier.align(Alignment.BottomEnd).horizontalSafeArea().padding(end = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap),
         )
         if (pagerState.currentPage == 0) {
             vn.noteri.feature.update.UpdateCapsuleView(capsule,
-                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Space.xs))
+                // Under the top bar, so it never covers the collapsed title (QA §II.16).
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Sizes.topBar + Space.xs))
         }
     }
     }

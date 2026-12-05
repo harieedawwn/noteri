@@ -9,7 +9,7 @@ object Space {
     val s = 8.dp
     val m = 12.dp
     val l = 16.dp
-    val screen = 20.dp
+    val screen = 18.dp
     val xl = 24.dp
     val xxl = 32.dp
     val xxxl = 48.dp
@@ -36,20 +36,22 @@ object Sizes {
     val touchMin = 44.dp
     val icon = 24.dp
     val iconSmall = 20.dp
-    val tabBarHeight = 62.dp
-    val tabItemWidth = 100.dp
-    val addButton = 62.dp
+    val tabBarHeight = 56.dp
+    val tabItemWidth = 90.dp
+    val addButton = 56.dp
     val folderPocketWidth = 148.dp
     val blurRadius = 28.dp
-    val toolTile = 46.dp
+    val toolTile = 44.dp
     val iconStroke = 1.8.dp
     val hairline = 1.dp
     val swatchRing = 2.dp
     val none = androidx.compose.ui.unit.Dp.Hairline.times(0f)
     val swatchInset = 5.dp
-    val tabBarGap = 16.dp
+    val tabBarGap = 14.dp
     val tabIconGap = 2.dp
-    val topBar = 56.dp
+    val topBar = 50.dp
+    /** Top bars in a short window (phone landscape). */
+    val topBarCompact = 44.dp
     val searchField = 44.dp
     val placeholderCard = 120.dp
     val tabHighlightInset = 5.dp

@@ -3,8 +3,6 @@ package vn.noteri.feature.library
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -56,7 +54,7 @@ fun NewFolderBody(initialColor: Int, onCreate: (name: String, color: Int, icon: 
         if (!reduced) { pop.snapTo(Motion.PRESS_SCALE); pop.animateTo(1f, Motion.settle()) }
     }
     val done = { onCreate(name.trim().ifBlank { fallback }, color, icon) }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column {
         Box(Modifier.fillMaxWidth().padding(bottom = Space.l), contentAlignment = Alignment.Center) {
             FolderPocket(
                 name = name.trim().ifBlank { fallback }, meta = stringResource(R.string.folder_meta_empty),

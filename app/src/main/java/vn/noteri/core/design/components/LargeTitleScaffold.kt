@@ -1,5 +1,9 @@
 package vn.noteri.core.design.components
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import vn.noteri.core.design.horizontalSafeArea
 import vn.noteri.core.sound.soundClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -64,6 +68,8 @@ fun LargeTitleScaffold(
     val type = NoteriTheme.type
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val barHeight = Sizes.topBar
+    // Lists end above the navigation bar and the keyboard (QA §II.16).
+    val inset = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
     // 0 → large title visible, 1 → fully collapsed. Read only in graphicsLayer/alpha lambdas (no recomposition per frame).
     val collapse by remember {
         derivedStateOf {
@@ -71,11 +77,11 @@ fun LargeTitleScaffold(
             else (listState.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().desk()) {
+    Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + barHeight, bottom = bottomPadding),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + barHeight, bottom = bottomPadding + inset),
         ) {
             item(key = "large-title") { LargeTitleText(title, subtitle) { collapse } }
             content()
@@ -147,7 +153,7 @@ internal fun IconTap(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier.size(Sizes.touch).soundClick().clickable(onClick = onClick)
+        modifier.size(if (vn.noteri.core.design.isCompactHeight()) Sizes.touchMin else Sizes.touch).soundClick().clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

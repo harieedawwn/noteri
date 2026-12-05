@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor
 
+import vn.noteri.core.design.isCompactHeight
+import vn.noteri.core.design.horizontalSafeArea
 import vn.noteri.core.sound.UiSound
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -193,7 +195,14 @@ fun EditorContent(
     val debug = remember { ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    var dockPos by remember(landscape, ui.ink.dockPortrait, ui.ink.dockLandscape) { mutableStateOf<DockPos>(if (landscape) ui.ink.dockLandscape else ui.ink.dockPortrait) }
+    val short = isCompactHeight()
+    // Phone landscape: the dock sits on the left edge until the user places it (P32, QA §I.5.1).
+    val defaultSide = landscape && short && !ui.ink.dockLandscapeSet
+    var dockPos by remember(landscape, defaultSide, ui.ink.dockPortrait, ui.ink.dockLandscape) {
+        mutableStateOf<DockPos>(if (defaultSide) DockPos(-1, 0.5f) else if (landscape) ui.ink.dockLandscape else ui.ink.dockPortrait)
+    }
+    val dockBottom = if (short) EditorTokens.dockBottomCompact else EditorTokens.dockBottom
+    val dockTile = if (short) EditorTokens.dockTileCompact else EditorTokens.dockTile
     val tool = ui.tool
     val brush = ui.brushFor(tool)
     val config = SurfaceConfig(
@@ -250,17 +259,17 @@ fun EditorContent(
             if (info != null && selectable && !ui.chromeHidden) {
                 val onSel = { a: SelAction -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } }
                 // Above a bottom dock; beside it (clear of its column) when the dock sits on the left or right edge.
-                val side = EditorTokens.dockSideMargin + EditorTokens.dockTile + EditorTokens.dockPad * 2 + Space.s
+                val side = EditorTokens.dockSideMargin + dockTile + EditorTokens.dockPad * 2 + Space.s
                 val place = when (dockPos.edge) {
-                    -1 -> Modifier.align(Alignment.BottomStart).padding(start = side, end = EditorTokens.pageMargin, bottom = EditorTokens.dockBottom)
-                    1 -> Modifier.align(Alignment.BottomEnd).padding(start = EditorTokens.pageMargin, end = side, bottom = EditorTokens.dockBottom)
+                    -1 -> Modifier.align(Alignment.BottomStart).padding(start = side, end = EditorTokens.pageMargin, bottom = dockBottom)
+                    1 -> Modifier.align(Alignment.BottomEnd).padding(start = EditorTokens.pageMargin, end = side, bottom = dockBottom)
                     else -> Modifier.align(Alignment.BottomCenter)
-                        .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin)
+                        .padding(bottom = dockBottom + EditorTokens.pillHeight + dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin)
                 }
-                SelectionBar(info, onSel, place.navigationBarsPadding())
+                SelectionBar(info, onSel, place.navigationBarsPadding().horizontalSafeArea())
             }
-            if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding()) {
-                DockPlacement(dockPos, { p -> dockPos = p; actions.onDockPos(landscape, p) }) { move, vertical ->
+            if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding().horizontalSafeArea()) {
+                DockPlacement(dockPos, { p -> dockPos = p; actions.onDockPos(landscape, p) }, bottomMargin = dockBottom) { move, vertical ->
                     ToolDock(
                         tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
                         compact = ui.dockCompact, flat = ui.ink.smooth, vertical = vertical,

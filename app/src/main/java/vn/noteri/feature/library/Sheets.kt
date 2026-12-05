@@ -18,6 +18,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
+import vn.noteri.core.design.WindowDims
+import vn.noteri.core.design.horizontalSafeArea
+import vn.noteri.core.design.isCompactHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,10 +50,17 @@ import vn.noteri.core.model.Folder
 fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable () -> Unit) {
     val c = NoteriTheme.colors
     LaunchedEffect(Unit) { UiSound.Sheet.play() }
+    // Open fully (no half stop) and scroll when the window is short (P32, QA §I.1/§I.5.3); short windows get a wider
+    // sheet so content can sit in columns.
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
-        onDismissRequest = onDismiss, containerColor = c.surface, shape = Shapes.sheet, sheetMaxWidth = Sizes.sheetMaxWidth,
+        onDismissRequest = onDismiss, sheetState = state, containerColor = c.surface, shape = Shapes.sheet,
+        sheetMaxWidth = if (isCompactHeight()) WindowDims.sheetMaxWide else Sizes.sheetMaxWidth,
     ) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Space.screen).padding(bottom = Space.l)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().horizontalSafeArea()
+                .padding(horizontal = Space.screen).padding(bottom = Space.l),
+        ) {
             if (title != null) {
                 Text(title, style = NoteriTheme.type.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = Space.m))

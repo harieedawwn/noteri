@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.isCompactHeight
+import vn.noteri.core.design.horizontalSafeArea
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,7 +40,8 @@ fun EditorTopBar(
     onRename: (() -> Unit)? = null,
 ) {
     val c = NoteriTheme.colors
-    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = Sizes.topBar).padding(horizontal = Space.xs),
+    Row(Modifier.fillMaxWidth().statusBarsPadding().horizontalSafeArea()
+        .heightIn(min = if (isCompactHeight()) Sizes.topBarCompact else Sizes.topBar).padding(horizontal = Space.xs),
         verticalAlignment = Alignment.CenterVertically) {
         IconTapBack(onBack)
         val renameLabel = stringResource(R.string.action_rename)

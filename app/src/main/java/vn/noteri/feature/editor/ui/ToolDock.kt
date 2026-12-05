@@ -1,5 +1,6 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.isCompactHeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -76,7 +77,8 @@ fun ToolDock(
     val shape = RoundedCornerShape(EditorTokens.dockRadius)
     val grow = if (reduced) Modifier else Modifier.animateContentSize(Motion.settle())
     val scroll = rememberScrollState()
-    val tilePx = with(LocalDensity.current) { (if (vertical) EditorTokens.dockTileHeight else EditorTokens.dockTile).roundToPx() }
+    val short = isCompactHeight()
+    val tilePx = with(LocalDensity.current) { (if (short) EditorTokens.dockTileCompact else if (vertical) EditorTokens.dockTileHeight else EditorTokens.dockTile).roundToPx() }
     val index = tools.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
     LaunchedEffect(index, vertical) {
         val to = (index * tilePx - tilePx).coerceAtLeast(0)
@@ -128,7 +130,7 @@ private fun ToolTile(t: ToolSpec, on: Boolean, reduced: Boolean, dot: Color?, mo
     Box(
         Modifier
             .graphicsLayer { translationY = -lift * EditorTokens.dockLift.toPx() }
-            .size(EditorTokens.dockTile, EditorTokens.dockTileHeight)
+            .then(if (isCompactHeight()) Modifier.size(EditorTokens.dockTileCompact) else Modifier.size(EditorTokens.dockTile, EditorTokens.dockTileHeight))
             .background(if (on) c.surface2 else Color.Transparent, RoundedCornerShape(EditorTokens.dockTileRadius))
             .then(drag)
             .pressScale(onClick, role = Role.Button)

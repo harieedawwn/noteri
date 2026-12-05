@@ -1,5 +1,6 @@
 package vn.noteri.core.design.components
 
+import vn.noteri.core.design.horizontalSafeArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,9 +51,9 @@ fun LargeTitleGridScaffold(
             else (state.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().desk()) {
+    Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {
         LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(columns),
+            columns = vn.noteri.core.design.AdaptiveCells(columns),
             state = state,
             modifier = gridModifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + Sizes.topBar, bottom = bottomPadding),

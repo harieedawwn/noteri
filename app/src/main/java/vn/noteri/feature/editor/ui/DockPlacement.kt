@@ -46,12 +46,13 @@ object DockMath {
  * dock is vertical; on drop [onDrop] reports the new position.
  */
 @Composable
-fun DockPlacement(pos: DockPos, onDrop: (DockPos) -> Unit, modifier: Modifier = Modifier, content: @Composable (DockMove, Boolean) -> Unit) {
+fun DockPlacement(
+    pos: DockPos, onDrop: (DockPos) -> Unit, modifier: Modifier = Modifier, bottomMargin: androidx.compose.ui.unit.Dp = EditorTokens.dockBottom, content: @Composable (DockMove, Boolean) -> Unit) {
     var dx by remember { mutableFloatStateOf(0f) }
     var dy by remember { mutableFloatStateOf(0f) }
     val geom = remember { IntArray(8) }   // w, h, boxW, boxH, x, y
     val margin = with(LocalDensity.current) { EditorTokens.dockSideMargin.roundToPx() }
-    val bottom = with(LocalDensity.current) { EditorTokens.dockBottom.roundToPx() }
+    val bottom = with(LocalDensity.current) { bottomMargin.roundToPx() }
     val drop by rememberUpdatedState(onDrop)
     val move = remember {
         DockMove(

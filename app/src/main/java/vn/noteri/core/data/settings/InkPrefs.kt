@@ -59,6 +59,8 @@ data class InkSettings(
     val gestureMap: String = "",
     val dockPortrait: DockPos = DockPos(),
     val dockLandscape: DockPos = DockPos(),
+    /** False until the user drags the landscape dock: phone landscape then defaults to the left edge (P32). */
+    val dockLandscapeSet: Boolean = false,
     /** "Chế độ mượt" (Cài đặt → Hiệu năng): lighter caching and chrome for slow devices; ink quality never drops. */
     val smooth: Boolean = false,
     /** "Giữ bút để nắn hình": snap a stroke to a line or shape when the pen rests at its end. Off by default. */
@@ -88,6 +90,7 @@ class InkPrefs(private val context: Context) {
             gestureMap = p[GESTURE_MAP] ?: "",
             dockPortrait = DockPos.parse(p[DOCK_PORTRAIT]),
             dockLandscape = DockPos.parse(p[DOCK_LANDSCAPE]),
+            dockLandscapeSet = p[DOCK_LANDSCAPE] != null,
         )
     }
 

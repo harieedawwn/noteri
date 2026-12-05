@@ -2,8 +2,6 @@ package vn.noteri.feature.calendar
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +26,7 @@ fun AccountsSheet(vm: CalendarViewModel, onClose: () -> Unit) {
     val target by vm.target.collectAsState()
     LaunchedEffect(Unit) { list = vm.allCalendars() }
     NoteriSheet(onClose, stringResource(R.string.cal_accounts_title)) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column {
             Text(stringResource(R.string.cal_accounts_hint), style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2, modifier = Modifier.padding(bottom = Space.s))
             val l = list
             if (l != null && l.isEmpty()) Text(stringResource(R.string.cal_accounts_none), style = NoteriTheme.type.body, color = NoteriTheme.colors.ink2)

@@ -1,5 +1,6 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.isCompactHeight
 import vn.noteri.feature.settings.Segmented
 
 import androidx.compose.foundation.background
@@ -57,7 +58,9 @@ fun BrushSheet(
     var more by remember { mutableStateOf(false) }
     fun set(p: BrushPref) { cur = p; onChange(p) }
     NoteriSheet(onDismiss, stringResource(tool.label)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        // Phone landscape: colours on the left, size on the right, so nothing needs scrolling (QA §I.5.3).
+        val twoCols = isCompactHeight()
+        val colours: @Composable () -> Unit = {
             if (tool.colors.isNotEmpty()) {
                 Label(stringResource(R.string.editor_color))
                 SwatchRow(tool.colors, cur.argb) { set(cur.copy(argb = it)) }
@@ -90,6 +93,8 @@ fun BrushSheet(
                 Text(stringResource(if (eraserWhole) R.string.editor_eraser_hint else R.string.editor_eraser_partial_hint),
                     style = NoteriTheme.type.body, color = c.ink2)
             }
+        }
+        val sizes: @Composable () -> Unit = {
             Label(stringResource(if (tool.colors.isEmpty()) R.string.editor_eraser_size else R.string.editor_size))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 tool.sizes.forEachIndexed { i, s ->
@@ -104,6 +109,10 @@ fun BrushSheet(
                 colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.surface2),
             )
         }
+        if (twoCols) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) { colours() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) { sizes() }
+        } else Column(verticalArrangement = Arrangement.spacedBy(Space.m)) { colours(); sizes() }
     }
 }
 

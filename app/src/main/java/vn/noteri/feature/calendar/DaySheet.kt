@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,7 +65,7 @@ fun DaySheet(day: LocalDate, ctx: CalCtx, vm: CalendarViewModel, mark: DayMark?,
     val events = ctx.eventsOn(day)
     fun close() { vm.setMark(day, color, note, important); onClose() }
     NoteriSheet(::close, day.longVi()) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column {
             QuickAddBar(ctx.today, day, ctx.monday, canWrite, { vm.quickAdd(it, day) }, Modifier.background(c.surface))
             Text(stringResource(R.string.today_day_color), style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(top = Space.s))
             FlowRow(Modifier.padding(vertical = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
