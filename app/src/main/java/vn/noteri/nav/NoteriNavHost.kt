@@ -37,7 +37,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
     val container = (LocalContext.current.applicationContext as App).container
     // One instance for the whole graph: undo state and filters are shared by the library, folder and search screens.
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
-    val openDoc: (String) -> Unit = { UiSound.Open.play(); nav.navigate(Route.Editor(it)) }
+    val openDoc: (String) -> Unit = { if (nav.openOnce(Route.Editor(it))) UiSound.Open.play() }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
     val back = rememberSystemBack()
     CloseSoundOnPop(nav)
@@ -64,12 +64,12 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
                 Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, back, openDoc, openFolder) }
             }
             composable<Route.Search> {
-                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder, { id, page -> UiSound.Open.play(); nav.navigate(Route.Editor(id, page)) }) }
+                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder, { id, page -> if (nav.openOnce(Route.Editor(id, page))) UiSound.Open.play() }) }
             }
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
                 Scoped(this@SharedTransitionLayout, this) {
-                    EditorHost(args.docId, args.page, onBack = back, onCalibrate = { nav.navigate(Route.Calibrate) })
+                    EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) })
                 }
             }
             composable<Route.Settings> {
@@ -86,7 +86,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
         }
     }
     vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
-    WidgetLinks(container, onboardingDone) { target -> if (target != null) nav.navigate(target) }
+    WidgetLinks(container, onboardingDone) { target -> if (target != null) nav.openSingleTop(target) }
     }
 }
 

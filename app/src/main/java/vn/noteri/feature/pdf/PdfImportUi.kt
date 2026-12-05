@@ -64,13 +64,15 @@ class PdfImportController(
         ui = PdfImportUi.Working(null)
         job = scope.launch {
             try {
-                val doc = repo.import(uri, folderId) { p -> ui = PdfImportUi.Working(p.takeIf { it >= 0f }) }
+                // The copy runs on IO: progress is posted back to this scope (main in the app), never written from IO.
+                val doc = repo.import(uri, folderId) { p -> scope.launch { if (ui is PdfImportUi.Working) ui = PdfImportUi.Working(p.takeIf { it >= 0f }) } }
                 ui = PdfImportUi.Idle
                 onOpen(doc.id)
             } catch (e: CancellationException) {
                 ui = PdfImportUi.Idle
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Also OutOfMemoryError / UnsatisfiedLinkError from the PDF library: never leave the sheet on Working.
                 ui = PdfImportUi.Failed
             }
         }

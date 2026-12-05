@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import vn.noteri.AppContainer
 import vn.noteri.core.data.settings.BrushPref
 import vn.noteri.core.data.settings.InkSettings
@@ -22,6 +23,8 @@ import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.objects.Crop
 import vn.noteri.feature.editor.objects.ImageStore
 import vn.noteri.feature.editor.objects.ObjectCodec
+import vn.noteri.feature.editor.select.Change
+import vn.noteri.feature.editor.select.EditItems
 import vn.noteri.feature.editor.select.ImagePrompt
 import vn.noteri.feature.editor.select.ObjectEditing
 import vn.noteri.feature.editor.select.SelectionInfo
@@ -225,10 +228,12 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     fun deletePage(page: Int) {
         val d = document ?: return
+        if (page !in 0 until d.pageCount) return
         if (d.pageCount <= 1) {
-            // Last page: clear it instead of leaving a notebook without pages.
-            val all = d.remove(page, d.strokes(page).mapTo(HashSet()) { it.id })
-            if (all.isNotEmpty()) { undoStack?.record(EraseStrokes(page, listOf(all))); changed(scrollTo = page) }
+            // Last page: clear it (ink and objects, one undo step) instead of leaving a notebook without pages.
+            val ink = d.strokes(page).map { Change(it, null) }
+            val objs = d.objects(page).map { Change(it, null) }
+            if (ink.isNotEmpty() || objs.isNotEmpty()) { selection.clear(); updateSelection(); push(EditItems(page, ink, objs)) }
             return
         }
         push(DeletePage(page))
@@ -411,6 +416,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val u = undoStack ?: return
         _ui.update {
             it.copy(canUndo = u.canUndo, canRedo = u.canRedo, pageCount = d.pageCount,
+                page = it.page.coerceIn(0, (d.pageCount - 1).coerceAtLeast(0)),
                 tick = if (live) it.tick else it.tick + 1,
                 scrollTo = if (scroll && scrollTo >= 0) it.scrollTo.first + 1 to scrollTo else it.scrollTo)
         }
@@ -450,7 +456,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         savedChanges = changes
         val drawThumb = thumbnail && !quiet && (notify || thumbStale || wrote)
         thumbStale = !drawThumb && (thumbStale || wrote)
-        c.appScope.launch {
+        // appScope runs on Main.immediate: coroutines start in call order, and the queue keeps that order on disk.
+        c.appScope.launch { saveQueue.run {
             if (wrote || notify) {
                 try {
                     if (wrote) c.pages.writePages(docId, dirty, erased, count, objectBytes)
@@ -465,10 +472,27 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                 }
             }
             if (drawThumb || (thumbnail && !quiet && !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
-        }
+        } }
     }
 
+    private val saveQueue = SaveQueue()
+
     private var exportPdf: vn.noteri.feature.pdf.PdfSource? = null
+    private var stripPdf: vn.noteri.feature.pdf.PdfSource? = null
+    private val stripLock = kotlinx.coroutines.sync.Mutex()
+
+    /** The PDF page or photo under page [page] as a [widthPx]-wide bitmap for the page strip; null = plain paper. */
+    suspend fun stripBackground(page: Int, widthPx: Int): android.graphics.Bitmap? {
+        val g = document?.geom?.getOrNull(page) ?: return null
+        if (g.blank) return null
+        g.image?.let { id -> return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.imageDocs.render(docId, id, widthPx) } }
+        if (g.widthPt <= 0f || g.heightPt <= 0f) return null
+        val src = stripLock.withLock { stripPdf ?: c.pdf.open(docId)?.also { stripPdf = it } } ?: return null
+        val h = (widthPx * g.heightPt / g.widthPt).toInt().coerceAtLeast(1)
+        val bmp = android.graphics.Bitmap.createBitmap(widthPx, h, android.graphics.Bitmap.Config.ARGB_8888)
+        src.render(g.src, bmp, widthPx / g.widthPt, 0, 0)
+        return bmp
+    }
 
     /** Snapshot-free view of the open document for the export sheet (reads the live in-memory state). */
     fun exportSource(): vn.noteri.feature.export.ExportSource? {
@@ -500,7 +524,15 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         backdrop = PdfBackdrop(source, document.geom ?: geom, viewModelScope, c.pdf.cacheDir(docId), PdfBackdrop.budgetBytes(mem))
     }
 
-    override fun onCleared() { save(thumbnail = true); backdrop?.close(); exportPdf?.close(); markPlayer?.release() }
+    override fun onCleared() {
+        save(thumbnail = true)
+        markPlayer?.release()
+        // PDF sources close off the main thread: a stuck sandbox service must not freeze the exit.
+        val bd = backdrop; val ex = exportPdf; val st = stripPdf
+        if (bd != null || ex != null || st != null) c.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { bd?.close() }; runCatching { ex?.close() }; runCatching { st?.close() }
+        }
+    }
 
     companion object {
         const val AUTOSAVE_MS = 1000L

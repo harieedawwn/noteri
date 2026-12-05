@@ -105,7 +105,8 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
     }
-    var cameraTarget by remember { mutableStateOf<android.net.Uri?>(null) }
+    // Saveable: the camera app can get this Activity recreated while it is in front.
+    var cameraTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = cameraTarget
         if (ok && uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
@@ -154,8 +155,9 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
         onDismissNote = vm::clearHistoryNote, onShowChrome = { vm.showChrome() },
         exportSource = vm::exportSource,
-        resume = vm.resumeView,
-        onSaveView = { s -> container.viewMemory.put(docId, s); container.appScope.launch { container.library.markOpened(docId, ui.page) } },
+        resume = vm.resumeView, thumbBackground = vm::stripBackground,
+        // Read the page at call time from the view model: the effect that calls this outlives the composition it started in.
+        onSaveView = { s -> container.viewMemory.put(docId, s); val page = vm.ui.value.page; container.appScope.launch { container.library.markOpened(docId, page) } },
     )
 }
 
@@ -184,6 +186,7 @@ fun EditorContent(
     exportSource: () -> vn.noteri.feature.export.ExportSource? = { null },
     resume: vn.noteri.feature.editor.canvas.ViewState? = null,
     onSaveView: (vn.noteri.feature.editor.canvas.ViewState) -> Unit = {},
+    thumbBackground: (suspend (page: Int, widthPx: Int) -> android.graphics.Bitmap?)? = null,
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -226,8 +229,10 @@ fun EditorContent(
                 )
                 SnapshotImage(snap)
                 LaunchedEffect(ui.tick) { view?.refresh() }
-                LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { view?.viewState()?.let(onSaveView) }
-                androidx.compose.runtime.DisposableEffect(view) { onDispose { view?.viewState()?.let(onSaveView) } }
+                // The effects below live longer than one composition: always call the newest onSaveView.
+                val saveView by androidx.compose.runtime.rememberUpdatedState(onSaveView)
+                LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { view?.viewState()?.let(saveView) }
+                androidx.compose.runtime.DisposableEffect(view) { onDispose { view?.viewState()?.let(saveView) } }
                 LaunchedEffect(ui.fitTick) { if (ui.fitTick > 0) view?.fitPage() }
                 LaunchedEffect(ui.scrollTo.first) { if (ui.scrollTo.second >= 0) view?.scrollToPage(ui.scrollTo.second, animate = true) }
             }
@@ -278,7 +283,8 @@ fun EditorContent(
         Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }, { sheet = Sheet.NONE }, ui.ink.savedColors, actions.onToggleSaved,
             ui.ink.eraserWhole, actions.onEraserWhole)
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
-            onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE }) { sheet = Sheet.NONE }
+            onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE },
+            ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None, background = thumbBackground) { sheet = Sheet.NONE }
         Sheet.MENU -> EditorMenu(
             ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1, pdf = ui.pdf,
             lockCenter = ui.lockCenter, onLockCenter = actions.onLockCenter, onFit = { sheet = Sheet.NONE; actions.onFit() },

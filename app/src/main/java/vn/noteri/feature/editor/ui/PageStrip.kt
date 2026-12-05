@@ -1,5 +1,8 @@
 package vn.noteri.feature.editor.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,11 +47,18 @@ import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.library.NoteriSheet
 
 /** Page thumbnails to jump between pages, "Trang mới" at the end. Thumbs render off the main thread. */
 @Composable
-fun PageStrip(doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Unit, onNewPage: () -> Unit, onDismiss: () -> Unit) {
+fun PageStrip(
+    doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Unit, onNewPage: () -> Unit,
+    ctx: ObjectContext = ObjectContext.None,
+    /** PDF page / photo under the ink as a bitmap of the given width; null for plain paper. Called off the main thread. */
+    background: (suspend (page: Int, widthPx: Int) -> Bitmap?)? = null,
+    onDismiss: () -> Unit,
+) {
     val c = NoteriTheme.colors
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0))
     NoteriSheet(onDismiss, stringResource(R.string.editor_pages)) {
@@ -61,7 +71,7 @@ fun PageStrip(doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Uni
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val ring = if (i == current) Modifier.border(Sizes.ring, c.accent, Shapes.pageThumb) else Modifier
-                    Box(ring.clip(Shapes.pageThumb)) { PageThumbImage(doc, paper, i) }
+                    Box(ring.clip(Shapes.pageThumb)) { PageThumbImage(doc, paper, i, ctx, background) }
                     Text("${i + 1}", style = NoteriTheme.type.caption, color = if (i == current) c.accent else c.ink2,
                         modifier = Modifier.padding(top = Space.xs))
                 }
@@ -85,18 +95,33 @@ fun PageStrip(doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Uni
 }
 
 @Composable
-private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int) {
+private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int, ctx: ObjectContext, background: (suspend (Int, Int) -> Bitmap?)?) {
     val version = doc.version(page)
     val strokes = doc.strokes(page).toList()
+    val objects = doc.objects(page).toList()
+    val geom = doc.geom?.getOrNull(page)
+    val w = PageLayout.PAGE_W
+    val h = geom?.worldHeight(w) ?: (w / paper.aspect)
     val bmp by produceState<ImageBitmap?>(null, page, version) {
         value = withContext(Dispatchers.Default) {
-            val w = PageLayout.PAGE_W
-            PageRenderer().renderBitmap(paper, w, w / paper.aspect, strokes, THUMB_PX).asImageBitmap()
+            val bg = background?.let { runCatching { it(page, THUMB_PX) }.getOrNull() }
+            // With a PDF/photo underneath the page itself is transparent, like the editor's own ink layer.
+            val ink = PageRenderer().renderBitmap(paper, w, h, strokes, THUMB_PX, withPaper = bg == null, objects = objects, ctx = ctx)
+            if (bg == null) ink else {
+                val out = Bitmap.createBitmap(ink.width, ink.height, Bitmap.Config.ARGB_8888)
+                val c = Canvas(out)
+                c.drawColor(android.graphics.Color.WHITE)
+                c.drawBitmap(bg, null, Rect(0, 0, out.width, out.height), null)
+                c.drawBitmap(ink, 0f, 0f, null)
+                bg.recycle(); ink.recycle()
+                out
+            }.asImageBitmap()
         }
     }
     val b = bmp
-    if (b == null) PaperPreview(paper)
-    else Image(b, null, Modifier.aspectRatio(paper.aspect).fillMaxSize())
+    val ratio = w / h
+    if (b == null) { if (geom == null) PaperPreview(paper) else Box(Modifier.aspectRatio(ratio).background(NoteriTheme.colors.surface2)) }
+    else Image(b, null, Modifier.aspectRatio(ratio).fillMaxSize())
 }
 
 private const val THUMB_PX = 240

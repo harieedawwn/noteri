@@ -16,8 +16,11 @@ class PdfOpenException(val passwordProtected: Boolean, cause: Throwable? = null)
 interface PdfSource : AutoCloseable {
     val pageCount: Int
 
-    /** Sizes of every page; read once at import and stored in Room, never during scrolling. */
+    /** Sizes of every page. Costs one native call per page: never on the import path or during scrolling. */
     suspend fun pageSizes(): List<PdfPageSize>
+
+    /** Size of one page. Import reads only page 0; the rest are read once, lazily, when the editor opens. */
+    suspend fun pageSize(index: Int): PdfPageSize = pageSizes()[index]
 
     /**
      * Renders [page] into [out] (cleared to white first) at [scale] px per point, with the page's top-left shifted
@@ -26,7 +29,7 @@ interface PdfSource : AutoCloseable {
     suspend fun render(page: Int, out: Bitmap, scale: Float, ox: Int, oy: Int)
 }
 
-/** Opens a PDF file; throws [PdfOpenException] for broken or password-protected files. */
+/** Opens a PDF file; throws [PdfOpenException] for broken or password-protected files. Cancellable. */
 fun interface PdfOpener {
-    fun open(file: File): PdfSource
+    suspend fun open(file: File): PdfSource
 }

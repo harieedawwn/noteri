@@ -38,7 +38,7 @@ fun rememberImageDocImport(parentId: String?, onCreated: (String) -> Unit, onFai
         }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) import(uri) }
-    var cameraTarget by remember { mutableStateOf<Uri?>(null) }
+    var cameraTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = cameraTarget
         if (ok && uri != null) import(uri)

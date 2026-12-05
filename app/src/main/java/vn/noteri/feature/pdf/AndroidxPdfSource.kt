@@ -11,8 +11,12 @@ import androidx.pdf.PdfDocument
 import androidx.pdf.PdfPasswordException
 import androidx.pdf.SandboxedPdfLoader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.ceil
@@ -22,23 +26,35 @@ import kotlin.math.roundToInt
 class AndroidxPdfSource private constructor(private val doc: PdfDocument) : PdfSource {
     @Volatile private var closed = false
     private val canvas = Canvas()
+    /** Held by every native read and by close, so closing never races a tile worker. */
+    private val native = Mutex()
 
     override val pageCount: Int = doc.pageCount
 
-    override suspend fun pageSizes(): List<PdfPageSize> =
-        doc.getPageInfos(0 until pageCount).map { PdfPageSize(it.width.toFloat(), it.height.toFloat()) }
+    override suspend fun pageSizes(): List<PdfPageSize> = native.withLock {
+        if (closed) emptyList() else doc.getPageInfos(0 until pageCount).map { PdfPageSize(it.width.toFloat(), it.height.toFloat()) }
+    }
+
+    override suspend fun pageSize(index: Int): PdfPageSize = native.withLock {
+        val i = doc.getPageInfo(index)
+        PdfPageSize(i.width.toFloat(), i.height.toFloat())
+    }
 
     override suspend fun render(page: Int, out: Bitmap, scale: Float, ox: Int, oy: Int) = withContext(Dispatchers.Default) {
         ensureActive()
-        if (closed) return@withContext
+        native.withLock { renderLocked(page, out, scale, ox, oy) }
+    }
+
+    private suspend fun renderLocked(page: Int, out: Bitmap, scale: Float, ox: Int, oy: Int) {
+        if (closed) return
         out.eraseColor(Color.WHITE)
         val info = doc.getPageInfo(page)
         val full = Size(ceil(info.width * scale).toInt().coerceAtLeast(1), ceil(info.height * scale).toInt().coerceAtLeast(1))
         val region = Rect(ox, oy, minOf(ox + out.width, full.width), minOf(oy + out.height, full.height))
-        if (region.width() <= 0 || region.height() <= 0) return@withContext
+        if (region.width() <= 0 || region.height() <= 0) return
         doc.getPageBitmapSource(page).use { src ->
             val tile = src.getBitmap(full, region)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             synchronized(canvas) {
                 canvas.setBitmap(out)
                 canvas.drawBitmap(tile, 0f, 0f, null)
@@ -48,17 +64,18 @@ class AndroidxPdfSource private constructor(private val doc: PdfDocument) : PdfS
         }
     }
 
+    /** Never blocks the caller (often the main thread): the document closes once the reads in flight are done. */
     override fun close() {
         if (closed) return
         closed = true
-        runCatching { doc.close() }
+        CoroutineScope(Dispatchers.IO).launch { native.withLock { runCatching { doc.close() } } }
     }
 
     companion object {
-        /** Blocks until the sandbox has opened [file]; call off the main thread. */
-        fun open(context: Context, file: File): AndroidxPdfSource {
+        /** Suspends until the sandbox has opened [file]; cancellable. The caller sets the time limit. */
+        suspend fun open(context: Context, file: File): AndroidxPdfSource {
             val doc = try {
-                runBlocking { SandboxedPdfLoader(context, Dispatchers.IO).openDocument(Uri.fromFile(file), null) }
+                SandboxedPdfLoader(context, Dispatchers.IO).openDocument(Uri.fromFile(file), null)
             } catch (e: PdfPasswordException) {
                 throw PdfOpenException(passwordProtected = true, cause = e)
             }

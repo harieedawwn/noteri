@@ -31,6 +31,10 @@ class PlatformPdfSource private constructor(
         }
     }
 
+    override suspend fun pageSize(index: Int): PdfPageSize = withContext(thread) {
+        renderer.openPage(index).use { PdfPageSize(it.width.toFloat(), it.height.toFloat()) }
+    }
+
     override suspend fun render(page: Int, out: Bitmap, scale: Float, ox: Int, oy: Int) {
         withContext(thread) {
             ensureActive()
@@ -53,8 +57,8 @@ class PlatformPdfSource private constructor(
         executor.shutdown()
     }
 
-    companion object : PdfOpener {
-        override fun open(file: File): PlatformPdfSource {
+    companion object {
+        fun open(file: File): PlatformPdfSource {
             var pfd: ParcelFileDescriptor? = null
             try {
                 pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
