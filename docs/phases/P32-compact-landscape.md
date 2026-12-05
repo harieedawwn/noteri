@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T20:32Z
 Needs: P29, P30
 Touches: app/src/main/java/vn/noteri/core/design/**, core/design/components/**, feature/library/** (not DragReorder.kt, LibraryOverlays.kt), feature/editor/ui/** (sizes and placement only), feature/editor/EditorScreen.kt (insets), feature/home/** or HomeScreen.kt, LargeTitleScaffold*, feature/search/SearchScreen.kt (grid only), app/src/test/**
 Model: Opus 5.5 · medium — layout and colour taste across many screens; screenshots decide
