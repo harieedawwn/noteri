@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T12:58Z
 Needs: P29
 Touches: app/src/main/java/vn/noteri/feature/pdf/** (not PdfBackdrop.kt), nav/**, feature/library/DocTransition.kt, feature/editor/canvas/SurfaceSnapshot.kt, feature/editor/EditorViewModel.kt (save/close/delete page), feature/editor/EditorScreen.kt (save hook, camera target), feature/editor/ui/PageStrip.kt, feature/library/ImageDocImport.kt, app/src/test/**
 Model: Sonnet 5.5 · high — concurrency and lifecycle bugs in existing code; the report names each cause
