@@ -77,9 +77,12 @@ data class ShapeObj(
 
 object ShapeType : ObjectType<ShapeObj> {
     override val id = "shape"
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val path = Path()
+    private val strokeLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND } }
+    private val stroke: Paint get() = strokeLocal.get()
+    private val fillLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL } }
+    private val fill: Paint get() = fillLocal.get()
+    private val pathLocal = PerThread { Path() }
+    private val path: Path get() = pathLocal.get()
 
     override fun draw(canvas: Canvas, o: ShapeObj, ctx: ObjectContext) {
         val f = o.frame

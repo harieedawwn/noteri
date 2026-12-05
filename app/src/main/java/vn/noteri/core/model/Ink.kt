@@ -27,8 +27,8 @@ class InkStroke(
     fun t(i: Int) = points[i * STRIDE + 2]
     fun pressure(i: Int) = points[i * STRIDE + 3]
 
-    /** Axis-aligned bounds including half the brush size: left, top, right, bottom. */
-    val bounds: FloatArray by lazy(LazyThreadSafetyMode.NONE) {
+    /** Axis-aligned bounds including half the brush size: left, top, right, bottom. Safe to read from any thread. */
+    val bounds: FloatArray by lazy(LazyThreadSafetyMode.PUBLICATION) {
         var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
         for (i in 0 until count) {
             val x = x(i); val y = y(i)

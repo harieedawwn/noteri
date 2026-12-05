@@ -67,10 +67,14 @@ data class MindNode(
 
 object MindNodeType : ObjectType<MindNode> {
     override val id = "mind"
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.2f; strokeCap = Paint.Cap.ROUND }
-    private val path = Path()
-    private val rect = RectF()
+    private val fillLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val fill: Paint get() = fillLocal.get()
+    private val edgeLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.2f; strokeCap = Paint.Cap.ROUND } }
+    private val edge: Paint get() = edgeLocal.get()
+    private val pathLocal = PerThread { Path() }
+    private val path: Path get() = pathLocal.get()
+    private val rectLocal = PerThread { RectF() }
+    private val rect: RectF get() = rectLocal.get()
 
     override fun draw(canvas: Canvas, o: MindNode, ctx: ObjectContext) {
         val f = o.frame

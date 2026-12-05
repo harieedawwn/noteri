@@ -69,9 +69,12 @@ data class TextBox(
 
 object TextType : ObjectType<TextBox> {
     override val id = "text"
-    private val paperFill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val paperEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f }
-    private val rect = RectF()
+    private val paperFillLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val paperFill: Paint get() = paperFillLocal.get()
+    private val paperEdgeLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f } }
+    private val paperEdge: Paint get() = paperEdgeLocal.get()
+    private val rectLocal = PerThread { RectF() }
+    private val rect: RectF get() = rectLocal.get()
 
     override fun draw(canvas: Canvas, o: TextBox, ctx: ObjectContext) {
         if (o.text.isEmpty() && !o.isSticky) return

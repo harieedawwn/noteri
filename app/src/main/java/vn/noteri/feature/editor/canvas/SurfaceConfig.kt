@@ -38,6 +38,8 @@ data class SurfaceConfig(
     /** Multi-finger tap actions (P20) and the text tool's ghost label. */
     val gestures: vn.noteri.feature.editor.input.GestureMap = vn.noteri.feature.editor.input.GestureMap.Default,
     val ghostText: String = "",
+    /** "Chế độ mượt": only on-screen pages cached, no tile fades. */
+    val smooth: Boolean = false,
 )
 
 /** What the surface reports back. All calls on the main thread. */

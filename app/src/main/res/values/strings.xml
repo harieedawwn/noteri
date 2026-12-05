@@ -228,6 +228,8 @@
     <string name="cal_down">Dời xuống</string>
     <string name="cal_left">Dời trái</string>
     <string name="cal_right">Dời phải</string>
+    <string name="settings_smooth_mode">Chế độ mượt</string>
+    <string name="settings_smooth_mode_desc">Giữ ít trang trong bộ nhớ, tắt hiệu ứng hiện dần, thư viện và widget cập nhật khi đóng trang. Nét viết vẫn sắc như cũ.</string>
     <string name="settings_palm_desc">Khi đã dùng bút, ngón tay chỉ cuộn và phóng to</string>
     <string name="settings_snap_desc">Hình và chữ tự bám vào lưới, mép trang</string>
     <string name="settings_reduce_desc">Ít chuyển động và bớt nền mờ</string>

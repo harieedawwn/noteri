@@ -200,6 +200,7 @@ fun EditorContent(
         shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
         lockCenter = ui.lockCenter, magnet = ui.pdf,
         gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, ghostText = stringResource(R.string.text_ghost),
+        smooth = ui.ink.smooth,
     )
     Column(Modifier.fillMaxSize().background(c.bg)) {
         if (!ui.chromeHidden) EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,

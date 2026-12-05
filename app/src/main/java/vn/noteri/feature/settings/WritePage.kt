@@ -56,6 +56,10 @@ fun WritePage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
         ToggleRow(stringResource(R.string.settings_palm), ink.palmRejection, a.setPalm, last = false, description = stringResource(R.string.settings_palm_desc), id = SettingsId.PALM)
         ToggleRow(stringResource(R.string.settings_finger), ink.drawWithFinger, a.setFinger, last = true, id = SettingsId.FINGER)
     }
+    SettingsGroup {
+        ToggleRow(stringResource(R.string.settings_smooth_mode), ink.smooth, a.setSmoothMode, last = true,
+            description = stringResource(R.string.settings_smooth_mode_desc), id = SettingsId.SMOOTH_MODE)
+    }
     var consent by rememberSaveable { mutableStateOf(false) }
     val on = m.prefs.recognize == 1
     SettingsGroup {

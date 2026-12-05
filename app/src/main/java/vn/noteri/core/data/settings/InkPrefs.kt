@@ -59,6 +59,8 @@ data class InkSettings(
     val gestureMap: String = "",
     val dockPortrait: DockPos = DockPos(),
     val dockLandscape: DockPos = DockPos(),
+    /** "Chế độ mượt" (Cài đặt → Hiệu năng): lighter caching and chrome for slow devices; ink quality never drops. */
+    val smooth: Boolean = false,
 )
 
 class InkPrefs(private val context: Context) {
@@ -78,6 +80,7 @@ class InkPrefs(private val context: Context) {
             savedColors = p[SAVED]?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList(),
             eraserSize = p[ERASER] ?: 16f,
             eraserWhole = p[ERASER_WHOLE] ?: true,
+            smooth = p[SMOOTH_MODE] ?: lowEndDevice,
             snap = (p[SNAP] ?: 1).coerceIn(0, 2),
             gestureMap = p[GESTURE_MAP] ?: "",
             dockPortrait = DockPos.parse(p[DOCK_PORTRAIT]),
@@ -103,6 +106,14 @@ class InkPrefs(private val context: Context) {
     }
     suspend fun setEraserSize(v: Float) = edit { it[ERASER] = v }
     suspend fun setEraserWhole(v: Boolean) = edit { it[ERASER_WHOLE] = v }
+    suspend fun setSmoothMode(v: Boolean) = edit { it[SMOOTH_MODE] = v }
+
+    /** Default of "Chế độ mượt": on for low-RAM devices and phones with under 4 GB. */
+    private val lowEndDevice: Boolean by lazy {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val info = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        am.isLowRamDevice || (info.totalMem in 1 until LOW_END_BYTES)
+    }
     suspend fun setGestureMap(v: String) = edit { it[GESTURE_MAP] = v }
     suspend fun setDockPos(landscape: Boolean, v: DockPos) = edit { it[if (landscape) DOCK_LANDSCAPE else DOCK_PORTRAIT] = v.encode() }
     suspend fun setSnap(v: Int) = edit { it[SNAP] = v.coerceIn(0, 2) }
@@ -131,6 +142,8 @@ class InkPrefs(private val context: Context) {
         const val MAX_SAVED = 24
         val ERASER = floatPreferencesKey("eraser_size")
         val ERASER_WHOLE = booleanPreferencesKey("eraser_whole")
+        val SMOOTH_MODE = booleanPreferencesKey("smooth_mode")
+        const val LOW_END_BYTES = 4L * 1024 * 1024 * 1024
         val SNAP = intPreferencesKey("snap_level")
         val GESTURE_MAP = stringPreferencesKey("gesture_map")
         val DOCK_PORTRAIT = stringPreferencesKey("dock_portrait")

@@ -3,6 +3,7 @@ package vn.noteri.feature.editor.objects
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.RectF
 
 /** How one object type draws itself, in page points. */
 interface ObjectType<T : PageObject> {
@@ -39,13 +40,26 @@ object ObjectRegistry {
         canvas.restoreToCount(save)
     }
 
-    /** Draws [objects] in list order (= z order), under-layers first, group outlines under everything. */
-    fun drawAll(canvas: Canvas, objects: List<PageObject>, ctx: ObjectContext) {
+    /**
+     * Draws [objects] in list order (= z order), under-layers first, group outlines under everything. With a [clip]
+     * (page points) objects whose bounds miss it are skipped; under-layers (mind-map edges) always draw.
+     */
+    fun drawAll(canvas: Canvas, objects: List<PageObject>, ctx: ObjectContext, clip: RectF? = null) {
         if (objects.isEmpty()) return
         drawGroupOutlines(canvas, objects)
         for (t in types.values) t.drawUnder(canvas, objects)
-        for (i in objects.indices) draw(canvas, objects[i], ctx)
+        val b = if (clip != null) box.get() else null
+        for (i in objects.indices) {
+            val o = objects[i]
+            if (b != null && clip != null) {
+                o.bounds(b)
+                if (b[2] < clip.left - CLIP_PAD || b[0] > clip.right + CLIP_PAD || b[3] < clip.top - CLIP_PAD || b[1] > clip.bottom + CLIP_PAD) continue
+            }
+            draw(canvas, o, ctx)
+        }
     }
+
+    private val box = PerThread { FloatArray(4) }
 
     /** A dashed rounded frame around every group that has a colour ("Màu nhóm"). */
     private fun drawGroupOutlines(canvas: Canvas, objects: List<PageObject>) {
@@ -65,6 +79,8 @@ object ObjectRegistry {
         }
     }
 
+    /** Points around an object's bounds that still count as visible (stroke widths, arrow heads, sticky edges). */
+    private const val CLIP_PAD = 24f
     private const val OPAQUE = 0.995f
     private const val MIN_ALPHA = 0.05f
     private const val OUTLINE_W = 2f

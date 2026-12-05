@@ -101,6 +101,9 @@ class PageLayers(
         return true
     }
 
+    /** Marks [page] out of date (re-rendered on the next draw). */
+    fun forget(page: Int) { entries[page]?.let { it.version = -1; it.wantedVersion = -1; it.job?.cancel() } }
+
     fun hasAny(page: Int) = entries[page]?.bitmap != null
 
     fun hasCurrent(page: Int, version: Int) = entries[page]?.let { it.bitmap != null && it.version == version } == true
@@ -131,4 +134,35 @@ class PageLayers(
             return f * k
         }
     }
+}
+
+/** The pre-P28 draw path over [PageLayers] (whole-page bitmaps), used when [RenderCache.TILED] is false. */
+class LegacyPageCache(private val layers: PageLayers) : PageCache {
+    private val vector by lazy { PageRenderer() }
+
+    override fun draw(canvas: Canvas, f: PageFrame) {
+        val p = f.page; val src = f.source
+        if (f.settled || !layers.hasCurrent(p, f.version)) {
+            layers.request(p, f.version, layers.scaleFor(f.scale, f.fit, f.w, f.h), src.paper, f.w, f.h, !f.pdf, f.light,
+                { src.strokes(p) }, { src.objects(p) }, src.workerContext)
+        }
+        val strokes = src.strokes(p)
+        val vectorNow = !layers.hasCurrent(p, f.version) && !(strokes.size > TileLayers.VECTOR_LIMIT && layers.hasAny(p))
+        if (vectorNow) {
+            canvas.save()
+            canvas.clipRect(f.l, f.t, f.r, f.b)
+            canvas.concat(f.toScreen)
+            vector.draw(canvas, src.paper, f.w, f.h, strokes, f.toScreen, !f.pdf, src.objects(p), src.mainContext, f.light, highlights = !f.pdf)
+            canvas.restore()
+        } else layers.draw(canvas, p, f.l, f.t, f.r, f.b)
+    }
+
+    override fun append(page: Int, from: Int, to: Int, stroke: InkStroke, w: Float, h: Float, light: Boolean) =
+        layers.append(page, from, to, stroke, w, h, light)
+
+    override fun advance(page: Int, from: Int, to: Int) = Unit
+    override fun invalidate(page: Int, l: Float, t: Float, r: Float, b: Float) = layers.forget(page)
+    override fun trim(first: Int, last: Int) = layers.trim(first, last)
+    override fun clear() = layers.clear()
+    override fun release() = layers.clear()
 }

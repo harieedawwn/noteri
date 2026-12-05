@@ -46,15 +46,19 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     /** Shared with the ViewModel (action bar, edits); set before [bind]. */
     var selection = SelectionModel()
     var images: ImageStore? = null
+    /** Set from Compose on every recomposition: a no-op unless something changed (QA §I.6.6). */
     var config = SurfaceConfig()
         set(v) {
-            if (field.kind != v.kind) {
+            if (field == v) return
+            val old = field
+            if (old.kind != v.kind) {
                 objectInput.clearGhost()
                 if (v.kind != ToolKind.LASSO && v.kind != ToolKind.CURSOR && v.kind != ToolKind.MIND && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
             }
-            field = v; brush = null
+            field = v
+            if (old.ink != v.ink || old.argb != v.argb || old.size != v.size || old.smoothing != v.smoothing) brush = null
             router.palm.drawWithFinger = v.drawWithFinger; router.palm.palmRejection = v.palmRejection
-            rebuildOffsets()
+            if (old.stylusOffset != v.stylusOffset || old.fingerOffset != v.fingerOffset) rebuildOffsets()
             invalidate()
         }
 
@@ -68,13 +72,30 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val density = resources.displayMetrics.density
     private val scope = MainScope()
     private val vector by lazy { PageRenderer() }
-    private val layers = PageLayers(scope, maxPagePixels(context)) { invalidate() }
+    private val cache: PageCache = if (RenderCache.TILED) TileLayers(scope, tileBudget(context), { invalidate() })
+        else LegacyPageCache(PageLayers(scope, maxPagePixels(context)) { invalidate() })
+    private val source = object : PageSource {
+        override val paper get() = this@InkSurfaceView.paper
+        override fun strokes(page: Int) = eraser.preview(page) ?: doc!!.renderStrokes(page)
+        override fun objects(page: Int) = doc!!.renderObjects(page)
+        override val mainContext get() = objectCtx
+        override val workerContext get() = images?.worker ?: ObjectContext.None
+    }
+    private val frame = PageFrame().also { it.source = source }
     private var paperLight = true
     private val wet: InProgressStrokesView? =
         if (InkRuntime.available) InProgressStrokesView(context).also { addView(it, LayoutParams(-1, -1)) } else null
     private val zoomPan = ZoomPan(this, transform, this)
+    private val hoverRing = HoverRing(context).also { addView(it, LayoutParams(-1, -1)) }
     private val inkInput = wet?.let { InkInput(this, it, this) }
-    private val eraser = SurfaceEraser(this, transform, { doc }, { layout }, { callbacks }, { config.eraserRadius }, { config.eraserWhole })
+    private var downStylus = false
+    private val eraserHost = object : SurfaceEraser.Host {
+        override fun pageAt(sx: Float, sy: Float) = this@InkSurfaceView.pageAt(sx, sy)
+        override fun fitScale() = this@InkSurfaceView.fitScale()
+        override fun invalidate() = this@InkSurfaceView.invalidate()
+    }
+    private val eraser = SurfaceEraser(eraserHost, transform, { doc }, { layout }, { callbacks }, { config.eraserRadius }, { config.eraserWhole },
+        { cache }, { offset(downStylus) })
     private val objectHost = object : ObjectInput.Host {
         override val doc get() = this@InkSurfaceView.doc
         override val layout get() = this@InkSurfaceView.layout
@@ -103,12 +124,9 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private var reportedPage = -1
     private val range = IntArray(2)
     private val bounds = FloatArray(4)
-    private val drawM = Matrix()
     private val pagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val debugPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var hoverX = 0f; private var hoverY = 0f; private var hoverOn = false
-    private val hideHover = Runnable { hoverOn = false; invalidate() }
+    private val hideHover = Runnable { hoverRing.hide() }
     private val settleRunnable = Runnable { settled = true; invalidate() }
     private var lastFrameNs = 0L; private var frameMs = 0f
 
@@ -146,7 +164,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         startPage = page.coerceIn(0, document.pageCount - 1)
         if (layout.infinite) growForInk(0)
         paperLight = HighlightBlend.isLight(vector.paperLuminance(paper))
-        layers.clear(); placed = false
+        cache.clear(); placed = false
         objectInput.refresh()
         requestLayout(); invalidate()
     }
@@ -157,7 +175,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (d.structureVersion != structure) {
             structure = d.structureVersion
             layout.setCount(d.pageCount, d.worldHeights(layout.width))
-            layers.clear(); backdrop?.reset()
+            cache.clear(); backdrop?.reset()
         }
         objectInput.refresh()
         invalidate()
@@ -184,14 +202,33 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             placed = true
             val r = restore.also { restore = null }
             if (r != null) {
-                transform.scale = (fitScale() * r.zoom).coerceIn(ViewTransform.MIN_ZOOM, ViewTransform.MAX_ZOOM)
+                // ViewState.zoom is a multiple of the fit-width scale, so the clamp is too (QA §II.15).
+                transform.scale = fitScale() * r.zoom.coerceIn(ViewTransform.MIN_ZOOM, ViewTransform.MAX_ZOOM)
                 transform.tx = -r.worldX * transform.scale; transform.ty = -r.worldY * transform.scale
                 clampNow(); settle()
             } else scrollToPage(startPage)
-        } else { clampNow(); settle() }
+        } else {
+            if (oldw > 0 && oldw != w) refit(oldw, oldh, w, h)
+            clampNow(); settle()
+        }
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope.cancel() }
+    /** Rotation / window resize: keep the zoom relative to the fit width and the point at the centre (QA §I.5.4). */
+    private fun refit(oldw: Int, oldh: Int, w: Int, h: Int) {
+        val m = px(EditorTokens.pageMargin)
+        val oldFit = ((oldw - 2 * m) / layout.width).coerceAtLeast(0.1f)
+        val ratio = transform.scale / oldFit
+        val cx = transform.toWorldX(oldw / 2f); val cy = transform.toWorldY(oldh / 2f)
+        transform.scale = fitScale() * ratio
+        transform.tx = w / 2f - cx * transform.scale; transform.ty = h / 2f - cy * transform.scale
+    }
+
+    /** Detached (editor closed or view recycled): stop every render job and timer; nothing stays cached. */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        removeCallbacks(settleRunnable); removeCallbacks(hideHover)
+        cache.release(); scope.cancel()
+    }
 
     // ---- drawing ----
 
@@ -206,55 +243,49 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val first = range[0]; val last = range[1]
         if (first >= 0) {
             backdrop?.let { b ->
-                b.reducedMotion = config.reducedMotion; b.skeletonArgb = config.lineArgb
+                b.reducedMotion = config.reducedMotion || config.smooth; b.skeletonArgb = config.lineArgb; b.gesturing = !settled
                 b.update(layout, first, last, transform.toWorldX(0f), transform.toWorldY(0f), transform.toWorldX(width.toFloat()),
                     transform.toWorldY(height.toFloat()), transform.scale, fitScale())
             }
             pagePaint.color = config.lineArgb; pagePaint.strokeWidth = 1f
             for (p in first..last) drawPage(canvas, d, p)
-            layers.trim(first - 1, last + 1)
+            // "Chế độ mượt": only the pages on screen stay cached.
+            val keep = if (config.smooth) 0 else 1
+            cache.trim(first - keep, last + keep)
         }
         reportPage()
         objectInput.draw(canvas)
-        if (hoverOn) {
-            ringPaint.color = config.accentArgb; ringPaint.strokeWidth = px(EditorTokens.hoverStroke)
-            canvas.drawCircle(hoverX, hoverY, px(EditorTokens.hoverRing), ringPaint)
-        }
         if (config.debugOverlay) drawDebug(canvas, d)
     }
 
     /**
-     * Paper → PDF/photo → objects → highlighter layer → pen ink, from a cached page bitmap (re-rendered off the main
-     * thread at the settled zoom bucket). On PDF/photo pages the highlighter is drawn here, between the backdrop and
-     * the bitmap, so it blends with the page below. While a bitmap is not ready, small pages draw as vectors.
+     * Paper → PDF/photo → objects → highlighter layer → pen ink, from the page cache ([TileLayers]: tiles rendered
+     * off the main thread at the settled zoom bucket). On PDF/photo pages the highlighter is drawn here, between the
+     * backdrop and the ink layer, so it blends with the page below; only the visible highlights, in a layer no
+     * bigger than they are.
      */
     private fun drawPage(canvas: Canvas, d: InkDocument, p: Int) {
+        val f = frame
         val w = layout.width; val h = layout.height(p)
-        val l = transform.toScreenX(0f); val t = transform.toScreenY(layout.top(p))
-        val r = transform.toScreenX(w); val b = transform.toScreenY(layout.bottom(p))
+        f.page = p; f.version = d.version(p); f.w = w; f.h = h
+        f.l = transform.toScreenX(0f); f.t = transform.toScreenY(layout.top(p))
+        f.r = transform.toScreenX(w); f.b = transform.toScreenY(layout.bottom(p))
+        f.scale = transform.scale; f.fit = fitScale(); f.settled = settled
+        f.visible.set(maxOf(transform.toWorldX(0f), 0f), maxOf(transform.toWorldY(0f) - layout.top(p), 0f),
+            minOf(transform.toWorldX(width.toFloat()), w), minOf(transform.toWorldY(height.toFloat()) - layout.top(p), h))
+        f.toScreen.setScale(transform.scale, transform.scale); f.toScreen.postTranslate(f.l, f.t)
         val bd = backdrop
-        val pdf = bd?.draw(canvas, p, l, t, r, b) == true
-        val light = if (pdf) HighlightBlend.isLight(bd!!.luminance(p)) else paperLight
-        val version = d.version(p)
-        if (settled || !layers.hasCurrent(p, version)) {
-            layers.request(p, version, layers.scaleFor(transform.scale, fitScale(), w, h), paper, w, h, !pdf, light, { d.renderStrokes(p) },
-                { d.renderObjects(p) }, images?.worker ?: ObjectContext.None)
-        }
-        val current = layers.hasCurrent(p, version)
-        val strokes = d.renderStrokes(p)
-        val vectorNow = !current && !(strokes.size > VECTOR_LIMIT && layers.hasAny(p))
-        if (pdf || vectorNow) {
+        f.pdf = bd?.draw(canvas, p, f.l, f.t, f.r, f.b) == true
+        f.light = if (f.pdf) HighlightBlend.isLight(bd!!.luminance(p)) else paperLight
+        if (f.pdf) {
             canvas.save()
-            canvas.clipRect(l, t, r, b)
-            drawM.setScale(transform.scale, transform.scale); drawM.postTranslate(l, t)
-            canvas.concat(drawM)
-            if (pdf) vector.drawHighlights(canvas, w, h, strokes, drawM, light)
-            if (vectorNow) vector.draw(canvas, paper, w, h, if (pdf) strokes.filter { it.tool != InkTool.HIGHLIGHTER } else strokes, drawM, !pdf,
-                d.renderObjects(p), objectCtx, light)
+            canvas.clipRect(f.l, f.t, f.r, f.b)
+            canvas.concat(f.toScreen)
+            vector.drawHighlights(canvas, w, h, source.strokes(p), f.toScreen, f.light, f.visible)
             canvas.restore()
         }
-        if (!vectorNow) layers.draw(canvas, p, l, t, r, b)
-        canvas.drawRect(l, t, r, b, pagePaint)
+        cache.draw(canvas, f)
+        canvas.drawRect(f.l, f.t, f.r, f.b, pagePaint)
     }
 
     private fun drawDebug(canvas: Canvas, d: InkDocument) {
@@ -273,6 +304,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (doc == null) return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) downStylus = InputRouter.isStylus(event, 0)
+        eraser.cancelNext = event.actionMasked == MotionEvent.ACTION_CANCEL
         router.onTouch(event)
         return true
     }
@@ -284,8 +317,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> {
                 hoverPt[0] = event.x; hoverPt[1] = event.y
                 if (stylusOn) stylusM.mapPoints(hoverPt)
-                hoverX = hoverPt[0]; hoverY = hoverPt[1]
-                hoverOn = true; removeCallbacks(hideHover); invalidate()
+                removeCallbacks(hideHover)
+                hoverRing.show(hoverPt[0], hoverPt[1], px(EditorTokens.hoverRing), px(EditorTokens.hoverStroke), config.accentArgb)
             }
             MotionEvent.ACTION_HOVER_EXIT -> { removeCallbacks(hideHover); postDelayed(hideHover, HOVER_HIDE_MS) }
         }
@@ -301,7 +334,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     override fun gesture(action: vn.noteri.feature.editor.input.GestureAction) { callbacks?.gesture(action) }
     override fun stylusSeen() { callbacks?.stylusSeen() }
     override fun drawing(active: Boolean) {
-        if (active) { hoverOn = false; removeCallbacks(hideHover) }
+        if (active) { hoverRing.hide(); removeCallbacks(hideHover) }
         callbacks?.drawing(active)
     }
 
@@ -335,9 +368,10 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (s === raw) vector.painter.seed(s, stroke)
         callbacks?.commit(page, s)
         val light = if (backdrop != null) HighlightBlend.isLight(backdrop!!.luminance(page)) else paperLight
-        if (d.objects(page).isEmpty()) layers.append(page, before, d.version(page), s, layout.width, layout.height(page), light)
+        // Objects sit under the ink, so a new stroke is drawn on top whether or not the page has any (QA §I.6.2).
+        cache.append(page, before, d.version(page), s, layout.width, layout.height(page), light)
         if (WritingFeel.ENABLED && s === raw) postDelayed(RefineLater(page, s), WritingFeel.REFINE_DELAY_MS)
-        if (layout.infinite && growForInk(page)) layers.clear()
+        if (layout.infinite && growForInk(page)) cache.clear()
         invalidate()
     }
 
@@ -410,8 +444,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         /** The PDF magnet works up to this multiple of the fit-width zoom. */
         const val MAGNET_MAX_ZOOM = 1.15f
         const val HOVER_HIDE_MS = 600L
-        /** Above this many strokes a stale bitmap is shown until the fresh one arrives, instead of vectors. */
-        const val VECTOR_LIMIT = 800
+        fun tileBudget(context: Context): Long =
+            TileLayers.budgetBytes((context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass)
 
         fun maxPagePixels(context: Context): Int {
             val mb = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass

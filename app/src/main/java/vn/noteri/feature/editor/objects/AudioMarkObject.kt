@@ -45,10 +45,14 @@ data class AudioMark(
 
 object AudioMarkType : ObjectType<AudioMark> {
     override val id = "audio"
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f; isFakeBoldText = true }
-    private val tri = Path()
-    private val rect = RectF()
+    private val fillLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val fill: Paint get() = fillLocal.get()
+    private val textLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f; isFakeBoldText = true } }
+    private val text: Paint get() = textLocal.get()
+    private val triLocal = PerThread { Path() }
+    private val tri: Path get() = triLocal.get()
+    private val rectLocal = PerThread { RectF() }
+    private val rect: RectF get() = rectLocal.get()
 
     override fun draw(canvas: Canvas, o: AudioMark, ctx: ObjectContext) {
         val f = o.frame

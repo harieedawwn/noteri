@@ -60,11 +60,16 @@ data class ImageObj(
 
 object ImageType : ObjectType<ImageObj> {
     override val id = "image"
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val hole = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = 0xFFB8BCC6.toInt() }
-    private val fill = Paint().apply { color = 0x22808890 }
-    private val src = Rect()
-    private val dst = RectF()
+    private val paintLocal = PerThread { Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG) }
+    private val paint: Paint get() = paintLocal.get()
+    private val holeLocal = PerThread { Paint().apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = 0xFFB8BCC6.toInt() } }
+    private val hole: Paint get() = holeLocal.get()
+    private val fillLocal = PerThread { Paint().apply { color = 0x22808890 } }
+    private val fill: Paint get() = fillLocal.get()
+    private val srcLocal = PerThread { Rect() }
+    private val src: Rect get() = srcLocal.get()
+    private val dstLocal = PerThread { RectF() }
+    private val dst: RectF get() = dstLocal.get()
 
     override fun draw(canvas: Canvas, o: ImageObj, ctx: ObjectContext) {
         val f = o.frame

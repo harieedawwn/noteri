@@ -422,7 +422,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                 scrollTo = if (scroll && scrollTo >= 0) it.scrollTo.first + 1 to scrollTo else it.scrollTo)
         }
         saveJob?.cancel()
-        saveJob = viewModelScope.launch { delay(AUTOSAVE_MS); save() }
+        // "Chế độ mượt": autosave writes the pages only; library row, widgets and thumbnail wait until the editor closes.
+        saveJob = viewModelScope.launch { delay(AUTOSAVE_MS); save(quiet = _ui.value.ink.smooth) }
     }
 
     /** Set when ink was written with [save] `quiet = true`: the library row and thumbnail still need updating. */

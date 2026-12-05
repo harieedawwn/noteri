@@ -1,4 +1,5 @@
-Widget Đếm ngược: tạo ngày mới ngay trong màn cài đặt widget, không cần mở app.
-Widget trang và giấy note chọn được mọi ghi chú, có ô tìm khi danh sách dài.
-Thư mục có thêm 14 biểu tượng và nút "Màu khác" với 30 màu tuỳ chọn.
-Vuốt về màn hình chính khi đang mở một trang mượt hơn.
+Phóng to rồi viết không còn giật: trang được vẽ theo từng ô nhỏ, nét mới chỉ vẽ lại đúng chỗ.
+Trang có giấy note, chữ hay ảnh vẫn viết nhanh như trang trống.
+Tẩy mượt hơn và tẩy đúng chỗ khi đã chỉnh lệch bút.
+Xoay màn hình giữ nguyên mức phóng to; mở lại trang đúng vị trí cũ.
+Cài đặt → Viết và vẽ có thêm "Chế độ mượt" cho máy yếu.

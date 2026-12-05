@@ -8,7 +8,7 @@ import java.text.Normalizer
 object SettingsId {
     const val THEME = "theme"; const val PALETTE = "palette"; const val REDUCE = "reduce"; const val SORT = "sort"
     const val COLUMNS = "columns"; const val RECENT = "recent"; const val SMOOTH = "smooth"; const val CALIBRATE = "calibrate"
-    const val PALM = "palm"; const val FINGER = "finger"; const val KEEP_ON = "keep_on"; const val NOTE_TYPING = "note_typing"
+    const val SMOOTH_MODE = "smooth_mode"; const val PALM = "palm"; const val FINGER = "finger"; const val KEEP_ON = "keep_on"; const val NOTE_TYPING = "note_typing"
     const val SNAP = "snap"; const val GESTURES = "gestures"; const val GCAL = "gcal"; const val REMIND = "remind"
     const val WEEK = "week"; const val UI_SOUNDS = "ui_sounds"; const val MUTE = "mute"; const val WIDGET = "widget"
     const val BACKUP = "backup"; const val RESTORE = "restore"; const val IMPORT_OLD = "import_old"; const val UPDATE = "update"
@@ -30,6 +30,7 @@ object SettingsIndex {
         SettingsEntry(SettingsId.SMOOTH, SettingsPage.Write, R.string.settings_smoothing),
         SettingsEntry(SettingsId.CALIBRATE, SettingsPage.Write, R.string.settings_calibrate),
         SettingsEntry(SettingsId.PALM, SettingsPage.Write, R.string.settings_palm),
+        SettingsEntry(SettingsId.SMOOTH_MODE, SettingsPage.Write, R.string.settings_smooth_mode),
         SettingsEntry(SettingsId.FINGER, SettingsPage.Write, R.string.settings_finger),
         SettingsEntry(SettingsId.KEEP_ON, SettingsPage.Write, R.string.settings_keep_on, more = true),
         SettingsEntry(SettingsId.NOTE_TYPING, SettingsPage.Write, R.string.settings_note_typing, more = true),

@@ -23,6 +23,8 @@ Read: docs/spec/v4/README.md, docs/spec/v4/qa-report.md §I.2–4, §I.7–8, §
 9. ZoomPan: reset velocity when a finger lifts mid-pinch (§II.15). Duplicating a group gives a new group id (§II.15).
    TextEditSheet/sticky: Back on a new empty sticky removes it; clearing an old sticky's text keeps the sticky (§II.15).
 
+- From P28: with "Chế độ mượt" on (`SurfaceConfig.smooth`, `InkSettings.smooth`), the dock drops its `Modifier.material()` shadow while drawing (QA §I.6.6; ToolDock is in this phase's Touches).
+
 ## Done when
 - [ ] Unit tests: second finger → GESTURE from every Mode × tool; undo fires when finger 0 lifts before finger 1; 2-finger
       tap in ERASE; no chip state ever set by gestures.

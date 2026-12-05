@@ -9,6 +9,8 @@ interface Backdrop {
     var reducedMotion: Boolean
     var paperArgb: Int
     var skeletonArgb: Int
+    /** A pan/zoom is running: keep what is planned, start no new tile jobs and no fades (QA §I.6.5). */
+    var gesturing: Boolean get() = false; set(_) {}
 
     /** Pages were inserted or deleted. */
     fun reset()

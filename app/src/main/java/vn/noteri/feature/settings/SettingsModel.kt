@@ -37,7 +37,7 @@ data class SettingsActions(
     val setReduce: (Boolean) -> Unit = {},
     val setSort: (SortMode) -> Unit = {}, val setColumns: (Int) -> Unit = {}, val setShowRecent: (Boolean) -> Unit = {},
     val setPalm: (Boolean) -> Unit = {}, val setFinger: (Boolean) -> Unit = {}, val setSmoothing: (Float) -> Unit = {},
-    val setKeepOn: (Boolean) -> Unit = {}, val setNoteTyping: (Boolean) -> Unit = {}, val setSnap: (Int) -> Unit = {},
+    val setSmoothMode: (Boolean) -> Unit = {}, val setKeepOn: (Boolean) -> Unit = {}, val setNoteTyping: (Boolean) -> Unit = {}, val setSnap: (Int) -> Unit = {},
     val setGestureMap: (String) -> Unit = {},
     val setWeekMonday: (Boolean) -> Unit = {}, val setReminder: (Int) -> Unit = {},
     val setUiSounds: (Boolean) -> Unit = {}, val setMuteInSilent: (Boolean) -> Unit = {},

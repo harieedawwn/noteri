@@ -36,6 +36,7 @@ class PdfBackdrop(
     override var reducedMotion = false
     override var paperArgb = Color.WHITE
     override var skeletonArgb = Color.LTGRAY
+    override var gesturing = false
 
     private class Tile(
         val key: Long, val src: Int, val low: Boolean, val bucket: Int,
@@ -52,6 +53,7 @@ class PdfBackdrop(
     private val scheduler = TileScheduler(scope, MAX_JOBS, { cache.contains(it) }, ::load)
     private var lastSig = Long.MIN_VALUE
     private var lastFitPx = 0f
+    private var plannedFirst = -1; private var plannedLast = -1
     private var closed = false
 
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -74,6 +76,8 @@ class PdfBackdrop(
      */
     override fun update(layout: PageLayout, first: Int, last: Int, wx0: Float, wy0: Float, wx1: Float, wy1: Float, scale: Float, fit: Float) {
         if (closed || first < 0 || fit <= 0f) return
+        // Mid-gesture the planned tiles are only scaled; a re-plan waits for the settle unless other pages came into view.
+        if (gesturing && lastSig != Long.MIN_VALUE && first == plannedFirst && last == plannedLast) return
         val ratio = scale / fit
         val bucket = if (TileMath.needsTiles(ratio)) TileMath.bucketFor(ratio).coerceAtLeast(1) else 0
         val fitPx = worldWidth * fit
@@ -87,7 +91,7 @@ class PdfBackdrop(
             }
         }
         if (sig == lastSig) return
-        lastSig = sig
+        lastSig = sig; plannedFirst = first; plannedLast = last
         plan(layout, first, last, bucket, fitPx, wx0, wy0, wx1, wy1)
     }
 
@@ -213,7 +217,7 @@ class PdfBackdrop(
         for (i in drawList.indices) {
             val tile = drawList[i]
             if (tile.src != g.src || tile.low || tile.bmp == null) continue
-            val a = if (reducedMotion) 255 else ((now - tile.shownAt) * 255L / FADE_NS).toInt().coerceIn(0, 255)
+            val a = if (reducedMotion || gesturing) 255 else ((now - tile.shownAt) * 255L / FADE_NS).toInt().coerceIn(0, 255)
             if (a < 255) animating = true
             drawTile(canvas, tile, l, t, r, b, a)
         }

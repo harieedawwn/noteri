@@ -95,8 +95,10 @@ class ArrowObj(
 
 object ArrowType : ObjectType<ArrowObj> {
     override val id = "arrow"
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val path = Path()
+    private val lineLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND } }
+    private val line: Paint get() = lineLocal.get()
+    private val pathLocal = PerThread { Path() }
+    private val path: Path get() = pathLocal.get()
 
     override fun draw(canvas: Canvas, o: ArrowObj, ctx: ObjectContext) {
         if (o.count < 2) return
@@ -126,9 +128,12 @@ object ArrowType : ObjectType<ArrowObj> {
 
 /** The tip of an arrow, shared by [ArrowObj] and the mind-map edges. [angle] is the direction of travel. */
 object ArrowHeads {
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val path = Path()
+    private val lineLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND } }
+    private val line: Paint get() = lineLocal.get()
+    private val fillLocal = PerThread { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val fill: Paint get() = fillLocal.get()
+    private val pathLocal = PerThread { Path() }
+    private val path: Path get() = pathLocal.get()
     private const val SPREAD = 0.45f
 
     fun length(head: HeadStyle, width: Float) = if (head == HeadStyle.NONE) 0f else width * 4f + 6f
