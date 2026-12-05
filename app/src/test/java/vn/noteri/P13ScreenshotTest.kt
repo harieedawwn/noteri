@@ -71,7 +71,7 @@ class P13ScreenshotTest {
             ui(1, "Hoá học", 1, emptyList(), 7, listOf(b, a)),
             ui(2, "Vật lý đại cương", 2, listOf(5, 3, 4), 0, emptyList()),
             ui(3, "Ngữ văn", 3, listOf(7), 4, listOf(c)),
-            ui(4, "Lịch sử", 4, emptyList(), 2, listOf(c)),
+            ui(4, "Sách và tài liệu tham khảo", 4, emptyList(), 2, listOf(c)),
             ui(5, "Trống", 6, emptyList(), 0, emptyList()),
         )
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {

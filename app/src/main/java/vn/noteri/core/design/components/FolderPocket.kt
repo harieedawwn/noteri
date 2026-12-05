@@ -19,6 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +78,7 @@ fun FolderPocket(
         val xs = pageXs(pages, subs.isNotEmpty())
         for (i in 0 until pages) {
             Box(
-                Modifier.offset(x = w * xs[i], y = w * (if (i == 0) 0.18f else 0.14f)).size(w * PAGE_W, w * PAGE_H)
+                Modifier.offset(x = w * xs[i], y = w * (if (i == 0) 0.13f else 0.09f)).size(w * PAGE_W, w * PAGE_H)
                     .graphicsLayer { rotationZ = if (i == 0) -5f else 6f }
                     .then(if (isDark) Modifier else Modifier.shadow(1.dp, PAGE_SHAPE)).clip(PAGE_SHAPE),
                 contentAlignment = Alignment.TopCenter,
@@ -86,11 +91,18 @@ fun FolderPocket(
                 .clip(FRONT_SHAPE).background(colors.front),
         ) {
             Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = 0.16f)))
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.Bottom) {
-                Text(name, style = type.headline.copy(fontSize = type.label.fontSize * 1.2f), color = Color.White,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 12.dp))
+            // Text size must not follow a large system font scale: a long name would push the meta out of the flap.
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, MAX_FONT_SCALE))) {
+                Column(
+                    Modifier.fillMaxSize().padding(start = 14.dp, end = if (icon != null) 38.dp else 14.dp, top = 8.dp),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    Text(name, style = type.label.copy(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold),
+                        color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(meta, style = type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 1.dp, bottom = 9.dp))
+                }
             }
         }
         if (icon != null) Icon(icon, null, tint = Color.White.copy(alpha = 0.9f),
@@ -115,7 +127,8 @@ internal fun pageXs(count: Int, hasSubs: Boolean): List<Float> = when {
 }
 
 private const val POCKET_ASPECT = 168f / 150f
-private const val FRONT_FRACTION = 0.52f
+private const val FRONT_FRACTION = 0.58f
+private const val MAX_FONT_SCALE = 1.1f
 private const val PAGE_W = 0.32f
 private const val PAGE_H = 0.40f
 private val TAB_SHAPE = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
