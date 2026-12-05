@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T21:37Z
 Needs: P28, P29, P30, P31, P32, P33, P34
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — whole-app judgment; replaces P26's remaining review
