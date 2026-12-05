@@ -88,7 +88,14 @@ private fun DaySheet(date: LocalDate, onClose: () -> Unit) {
                 items(events) { e ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                         Box(Modifier.size(width = Space.xs, height = Space.screen).background(Color(e.color), Shapes.capsule))
-                        Text(e.title.ifBlank { "·" }, style = NoteriTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // The whole title (it wraps) plus time and place, so nothing is cut off like in the small grid cells.
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title.ifBlank { "·" }, style = NoteriTheme.type.body, color = c.ink)
+                            val zone = java.time.ZoneId.systemDefault()
+                            fun hm(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalTime().let { "%d:%02d".format(it.hour, it.minute) }
+                            val whenText = if (e.allDay) stringResource(R.string.widget_all_day) else "${hm(e.begin)}–${hm(e.end)}"
+                            Text(listOfNotNull(whenText, e.location?.takeIf { it.isNotBlank() }).joinToString(" · "), style = NoteriTheme.type.caption, color = c.ink2)
+                        }
                     }
                 }
                 items(today, key = { it.id }) { t ->
@@ -97,7 +104,8 @@ private fun DaySheet(date: LocalDate, onClose: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m),
                     ) {
                         Box(Modifier.size(Space.screen).background(if (t.done) c.accent else c.surface2, CircleShape))
-                        Text(t.text, style = NoteriTheme.type.body, color = if (t.done) c.ink2 else c.ink, textDecoration = if (t.done) TextDecoration.LineThrough else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(t.text, Modifier.weight(1f), style = NoteriTheme.type.body, color = if (t.done) c.ink2 else c.ink, textDecoration = if (t.done) TextDecoration.LineThrough else null)
+                        t.time?.let { m -> Text("%d:%02d".format(m / 60, m % 60), style = NoteriTheme.type.caption, color = c.ink2) }
                     }
                 }
             }

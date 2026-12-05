@@ -33,6 +33,6 @@ Read: docs/spec/widgets.md, P22 Log, this file
   returns the id; the activity reloads items). Pickers: page and note widgets list every non-audio doc, the widget's own
   kind first, newest first; search field above 20 items. Empty page/sticky/folder/countdown widgets already open the
   config on tap. Screenshots: widget-config-countdown-empty, widget-config-note-many-dark.
-- Remaining (exact): Do 2 (week widget v2: dividers, ring on today, up to 3 events/day, "+n"); check on a real HyperOS
+- 2026-12-05: week widget v2 shipped in P34 (see its Log). Original remaining note: Do 2 (week widget v2: dividers, ring on today, up to 3 events/day, "+n"); check on a real HyperOS
   launcher that tapping an empty widget opens the config (user said "bấm không có gì xảy ra").
 - 2026-12-05 (manager): closed. Remaining review moved to P35, perf to P28, week widget v2 to P34 (QA report, docs/spec/v4).

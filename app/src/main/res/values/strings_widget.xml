@@ -76,4 +76,24 @@
     <string name="widget_week_start">Tuần bắt đầu từ thứ Hai</string>
     <string name="widget_week_numbers">Hiện số tuần</string>
     <string name="widget_attention">Nhấp nháy ngày quan trọng</string>
+    <string name="widget_countdown_today">Hôm nay</string>
+    <string name="widget_countdown_tomorrow">Ngày mai</string>
+    <string name="widget_agenda_events">Sắp tới</string>
+    <string name="widget_agenda_todos">Việc cần làm</string>
+    <string name="widget_agenda_overdue">Quá hạn</string>
+    <string name="widget_agenda_add">Thêm việc hoặc sự kiện</string>
+    <string name="widget_tt_now">Đang học</string>
+    <string name="widget_tt_next">Tiết kế tiếp</string>
+    <string name="widget_tt_left">còn %1$s</string>
+    <string name="widget_tt_in">sau %1$s</string>
+    <string name="widget_tt_done">Hôm nay đã hết tiết</string>
+    <string name="widget_minutes">%1$d phút</string>
+    <string name="widget_hours">%1$d giờ</string>
+    <string name="widget_hours_minutes">%1$d giờ %2$d phút</string>
+    <string name="widget_quick_write">Viết</string>
+    <string name="widget_quick_record">Ghi âm</string>
+    <string name="widget_quick_todo">Việc</string>
+    <string name="widget_quick_latest">Ghi nhanh gần nhất</string>
+    <string name="widget_more_events">+%1$d</string>
+    <string name="widget_all_day">Cả ngày</string>
 </resources>

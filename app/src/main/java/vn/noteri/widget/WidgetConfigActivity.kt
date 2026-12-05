@@ -90,7 +90,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 val notesFirst = kind.pick == Pick.NOTE
                 c.library.docs.first().filter { it.kind != DocKind.AUDIO }
                     .sortedWith(compareBy<vn.noteri.core.model.Doc> { (it.kind == DocKind.NOTE) != notesFirst }.thenByDescending { it.updatedAt })
-                    .map { PickItem(it.id, it.title, if (it.kind == DocKind.NOTE) getString(vn.noteri.R.string.widget_kind_note) else getString(vn.noteri.R.string.widget_pages, it.pageCount)) }
+                    .map { PickItem(it.id, it.title, if (it.kind == DocKind.NOTE) getString(vn.noteri.R.string.widget_kind_note) else getString(vn.noteri.R.string.widget_pages, it.pageCount), it.pageCount) }
             }
             Pick.FOLDER -> c.library.folders.first().map { PickItem(it.id, it.name) }
             Pick.COUNTDOWN -> c.today.cards.first().filter { it.cardType() == CardType.COUNTDOWN }.map { PickItem(it.id, it.text.ifBlank { getString(vn.noteri.R.string.today_countdown_default) }, it.date) }

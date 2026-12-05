@@ -11,11 +11,13 @@ object WidgetDims {
     val d7 = 7.dp
     val d9 = 9.dp
     val d10 = 10.dp
+    val d14 = 14.dp
     val d18 = 18.dp
     val d22 = 22.dp
     val d26 = 26.dp
     val d28 = 28.dp
     val d40 = 40.dp
+    val d44 = 44.dp
     val d72 = 72.dp
     val d96 = 96.dp
     val d110 = 110.dp

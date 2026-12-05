@@ -26,7 +26,8 @@ import vn.noteri.R
 
 /** "Trang ghi chú": one page of a notebook as a bitmap. [sticky] is the "Giấy note" variant (a NOTE doc, smaller sizes). */
 open class PageWidget(private val sticky: Boolean = false) : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Single
+    /** Exact: the bitmap is drawn for the box the launcher really gave, so a full-size widget stays sharp. */
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val c = context.container
@@ -37,12 +38,12 @@ open class PageWidget(private val sticky: Boolean = false) : GlanceAppWidget() {
         val boxW = (wDp * dm.density).toInt()
         val boxH = (hDp * dm.density).toInt()
         val loaded = style.contentId?.let { PageBitmaps.load(c, wid, it, style.page, boxW, boxH, WidgetBitmapSize.budget(dm.widthPixels, dm.heightPixels, 3)) }
-        provideContent { Content(context, wid, style, loaded?.bitmap) }
+        val pal = context.widgetPalette(style)
+        provideContent { Content(context, wid, style, pal, loaded?.bitmap) }
     }
 
     @Composable
-    private fun Content(context: Context, wid: Int, style: WidgetStyle, bmp: Bitmap?) {
-        val pal = WidgetPalette.of(style)
+    private fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, bmp: Bitmap?) {
         WidgetFrame(style, pal) {
             if (bmp == null) {
                 Box(GlanceModifier.fillMaxSize().padding(Space.s).clickable(androidx.glance.appwidget.action.actionStartActivity(WidgetIntents.config(context, wid))), Alignment.Center) {

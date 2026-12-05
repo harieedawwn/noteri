@@ -4,8 +4,6 @@
     android:minHeight="40dp"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
-    android:maxResizeWidth="150dp"
-    android:maxResizeHeight="150dp"
     android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"
     android:updatePeriodMillis="1800000"

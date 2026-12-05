@@ -20,6 +20,9 @@ import androidx.glance.color.ColorProvider as DayNight
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 
+/** The widget's colours: its style over the app's current Look and tone. */
+internal suspend fun Context.widgetPalette(style: WidgetStyle) = WidgetPalette.of(style, container.settings.current())
+
 internal fun fixed(c: Color): ColorProvider = FixedColor(c)
 internal fun WidgetPalette.bgP() = DayNight(bgDay, bgNight)
 internal fun WidgetPalette.textP() = DayNight(textDay, textNight)

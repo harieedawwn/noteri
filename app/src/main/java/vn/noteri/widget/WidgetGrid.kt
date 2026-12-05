@@ -20,8 +20,8 @@ object WidgetGrid {
     fun month(month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int = 2, monday: Boolean = true, attention: Boolean = true): List<List<DayCell>> =
         monthGrid(month, monday).chunked(7).map { week -> week.map { cell(it, month, today, marks, labels, maxLabels, attention) } }
 
-    fun week(day: LocalDate, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, monday: Boolean = true, attention: Boolean = true): List<DayCell> =
-        weekOf(day, monday).map { cell(it, YearMonth.from(day), today, marks, labels, 1, attention) }
+    fun week(day: LocalDate, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, monday: Boolean = true, attention: Boolean = true, maxLabels: Int = 1): List<DayCell> =
+        weekOf(day, monday).map { cell(it, YearMonth.from(day), today, marks, labels, maxLabels, attention) }
 
     private fun cell(d: LocalDate, month: YearMonth, today: LocalDate, marks: Map<String, DayMark>, labels: DayLabels, maxLabels: Int, attention: Boolean) =
         DayCell(d, YearMonth.from(d) == month, d == today, marks[d.toString()]?.color, labels[d].orEmpty().take(maxLabels),

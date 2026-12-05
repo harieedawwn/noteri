@@ -116,6 +116,7 @@ private fun WidgetLinks(c: vn.noteri.AppContainer, ready: Boolean, go: (Route?) 
                 go(Route.Editor(d.id, 0))
             }
             "record" -> { c.pendingAction.value = "record"; go(null) }
+            "today" -> { c.pendingAction.value = "today"; go(null) }
             else -> go(null)
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.glance.GlanceId
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.actionParametersOf
@@ -46,6 +47,8 @@ data class MonthData(val month: YearMonth, val weeks: List<List<DayCell>>, val t
 
 /** "Tháng": month grid with day colours, heat on important days, a ticker line, week numbers and ‹ › buttons. */
 class MonthWidget : GlanceAppWidget() {
+    override val sizeMode = responsive(3 to 3, 4 to 3, 4 to 4, 4 to 5, 5 to 5)
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val c = context.container
         val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
@@ -54,16 +57,20 @@ class MonthWidget : GlanceAppWidget() {
         val month = WidgetGrid.shown(today, c.widgetStyles.monthOffset(wid))
         val days = WidgetGrid.month(month, today, emptyMap(), emptyMap(), monday = style.mondayFirst).flatten().map { it.date }
         val snap = WidgetData.calendar(c, days)
-        val weeks = WidgetGrid.month(month, today, snap.marks, snap.labels, monday = style.mondayFirst, attention = style.attention)
+        val weeks = WidgetGrid.month(month, today, snap.marks, snap.labels, monday = style.mondayFirst, attention = style.attention, maxLabels = MAX_LABELS)
         val items = WidgetData.ticker(c, today, style.attention)
         val ticker = MonthTicker.lines(context, items)
-        provideContent { Content(context, style, MonthData(month, weeks, ticker, items.firstOrNull()?.date)) }
+        val pal = context.widgetPalette(style)
+        provideContent { Content(context, style, pal, MonthData(month, weeks, ticker, items.firstOrNull()?.date)) }
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, d: MonthData) {
-        val pal = WidgetPalette.of(style)
-        val s = style.textScale
+    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, d: MonthData) {
+        val size = LocalSize.current
+        val s = size.grow(BASE_W, BASE_H, MAX_GROW) * style.textScale
+        // Labels per day from the height one week row gets: a row needs ~14dp for the number and ~10dp per label.
+        val rowDp = (size.height.value - HEADER_DP - WEEKDAYS_DP - (if (d.ticker.isNotEmpty()) TICKER_DP else 0f)) / d.weeks.size.coerceAtLeast(1)
+        val labels = ((rowDp - NUMBER_DP) / LABEL_DP).toInt().coerceIn(0, MAX_LABELS)
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val accent = if (night) pal.accentNight else pal.accentDay
         WidgetFrame(style, pal) {
@@ -88,7 +95,7 @@ class MonthWidget : GlanceAppWidget() {
                     if (style.weekNumbers) Box(GlanceModifier.width(WEEK_COL).fillMaxSize(), Alignment.Center) {
                         Text(weekNumber(week.first().date, style.mondayFirst).toString(), style = textStyle(pal.text2P(), 8f, s))
                     }
-                    for (cell in week) DayTile(context, cell, pal, s, GlanceModifier.defaultWeight(), accent, style.attention)
+                    for (cell in week) DayTile(context, cell, pal, s, GlanceModifier.defaultWeight(), accent, style.attention, labels)
                 }
             }
         }
@@ -101,12 +108,23 @@ class MonthWidget : GlanceAppWidget() {
         }
     }
 
-    private companion object { val WEEK_COL = WidgetDims.d18 }
+    private companion object {
+        val WEEK_COL = WidgetDims.d18
+        const val MAX_LABELS = 8
+        const val BASE_W = 250f
+        const val BASE_H = 180f
+        const val MAX_GROW = 1.4f
+        const val HEADER_DP = 36f
+        const val WEEKDAYS_DP = 16f
+        const val TICKER_DP = 18f
+        const val NUMBER_DP = 14f
+        const val LABEL_DP = 10f
+    }
 }
 
 /** One day tile. An important day's fill follows [DayCell.heat]; from FULL on it is opaque, white-on-colour, ringed and pulses. */
 @Composable
-internal fun DayTile(context: Context, cell: DayCell, pal: WidgetPalette, scale: Float, modifier: GlanceModifier, accent: Color, pulse: Boolean) {
+internal fun DayTile(context: Context, cell: DayCell, pal: WidgetPalette, scale: Float, modifier: GlanceModifier, accent: Color, pulse: Boolean, maxLabels: Int = 2) {
     val base = cell.color?.let { DayColors.all.getOrNull(it) }
     val heat = cell.heat
     val fillColor: Color? = if (heat != Heat.NONE) (base ?: accent).copy(alpha = heat.alpha) else base
@@ -126,7 +144,14 @@ internal fun DayTile(context: Context, cell: DayCell, pal: WidgetPalette, scale:
             Column(innerBg.padding(horizontal = WidgetDims.d2, vertical = Sizes.hairline), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(cell.date.dayOfMonth.toString(), style = textStyle(number, 11f, scale, if (ring || heat == Heat.FULL) FontWeight.Bold else FontWeight.Medium))
                 val sub = if (strong) fixed(onDayColor(base ?: accent)) else pal.text2P()
-                for (l in cell.labels) Text(l, GlanceModifier.fillMaxWidth(), textStyle(sub, 8f, scale).copy(textAlign = TextAlign.Center), maxLines = if (cell.labels.size == 1) 2 else 1)
+                // [maxLabels] is the number of text lines the cell has room for: few labels wrap onto several lines
+                // instead of being cut, and what does not fit is counted ("+n") rather than silently dropped.
+                val total = cell.labels.size
+                val fit = minOf(total, maxLabels)
+                val shown = if (total > fit || (total > 0 && fit == 0)) maxOf(fit - 1, 0) else fit
+                val perLabel = if (shown == 0) 1 else (maxLabels / shown).coerceIn(1, 3)
+                for (l in cell.labels.take(shown)) Text(l, GlanceModifier.fillMaxWidth(), textStyle(sub, 8f, scale).copy(textAlign = TextAlign.Center), maxLines = perLabel)
+                if (total > shown && maxLabels >= 1) Text(context.getString(R.string.widget_more_events, total - shown), GlanceModifier.fillMaxWidth(), textStyle(sub, 8f, scale, FontWeight.Medium).copy(textAlign = TextAlign.Center), maxLines = 1)
             }
             if (cell.flag) Box(GlanceModifier.fillMaxSize().padding(WidgetDims.d2), Alignment.TopEnd) {
                 Image(ImageProvider(R.drawable.widget_flag), context.getString(R.string.widget_flag_cd), GlanceModifier.size(WidgetDims.d9),

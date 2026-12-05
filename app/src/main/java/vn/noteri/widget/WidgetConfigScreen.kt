@@ -47,7 +47,7 @@ import vn.noteri.feature.settings.SettingsSwitch
 import vn.noteri.feature.today.TextAction
 
 /** One selectable thing in the content picker (a notebook, note, folder or countdown). */
-data class PickItem(val id: String, val title: String, val subtitle: String? = null)
+data class PickItem(val id: String, val title: String, val subtitle: String? = null, val pages: Int = 0)
 
 /** Everything the config screen shows; the activity fills it from the repositories. */
 data class ConfigState(val kind: WidgetKind, val style: WidgetStyle, val items: List<PickItem>, val preview: MockContent, val wallpaper: ImageBitmap?, val dark: Boolean)
@@ -60,6 +60,7 @@ fun WidgetConfigScreen(
 ) {
     val c = NoteriTheme.colors
     val st = s.style
+    val maxPage = (s.items.firstOrNull { it.id == st.contentId }?.pages ?: 1).minus(1).coerceAtLeast(0)
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
@@ -71,13 +72,13 @@ fun WidgetConfigScreen(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.screen), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             if (s.kind.pick != Pick.NONE) {
                 item { Label(stringResource(pickTitle(s.kind.pick))) }
-                pickSection(s, query, { query = it }, { onStyle(st.copy(contentId = it)) }, onCreateCountdown) { i, on, click -> PickRow(i, on, click) }
+                pickSection(s, query, { query = it }, { onStyle(st.copy(contentId = it, page = 0)) }, onCreateCountdown) { i, on, click -> PickRow(i, on, click) }
             }
             if (s.kind == WidgetKind.PAGE) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(stringResource(R.string.widget_page_number, st.page + 1), Modifier.weight(1f))
                     TextAction("−", { onStyle(st.copy(page = (st.page - 1).coerceAtLeast(0))) })
-                    TextAction("+", { onStyle(st.copy(page = st.page + 1)) })
+                    TextAction("+", { onStyle(st.copy(page = (st.page + 1).coerceAtMost(maxPage))) })
                 }
             }
             item { SliderRow(R.string.widget_bg_opacity, st.bgOpacity.toFloat(), 0f..100f, "${st.bgOpacity}%") { onStyle(st.copy(bgOpacity = it.toInt())) } }
@@ -95,17 +96,18 @@ fun WidgetConfigScreen(
                 ColorDots(borderColors(), st.borderColor, { onStyle(st.copy(borderColor = it)) })
             }
             item { SliderRow(R.string.widget_corner, st.corner.toFloat(), 0f..36f, "${st.corner}dp") { onStyle(st.copy(corner = it.toInt())) } }
-            if (s.kind.calendar) {
+            if (s.kind.calendar || s.kind == WidgetKind.QUICK || s.kind == WidgetKind.FOLDER) {
                 item { SliderRow(R.string.widget_text_size, st.textScale, 0.85f..1.4f, "${(st.textScale * 100).toInt()}%") { onStyle(st.copy(textScale = it)) } }
-                item {
+                if (s.kind != WidgetKind.FOLDER) item {
                     Label(stringResource(R.string.widget_accent))
                     ColorDots(listOf<Pair<Int?, Color?>>(null to c.accent) + DayColors.all.map { (it.toArgbInt() as Int?) to (it as Color?) }, st.accent, { onStyle(st.copy(accent = it)) })
                 }
             }
-            if (s.kind.calendar) {
+            // Only the kinds that draw a week grid ask where the week starts; to-do, countdown and timetable do not.
+            if (s.kind == WidgetKind.MONTH || s.kind == WidgetKind.WEEK || s.kind == WidgetKind.MINI) {
                 item { SwitchRow(R.string.widget_week_start, st.mondayFirst) { onStyle(st.copy(mondayFirst = it)) } }
                 if (s.kind == WidgetKind.MONTH) item { SwitchRow(R.string.widget_week_numbers, st.weekNumbers) { onStyle(st.copy(weekNumbers = it)) } }
-                if (s.kind == WidgetKind.MONTH || s.kind == WidgetKind.MINI) item { SwitchRow(R.string.widget_attention, st.attention) { onStyle(st.copy(attention = it)) } }
+                item { SwitchRow(R.string.widget_attention, st.attention) { onStyle(st.copy(attention = it)) } }
             }
             if (s.kind.zoomable) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {

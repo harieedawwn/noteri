@@ -101,4 +101,42 @@ class WidgetScreenshotTest {
             WidgetMock(WidgetKind.MONTH, WidgetStyle(bgOpacity = 90), dark, MockContent(), Modifier.size(328.dp, 280.dp))
         }
     }
+
+    /** P34: every widget at its smallest, a medium and a full-width box (launcher cells), light and dark. */
+    private fun cells(c: Int, r: Int) = vn.noteri.widget.cellSize(c, r)
+
+    @androidx.compose.runtime.Composable
+    private fun SizesBoard(dark: Boolean, plan: List<Triple<WidgetKind, Int, Int>>) {
+        val tint = if (dark) androidx.compose.ui.graphics.Color(0xFF2B3A4F) else androidx.compose.ui.graphics.Color(0xFFBFD4C8)
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxSize().background(tint).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for ((k, c, r) in plan) WidgetMock(k, WidgetStyle(bg = if (k == WidgetKind.FOLDER) WidgetBg.TRANSPARENT else WidgetBg.SYSTEM), dark,
+                MockContent(title = if (k == WidgetKind.FOLDER) "Đồ án tốt nghiệp ngành Khoa học máy tính" else "Thi cuối kỳ Giải tích 1", days = 3), Modifier.size(cells(c, r)))
+        }
+    }
+
+    private val small = listOf(
+        Triple(WidgetKind.QUICK, 1, 1), Triple(WidgetKind.COUNTDOWN, 1, 1), Triple(WidgetKind.FOLDER, 1, 1), Triple(WidgetKind.AGENDA, 2, 2),
+        Triple(WidgetKind.TIMETABLE, 2, 2), Triple(WidgetKind.MINI, 2, 2), Triple(WidgetKind.MONTH, 3, 3), Triple(WidgetKind.WEEK, 4, 1),
+        Triple(WidgetKind.COUNTDOWN, 2, 1), Triple(WidgetKind.QUICK, 2, 1),
+    )
+    private val medium = listOf(
+        Triple(WidgetKind.QUICK, 2, 2), Triple(WidgetKind.COUNTDOWN, 2, 2), Triple(WidgetKind.FOLDER, 2, 2), Triple(WidgetKind.AGENDA, 4, 2),
+        Triple(WidgetKind.TIMETABLE, 4, 2), Triple(WidgetKind.MINI, 4, 2), Triple(WidgetKind.MONTH, 4, 3), Triple(WidgetKind.WEEK, 4, 2),
+    )
+    private val full = listOf(
+        Triple(WidgetKind.QUICK, 4, 3), Triple(WidgetKind.COUNTDOWN, 4, 3), Triple(WidgetKind.FOLDER, 4, 2), Triple(WidgetKind.AGENDA, 4, 4),
+        Triple(WidgetKind.TIMETABLE, 4, 4), Triple(WidgetKind.MINI, 5, 3), Triple(WidgetKind.MONTH, 5, 5), Triple(WidgetKind.WEEK, 5, 3),
+    )
+
+    @Test fun v3SmallLight() = shot("widgets-v3-small-light", false) { SizesBoard(false, small) }
+    @Test fun v3SmallDark() = shot("widgets-v3-small-dark", true) { SizesBoard(true, small) }
+    @Config(sdk = [36], qualifiers = "w360dp-h1100dp-xxhdpi")
+    @Test fun v3MediumLight() = shot("widgets-v3-medium-light", false) { SizesBoard(false, medium) }
+    @Config(sdk = [36], qualifiers = "w360dp-h1100dp-xxhdpi")
+    @Test fun v3MediumDark() = shot("widgets-v3-medium-dark", true, 1.3f) { SizesBoard(true, medium) }
+    @Config(sdk = [36], qualifiers = "w360dp-h2100dp-xxhdpi")
+    @Test fun v3FullLight() = shot("widgets-v3-full-light", false, 1.3f) { SizesBoard(false, full) }
+    @Config(sdk = [36], qualifiers = "w360dp-h2100dp-xxhdpi")
+    @Test fun v3FullDark() = shot("widgets-v3-full-dark", true) { SizesBoard(true, full) }
 }

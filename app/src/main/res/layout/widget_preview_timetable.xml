@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg">
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="8dp"
-        android:text="@string/widget_timetable"
-        android:textColor="@color/widget_preview_text"
-        android:textSize="13sp" />
-</FrameLayout>
+    android:background="@drawable/widget_preview_bg"
+    android:orientation="vertical"
+    android:padding="10dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_timetable" android:textColor="@color/widget_preview_text" android:textSize="13sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="@drawable/widget_pv_line" android:orientation="vertical" android:padding="6dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_tt_now" android:textColor="@color/widget_preview_accent" android:textSize="9sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7:30–8:15" android:textColor="@color/widget_preview_text" android:textSize="12sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <FrameLayout android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:background="@drawable/widget_pv_accent_s" />
+        <FrameLayout android:layout_width="80dp" android:layout_height="5dp" android:background="@drawable/widget_pv_line" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8:25" android:textColor="@color/widget_preview_text2" android:textSize="9sp" android:layout_marginStart="8dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="6dp">
+        <FrameLayout android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:background="@drawable/widget_pv_accent_s" />
+        <FrameLayout android:layout_width="60dp" android:layout_height="5dp" android:background="@drawable/widget_pv_line" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="9:20" android:textColor="@color/widget_preview_text2" android:textSize="9sp" android:layout_marginStart="8dp" />
+    </LinearLayout>
+</LinearLayout>

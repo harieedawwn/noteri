@@ -1,5 +1,7 @@
 package vn.noteri.nav.home
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import vn.noteri.core.design.horizontalSafeArea
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.background
@@ -38,6 +40,7 @@ import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.AddButton
 
 private const val TAB_COUNT = 2
+private const val TAB_CALENDAR = 1
 /** Shared-axis tab change: how much a page fades and lags behind the pager at one full page away. */
 private const val SHARED_AXIS_FADE = 0.6f
 private const val SHARED_AXIS_PARALLAX = 0.15f
@@ -56,6 +59,12 @@ fun HomeScreen(
     pagerState: PagerState = rememberPagerState { TAB_COUNT },
 ) {
     val scope = rememberCoroutineScope()
+    // `noteri://today` (widgets) opens the Lịch tab; the link handler leaves "today" in pendingAction.
+    val pending = (androidx.compose.ui.platform.LocalContext.current.applicationContext as? vn.noteri.App)?.container?.pendingAction
+    val action by (pending?.collectAsState() ?: androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) })
+    androidx.compose.runtime.LaunchedEffect(action) {
+        if (action == "today") { pending?.value = null; pagerState.scrollToPage(TAB_CALENDAR) }
+    }
     // ui_page once the pager settles on another tab (swipe or tab tap), never mid-swipe.
     androidx.compose.runtime.LaunchedEffect(pagerState) {
         androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.drop(1).collect { vn.noteri.core.sound.UiSound.Page.play() }

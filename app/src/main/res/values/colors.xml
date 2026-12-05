@@ -4,4 +4,13 @@
     <color name="icon_bg">#2F4FD0</color>
     <color name="widget_preview_bg">#FBF3DC</color>
     <color name="widget_preview_text">#16181D</color>
+    <color name="widget_preview_text2">#60646D</color>
+    <color name="widget_preview_line">#E6DDC3</color>
+    <color name="widget_preview_accent">#2F4FD0</color>
+    <color name="widget_preview_warn">#C8643F</color>
+    <color name="widget_preview_ink">#24389C</color>
+    <color name="widget_preview_sticky">#F6DFA4</color>
+    <color name="widget_preview_white">#FFFFFF</color>
+    <color name="widget_preview_folder_back">#9A4A2C</color>
+    <color name="widget_preview_folder_front">#C8643F</color>
 </resources>
