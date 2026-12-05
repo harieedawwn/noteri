@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 14:37 UTC 2026-12-05
 Needs: P27
 Touches: app/src/main/java/vn/noteri/core/data/today/**, feature/calendar/** (not layout sizes), feature/settings/MiscPages.kt and a new calendar settings page, feature/onboarding/**, feature/reminders/**, AndroidManifest.xml (receiver actions), res/values/strings.xml, app/src/test/**
 Model: Sonnet 5.5 · medium — clear CalendarContract and permission work against an exact spec
