@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T12:02Z
 Needs: P27
 Touches: app/src/main/java/vn/noteri/feature/editor/canvas/** (not SurfaceSnapshot.kt), feature/editor/objects/** (draw code only), core/model/Ink.kt, feature/pdf/PdfBackdrop.kt, feature/settings/** (one "Hiệu năng" row), core/data/settings/** (one key), app/src/test/**
 Model: Opus 5.5 · high — rewrites the dry-ink cache without changing how ink looks or feels; P18 showed what a careless change here costs
