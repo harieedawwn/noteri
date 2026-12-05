@@ -78,9 +78,9 @@ class CalendarScreenshotTest {
             repeat(120) { i -> c.today.addTodo("${titles[i % titles.size]} #$i", today.plusDays((i % 3).toLong()), if (i % 5 == 0) 8 * 60 + i else null, if (i == 0) 10 else null) }
             c.today.setMark(today.plusDays(1), 0, "Hạn nộp đồ án", important = false)
             c.today.setMark(today.plusDays(12), 6, "Kiểm tra Lý", important = true)
-            c.today.setMark(today.plusDays(4), 3, null)
-            c.today.setMark(today.minusDays(1), 8, "Thi giữa kỳ Triết học Mác – Lênin")
-            c.today.setMark(today.plusDays(6), 5, "Sinh nhật")
+            c.today.setMark(today.plusDays(4), 3, null, false)
+            c.today.setMark(today.minusDays(1), 8, "Thi giữa kỳ Triết học Mác – Lênin", false)
+            c.today.setMark(today.plusDays(6), 5, "Sinh nhật", false)
             c.today.saveSlot(TimetableSlot(weekday = today.dayOfWeek.value, start = 9 * 60 + 30, end = 11 * 60, subject = "Cơ sở dữ liệu nâng cao", room = "B1.204", colorIndex = 4))
         }
         return CalendarViewModel(c).also { it.setMode(mode); it.setCompact(compact) }

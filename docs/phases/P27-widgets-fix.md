@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: DONE
 Needs: P26
 Touches: app/src/main/java/vn/noteri/widget/**, app/src/main/res/xml/widget_*.xml, app/src/main/res/values/strings.xml, app/src/main/java/vn/noteri/feature/calendar/** (countdown entry only), app/src/test/**
 Model: Opus 5.5 · medium — Glance layout limits + a small data gap; needs a look at real widget renders
@@ -35,3 +35,4 @@ Read: docs/spec/widgets.md, P22 Log, this file
   config on tap. Screenshots: widget-config-countdown-empty, widget-config-note-many-dark.
 - Remaining (exact): Do 2 (week widget v2: dividers, ring on today, up to 3 events/day, "+n"); check on a real HyperOS
   launcher that tapping an empty widget opens the config (user said "bấm không có gì xảy ra").
+- 2026-12-05 (manager): closed. Remaining review moved to P35, perf to P28, week widget v2 to P34 (QA report, docs/spec/v4).

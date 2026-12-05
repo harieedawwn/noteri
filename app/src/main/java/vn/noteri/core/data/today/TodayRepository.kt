@@ -13,7 +13,7 @@ class TodayRepository(private val db: AppDatabase, private val onTodosChanged: (
 
     val timetable: Flow<List<TimetableSlot>> = db.timetable().observeAll()
 
-    suspend fun setMark(date: LocalDate, color: Int?, note: String?, important: Boolean = false) {
+    suspend fun setMark(date: LocalDate, color: Int?, note: String?, important: Boolean) {
         val n = note?.trim()?.takeIf { it.isNotEmpty() }
         if (color == null && n == null && !important) db.dayMarks().delete(date.toString())
         else db.dayMarks().upsert(DayMark(date.toString(), color, n, important))

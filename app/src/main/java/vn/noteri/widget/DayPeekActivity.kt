@@ -102,7 +102,7 @@ private fun DaySheet(date: LocalDate, onClose: () -> Unit) {
                 }
             }
             ColorDots(listOf<Pair<Int?, Color?>>(null to null) + DayColors.all.mapIndexed { i, col -> i to col }, mark?.color, { picked ->
-                scope.launch { app.today.setMark(date, if (picked == mark?.color) null else picked, mark?.note); WidgetRegistry.updateAll(context) }
+                scope.launch { app.today.setMark(date, if (picked == mark?.color) null else picked, mark?.note, mark?.important ?: false); WidgetRegistry.updateAll(context) }
             })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 TodayField(draft, { draft = it }, stringResource(R.string.widget_add_todo_hint), Modifier.weight(1f), onDone = { add() })

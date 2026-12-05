@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: DONE
 Needs: P21, P22, P25
 Touches: anything, small diffs only
 Model: Opus 5.5 · medium — whole-app taste, parity and performance review; judgment over volume
@@ -42,3 +42,4 @@ Read: docs/spec/v3/README.md, docs/spec/legacy-behaviour.md, all P17–P25 Logs,
   stored as opaque ARGB in Folder.colorIndex (negative); FolderColors.of(code) resolves preset index or custom (back =
   25% darker). Gotcha: P15ImageDocTest photoEditor fails in this container even on untouched main; CI passes it.
   Fixed CI flake: AlarmManagerScheduler.rescheduleAll ran twice at once on IO (CME on `planned`); now under a Mutex.
+- 2026-12-05 (manager): closed. Remaining review moved to P35, perf to P28, week widget v2 to P34 (QA report, docs/spec/v4).

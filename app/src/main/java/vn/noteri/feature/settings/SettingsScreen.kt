@@ -1,6 +1,7 @@
 package vn.noteri.feature.settings
 
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,7 +64,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val sort by container.libraryPrefs.sort.collectAsState(SortMode.RECENT_EDIT)
     val columns by container.libraryPrefs.columns.collectAsState(2)
     val widgets = remember { WidgetCount.placed(ctx) }
-    val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0)).versionName ?: "" }
+    val version = remember { (if (Build.VERSION.SDK_INT >= 33) ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0)) else @Suppress("DEPRECATION") ctx.packageManager.getPackageInfo(ctx.packageName, 0)).versionName ?: "" }
     val week = remember { weekOf(LocalDate.now()) }
     val marks by container.today.marks(week.first(), week.last()).collectAsState(emptyList())
     val capsule = vn.noteri.feature.update.rememberUpdateCapsule()

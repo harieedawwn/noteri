@@ -72,7 +72,7 @@ ML Kit handwriting model download (~20 MB, P25).
 
 ## Docs
 - Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
-- v3 overhaul specs: `docs/spec/v3/` (start at README.md). Look and motion: `docs/DESIGN.md` (locked). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
+- v4 fixes (QA report): `docs/spec/v4/README.md`. v3 overhaul specs: `docs/spec/v3/` (start at README.md). Look and motion: `docs/DESIGN.md` (locked). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
 - Design preview (v2, Apple-Music-like): https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — compare your screenshots with it.
 
 ## Compact instructions
