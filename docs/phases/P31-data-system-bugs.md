@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-05T13:31Z
 Needs: P27
 Touches: app/src/main/java/vn/noteri/feature/update/**, feature/backup/**, feature/export/**, feature/library/LibraryOverlays.kt, feature/library/DragReorder.kt, feature/search/**, capture files (QuickCaptureActivity, CaptureSession, CaptureScreen), feature/audio/**, feature/settings/ThemeComponents.kt, feature/recognize/**, feature/settings/WritePage.kt, feature/calibrate/**, AppContainer.kt (backup list only), app/src/test/**
 Model: Sonnet 5.5 · high — many separate bugs in existing code, each needs reproduction by a test first
