@@ -36,7 +36,7 @@ class GestureMap private constructor(private val map: Map<String, GestureAction>
         private fun key(fingers: Int, double: Boolean) = (if (double) "d" else "") + fingers
 
         val Default = GestureMap(linkedMapOf(
-            "2" to GestureAction.UNDO, "3" to GestureAction.REDO, "4" to GestureAction.TOGGLE_DOCK,
+            "2" to GestureAction.UNDO, "3" to GestureAction.REDO, "4" to GestureAction.NONE,
             "d2" to GestureAction.FIT, "d3" to GestureAction.SWAP_ERASER, "d4" to GestureAction.NONE,
         ))
 

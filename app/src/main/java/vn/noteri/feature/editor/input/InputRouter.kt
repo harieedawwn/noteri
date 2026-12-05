@@ -9,12 +9,13 @@ import vn.noteri.feature.editor.tools.ToolKind
 
 /**
  * Routes each touch stream (ACTION_DOWN … UP) to ink, the eraser or navigation (docs/spec/ink.md, step 2–5).
- * The route is decided by the first pointer; a second finger during a short finger stroke turns it into a pinch.
+ * The route is decided by the first pointer; a second finger at any time (any tool, any state) cancels the one-finger
+ * action and turns it into pan/zoom, unless a pen is down (then the finger is a palm).
  */
 class InputRouter(
     context: Context,
     private val zoomPan: ZoomPan,
-    private val ink: InkInput?,
+    private val ink: Ink?,
     private val eraser: Eraser,
     private val host: Host,
     private val objects: Objects? = null,
@@ -28,6 +29,15 @@ class InputRouter(
         fun drawing(active: Boolean)
         /** A multi-finger tap resolved to [action] (see [GestureMap]). */
         fun gesture(action: GestureAction) {}
+    }
+
+    /** Pen/finger ink of the pen and highlighter tools; implemented by [InkInput]. */
+    interface Ink {
+        /** Starts a stroke at the action pointer. False when the point is off any page. */
+        fun start(ev: MotionEvent, stylus: Boolean): Boolean
+        fun move(ev: MotionEvent)
+        fun finish(ev: MotionEvent)
+        fun cancel()
     }
 
     /** Eraser contract, implemented by the surface (it owns the page geometry). */
@@ -64,7 +74,6 @@ class InputRouter(
     private val holdTimer = Runnable { onHoldTimeout() }
     private var mode = Mode.NONE
     private var fingerInk = false
-    private var strokeStart = 0L
     private var stylusEverSeen = false
 
     fun onTouch(ev: MotionEvent) {
@@ -82,12 +91,13 @@ class InputRouter(
                     else -> if (eraserTool(ev, idx)) Mode.ERASE else if (objectTool()) Mode.OBJECT else Mode.INK
                 }
                 fingerInk = !stylus
-                strokeStart = ev.eventTime
-                taps.down(ev.eventTime, 0, ev.x, ev.y, 1)
+                taps.down(ev.eventTime, ev.getPointerId(0), ev.x, ev.y, 1)
                 if (stylus) taps.cancel()
                 when (mode) {
                     Mode.PENDING -> startHold(ev)
-                    Mode.INK -> if (ink == null || !ink.start(ev, stylus)) mode = Mode.IGNORE else host.drawing(true)
+                    Mode.INK -> if (ink != null && ink.start(ev, stylus)) host.drawing(true)
+                    // Off the paper (the desk margin): a finger navigates, a pen does nothing.
+                    else if (stylus || ink == null) mode = Mode.IGNORE else { mode = Mode.GESTURE; zoomPan.onTouch(ev) }
                     Mode.ERASE -> { eraser.begin(ev.x, ev.y); host.drawing(true) }
                     Mode.OBJECT -> if (objects?.begin(ev.x, ev.y, stylus) != true) mode = Mode.IGNORE
                     Mode.GESTURE -> zoomPan.onTouch(ev)
@@ -95,26 +105,20 @@ class InputRouter(
                 }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                taps.down(ev.eventTime, idx, ev.getX(idx), ev.getY(idx), ev.pointerCount)
+                taps.down(ev.eventTime, ev.getPointerId(idx), ev.getX(idx), ev.getY(idx), ev.pointerCount)
                 if (stylus) { palm.stylusEvent(ev.eventTime, true); taps.cancel() }
-                if (mode == Mode.PENDING) {
-                    // Second finger while a cursor-mode finger waits: navigation, never a lasso.
-                    endHold()
-                    mode = Mode.GESTURE
-                    val d = down(ev); zoomPan.onTouch(d); d.recycle(); zoomPan.onTouch(ev)
-                } else if (mode == Mode.INK && fingerInk && !stylus && ev.eventTime - strokeStart < PINCH_TAKEOVER_MS) {
-                    // Second finger right after a finger stroke began: the user meant to pinch, not draw.
-                    ink?.cancel(); host.drawing(false)
-                    mode = Mode.GESTURE
-                    val d = down(ev); zoomPan.onTouch(d); d.recycle(); zoomPan.onTouch(ev)
-                } else if (mode == Mode.INK && fingerInk && stylus) {
-                    ink?.cancel(); host.drawing(false); mode = Mode.IGNORE
-                } else if (mode == Mode.OBJECT && fingerInk) {
-                    objects?.cancel(); mode = Mode.IGNORE
-                } else if (mode == Mode.GESTURE) zoomPan.onTouch(ev)
+                when {
+                    mode == Mode.GESTURE -> zoomPan.onTouch(ev)
+                    // A pen landed while a finger acted: the pen wins, the finger action is dropped.
+                    stylus && fingerInk -> { cancelAction(); mode = Mode.IGNORE }
+                    // The first pointer was a pen (or a pen is down now): this finger is a resting hand.
+                    !fingerInk || palm.stylusIsDown -> Unit
+                    // A second finger in any tool, in any state (ink, eraser, object, cursor hold, margin): navigate.
+                    else -> { cancelAction(); mode = Mode.GESTURE; val d = down(ev); zoomPan.onTouch(d); d.recycle(); zoomPan.onTouch(ev) }
+                }
             }
             MotionEvent.ACTION_MOVE -> {
-                for (i in 0 until ev.pointerCount) taps.move(i, ev.getX(i), ev.getY(i))
+                for (i in 0 until ev.pointerCount) taps.move(ev.getPointerId(i), ev.getX(i), ev.getY(i))
                 if (mode == Mode.PENDING && ev.pointerCount == 1) movePending(ev)
                 when (mode) {
                     Mode.INK -> ink?.move(ev)
@@ -158,6 +162,17 @@ class InputRouter(
                 }
                 taps.cancel(); mode = Mode.NONE
             }
+        }
+    }
+
+    /** Drops whatever the first finger was doing (stroke, erase, object drag, cursor hold) before navigation takes over. */
+    private fun cancelAction() {
+        endHold()
+        when (mode) {
+            Mode.INK -> { ink?.cancel(); host.drawing(false) }
+            Mode.ERASE -> { eraser.end(); host.drawing(false) }
+            Mode.OBJECT -> objects?.cancel()
+            else -> Unit
         }
     }
 
@@ -215,8 +230,6 @@ class InputRouter(
         MotionEvent.obtain(ev.downTime, at, MotionEvent.ACTION_DOWN, x, y, ev.metaState)
 
     companion object {
-        const val PINCH_TAKEOVER_MS = 200L
-
         fun isStylus(ev: MotionEvent, idx: Int): Boolean {
             val t = ev.getToolType(idx)
             return t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER

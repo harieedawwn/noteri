@@ -87,18 +87,21 @@ class P20MindTest {
         assertEquals(paper, s.paper)
         assertTrue("never shorter than wide", s.frame.h >= s.frame.w)
         assertEquals(TextBox.STICKY_SIDE, s.frame.w, 0.01f)
-        // A blank sticky is still created (the user may write on it).
+        // P29: Back on a brand-new empty sticky puts nothing down.
         ed.confirmText(ed.stickyEditFor(0, 100f, 100f, paper, 16f), "", paper, 16f, false)
-        assertEquals(2, doc.objects(0).size)
+        assertEquals(1, doc.objects(0).size)
         // Editing keeps the paper; recolouring changes the paper, not the (dark) text.
         ed.confirmText(ed.textEditFor(0, s.id, 0f, 0f, 0, 12f, false), "Đổi chữ", 0xFFB5F0D2.toInt(), 16f, false)
         val e = doc.objects(0).first { it.id == s.id } as TextBox
         assertEquals("Đổi chữ", e.text); assertEquals(0xFFB5F0D2.toInt(), e.paper)
         assertEquals(0xFFB5F0D2.toInt(), e.colorArgb)
+        // Clearing an old sticky's text keeps the (blank) paper.
+        ed.confirmText(ed.textEditFor(0, s.id, 0f, 0f, 0, 12f, false), "", 0xFFB5F0D2.toInt(), 16f, false)
+        assertEquals("", (doc.objects(0).single() as TextBox).text)
         // Survives save + load.
         val back = ObjectCodec.decode(ObjectCodec.encode(doc.objects(0))).objects.filterIsInstance<TextBox>()
         assertTrue(back.all { it.isSticky || it.text.isNotEmpty() })
-        assertEquals(2, back.count { it.isSticky })
+        assertEquals(1, back.count { it.isSticky })
         stack.undo(); stack.undo(); stack.undo()
         assertEquals(0, doc.objects(0).size)
         assertNotNull(Paper())

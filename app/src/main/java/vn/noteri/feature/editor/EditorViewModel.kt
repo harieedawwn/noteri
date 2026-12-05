@@ -62,9 +62,6 @@ data class EditorUi(
     val dockCompact: Boolean = true,
     /** "Ẩn thanh công cụ" gesture: dock and top bar hidden. */
     val chromeHidden: Boolean = false,
-    /** The gesture that just ran (toast chip) and a counter that re-triggers it when the same one repeats. */
-    val gestureNote: GestureAction? = null,
-    val gestureSeq: Int = 0,
     /** Counts "Mở bảng màu" gestures; the screen opens the colour sheet when it grows. */
     val colorsTick: Int = 0,
     /** Look of new mind-map lines (width comes from the tool's size). */
@@ -72,7 +69,6 @@ data class EditorUi(
     val ink: InkSettings = InkSettings(),
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
-    val drawing: Boolean = false,
     /** PDF document: "new page" inserts a blank page after the current one. */
     val pdf: Boolean = false,
     /** "Khóa trang vào giữa" (per editor session) and the counter that triggers "Vừa khung". */
@@ -181,11 +177,11 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun setDockPos(landscape: Boolean, pos: DockPos) { viewModelScope.launch { c.inkPrefs.setDockPos(landscape, pos) } }
     fun setMindEdge(e: EdgeSpec) = _ui.update { it.copy(mindEdge = e) }
 
-    /** Runs a resolved multi-finger tap and shows its name in a chip for a moment. */
-    override fun gesture(action: GestureAction) {
+    /** Runs a resolved multi-finger tap, silently. True when it changed something (the surface then buzzes lightly). */
+    override fun gesture(action: GestureAction): Boolean {
         when (action) {
-            GestureAction.UNDO -> undo()
-            GestureAction.REDO -> redo()
+            GestureAction.UNDO -> return stepHistory(true)
+            GestureAction.REDO -> return stepHistory(false)
             GestureAction.TOGGLE_DOCK -> _ui.update { it.copy(chromeHidden = !it.chromeHidden) }
             GestureAction.SWAP_ERASER -> _ui.update {
                 val eraser = ToolRegistry.byId(it.toolId).kind == ToolKind.ERASER
@@ -195,14 +191,17 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             GestureAction.LOCK_PAGE -> setLockCenter(!_ui.value.lockCenter)
             GestureAction.COLORS -> _ui.update { it.copy(colorsTick = it.colorsTick + 1) }
             GestureAction.CURSOR -> _ui.update { it.copy(toolId = CURSOR_ID, dockCompact = false) }
-            GestureAction.NONE -> return
+            GestureAction.NONE -> return false
         }
-        _ui.update { it.copy(gestureNote = action, gestureSeq = it.gestureSeq + 1) }
-        val seq = _ui.value.gestureSeq
-        noteJob?.cancel()
-        noteJob = viewModelScope.launch { delay(GESTURE_CHIP_MS); if (_ui.value.gestureSeq == seq) _ui.update { it.copy(gestureNote = null) } }
+        return true
     }
-    private var noteJob: Job? = null
+
+    /** Back (system or top-edge tap) while the chrome is hidden brings it back; true when it did. */
+    fun showChrome(): Boolean {
+        if (!_ui.value.chromeHidden) return false
+        _ui.update { it.copy(chromeHidden = false) }
+        return true
+    }
 
     fun setBrush(t: ToolSpec, pref: BrushPref) {
         if (t.ink == null && t.colors.isNotEmpty()) {
@@ -265,20 +264,20 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     }
 
     // Undo/redo never move, zoom or scroll the view; if the change is on another page a chip offers to go there.
-    override fun undo() = stepHistory(true)
-    override fun redo() = stepHistory(false)
+    override fun undo() { stepHistory(true) }
+    override fun redo() { stepHistory(false) }
 
-    private fun stepHistory(undo: Boolean) {
-        val page = (if (undo) undoStack?.undo() else undoStack?.redo()) ?: return
-        selection.prune(document ?: return)
+    private fun stepHistory(undo: Boolean): Boolean {
+        val page = (if (undo) undoStack?.undo() else undoStack?.redo()) ?: return false
+        selection.prune(document ?: return false)
         changed(scroll = false)
         updateSelection()
         _ui.update { it.copy(historyNote = if (page != it.page) HistoryNote(page, undo) else null) }
+        return true
     }
     fun clearHistoryNote() = _ui.update { it.copy(historyNote = null) }
     override fun visiblePage(page: Int) = _ui.update { it.copy(page = page) }
     override fun stylusSeen() { viewModelScope.launch { c.inkPrefs.markStylusSeen() } }
-    override fun drawing(active: Boolean) = _ui.update { it.copy(drawing = active) }
 
     private fun push(cmd: vn.noteri.feature.editor.undo.Command) {
         undoStack?.push(cmd) ?: return
@@ -401,12 +400,6 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val b = o.let { if (it is vn.noteri.feature.editor.objects.TextBox) it.frame.x to it.frame.y else 0f to 0f }
         requestText(page, o.id, b.first, b.second)
     }
-    fun copyAsImage(context: android.content.Context): Boolean {
-        val d = document ?: return false
-        val bmp = vn.noteri.feature.editor.select.CopyAsImage.render(_ui.value.paper, selection.selectedStrokes(d),
-            selection.selectedObjects(d), images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None) ?: return false
-        return vn.noteri.feature.editor.select.CopyAsImage.copy(context, bmp)
-    }
     fun selectionSingle() = editing?.single()
     fun setShape(i: Int) = _ui.update { it.copy(shapeIndex = i) }
     fun setSnap(i: Int) { _ui.update { it.copy(snap = i) }; viewModelScope.launch { c.inkPrefs.setSnap(i) } }
@@ -513,7 +506,6 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         const val AUTOSAVE_MS = 1000L
         const val RECENT = 6
         const val CURSOR_ID = "cursor"
-        const val GESTURE_CHIP_MS = 700L
         /** Giấy note types 1.5× larger (old behaviour). */
         const val NOTE_TEXT_SCALE = 1.5f
 

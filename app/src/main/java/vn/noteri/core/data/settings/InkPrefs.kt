@@ -61,6 +61,8 @@ data class InkSettings(
     val dockLandscape: DockPos = DockPos(),
     /** "Chế độ mượt" (Cài đặt → Hiệu năng): lighter caching and chrome for slow devices; ink quality never drops. */
     val smooth: Boolean = false,
+    /** "Giữ bút để nắn hình": snap a stroke to a line or shape when the pen rests at its end. Off by default. */
+    val holdToShape: Boolean = false,
 )
 
 class InkPrefs(private val context: Context) {
@@ -81,6 +83,7 @@ class InkPrefs(private val context: Context) {
             eraserSize = p[ERASER] ?: 16f,
             eraserWhole = p[ERASER_WHOLE] ?: true,
             smooth = p[SMOOTH_MODE] ?: lowEndDevice,
+            holdToShape = p[HOLD_SHAPE] ?: false,
             snap = (p[SNAP] ?: 1).coerceIn(0, 2),
             gestureMap = p[GESTURE_MAP] ?: "",
             dockPortrait = DockPos.parse(p[DOCK_PORTRAIT]),
@@ -107,6 +110,7 @@ class InkPrefs(private val context: Context) {
     suspend fun setEraserSize(v: Float) = edit { it[ERASER] = v }
     suspend fun setEraserWhole(v: Boolean) = edit { it[ERASER_WHOLE] = v }
     suspend fun setSmoothMode(v: Boolean) = edit { it[SMOOTH_MODE] = v }
+    suspend fun setHoldToShape(v: Boolean) = edit { it[HOLD_SHAPE] = v }
 
     /** Default of "Chế độ mượt": on for low-RAM devices and phones with under 4 GB. */
     private val lowEndDevice: Boolean by lazy {
@@ -143,6 +147,7 @@ class InkPrefs(private val context: Context) {
         val ERASER = floatPreferencesKey("eraser_size")
         val ERASER_WHOLE = booleanPreferencesKey("eraser_whole")
         val SMOOTH_MODE = booleanPreferencesKey("smooth_mode")
+        val HOLD_SHAPE = booleanPreferencesKey("hold_to_shape")
         const val LOW_END_BYTES = 4L * 1024 * 1024 * 1024
         val SNAP = intPreferencesKey("snap_level")
         val GESTURE_MAP = stringPreferencesKey("gesture_map")

@@ -16,7 +16,7 @@ import vn.noteri.core.model.InkTool
  * [InputFeed]: moved by the pen offset BEFORE the predictor and Ink see them (so wet and dry ink agree), then mapped
  * to page-local points. Same event flow, brush, epsilon and prediction as the build the user liked (P17).
  */
-class InkInput(view: View, private val wet: InProgressStrokesView, private val host: Host) {
+class InkInput(view: View, private val wet: InProgressStrokesView, private val host: Host) : InputRouter.Ink {
     interface Host : InputFeed.Host {
         fun brush(): Brush
         fun tool(): InkTool
@@ -67,10 +67,10 @@ class InkInput(view: View, private val wet: InProgressStrokesView, private val h
     }
 
     /** Starts a stroke at the action pointer. Returns false when the point is off any page. */
-    fun start(ev: MotionEvent, stylus: Boolean): Boolean = feed.start(ev, stylus)
-    fun move(ev: MotionEvent) = feed.move(ev)
-    fun finish(ev: MotionEvent) = feed.finish(ev)
-    fun cancel() = feed.cancel()
+    override fun start(ev: MotionEvent, stylus: Boolean): Boolean = feed.start(ev, stylus)
+    override fun move(ev: MotionEvent) = feed.move(ev)
+    override fun finish(ev: MotionEvent) = feed.finish(ev)
+    override fun cancel() = feed.cancel()
 
     companion object {
         /** [vn.noteri.core.model.PenOffset] → Matrix (row-major affine). */

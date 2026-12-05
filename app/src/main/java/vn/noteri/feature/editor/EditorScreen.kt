@@ -12,6 +12,10 @@ import vn.noteri.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import vn.noteri.core.design.Space
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,7 +50,6 @@ import vn.noteri.feature.editor.canvas.InkSurfaceView
 import vn.noteri.feature.editor.input.GestureMap
 import vn.noteri.feature.editor.tools.MindSheet
 import vn.noteri.feature.editor.ui.DockPlacement
-import vn.noteri.feature.editor.ui.GestureChip
 import vn.noteri.core.data.settings.DockPos
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.canvas.SurfaceConfig
@@ -107,8 +110,9 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         val uri = cameraTarget
         if (ok && uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
     }
-    val copiedMsg = stringResource(R.string.sel_copied)
     val saveFailedMsg = stringResource(R.string.save_failed)
+    // With the top bar hidden (4-finger tap) system back shows it again before it leaves the page.
+    androidx.activity.compose.BackHandler(enabled = ui.chromeHidden) { vm.showChrome() }
     LaunchedEffect(ui.saveError) { if (ui.saveError > 0) android.widget.Toast.makeText(context, saveFailedMsg, android.widget.Toast.LENGTH_LONG).show() }
     val actions = remember(vm) {
         ObjectActions(
@@ -116,7 +120,6 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
                 when (a) {
                     SelAction.DELETE -> vm.selectionDelete()
                     SelAction.DUPLICATE -> vm.selectionDuplicate()
-                    SelAction.COPY_IMAGE -> if (vm.copyAsImage(context)) android.widget.Toast.makeText(context, copiedMsg, android.widget.Toast.LENGTH_SHORT).show()
                     SelAction.LOCK -> vm.selectionLock()
                     SelAction.FLIP -> vm.selectionFlip()
                     SelAction.CROP -> vm.openCrop(true)
@@ -149,7 +152,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onGoTo = vm::goTo, onCalibrate = onCalibrate,
         onFinger = { scope.launch { container.inkPrefs.setDrawWithFinger(it) } },
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
-        onDismissNote = vm::clearHistoryNote,
+        onDismissNote = vm::clearHistoryNote, onShowChrome = { vm.showChrome() },
         exportSource = vm::exportSource,
         resume = vm.resumeView,
         onSaveView = { s -> container.viewMemory.put(docId, s); container.appScope.launch { container.library.markOpened(docId, ui.page) } },
@@ -177,6 +180,7 @@ fun EditorContent(
     images: ImageStore? = null,
     actions: ObjectActions = ObjectActions.None,
     onDismissNote: () -> Unit = {},
+    onShowChrome: () -> Unit = {},
     exportSource: () -> vn.noteri.feature.export.ExportSource? = { null },
     resume: vn.noteri.feature.editor.canvas.ViewState? = null,
     onSaveView: (vn.noteri.feature.editor.canvas.ViewState) -> Unit = {},
@@ -200,7 +204,7 @@ fun EditorContent(
         shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
         lockCenter = ui.lockCenter, magnet = ui.pdf,
         gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, ghostText = stringResource(R.string.text_ghost),
-        smooth = ui.ink.smooth,
+        smooth = ui.ink.smooth, holdToShape = ui.ink.holdToShape,
     )
     Column(Modifier.fillMaxSize().background(c.bg)) {
         if (!ui.chromeHidden) EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
@@ -231,21 +235,30 @@ fun EditorContent(
                 UndoSnack(
                     stringResource(if (n.undo) R.string.editor_undone_at else R.string.editor_redone_at, n.page + 1),
                     stringResource(R.string.editor_view), { onGoTo(n.page); onDismissNote() }, onDismissNote,
-                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorTokens.pageMargin),
+                    // The top bar already clears the status bar; only a hidden bar leaves it to us.
+                    Modifier.align(Alignment.TopCenter).then(if (ui.chromeHidden) Modifier.statusBarsPadding() else Modifier)
+                        .padding(top = EditorTokens.pageMargin),
                 )
             }
             val info = ui.selection
             val selectable = tool.kind == ToolKind.LASSO || tool.kind == ToolKind.CURSOR || tool.kind == ToolKind.MIND
-            if (info != null && selectable && !ui.drawing && !ui.chromeHidden) {
-                SelectionBar(info, { a -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } },
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin))
+            if (info != null && selectable && !ui.chromeHidden) {
+                val onSel = { a: SelAction -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } }
+                // Above a bottom dock; beside it (clear of its column) when the dock sits on the left or right edge.
+                val side = EditorTokens.dockSideMargin + EditorTokens.dockTile + EditorTokens.dockPad * 2 + Space.s
+                val place = when (dockPos.edge) {
+                    -1 -> Modifier.align(Alignment.BottomStart).padding(start = side, end = EditorTokens.pageMargin, bottom = EditorTokens.dockBottom)
+                    1 -> Modifier.align(Alignment.BottomEnd).padding(start = EditorTokens.pageMargin, end = side, bottom = EditorTokens.dockBottom)
+                    else -> Modifier.align(Alignment.BottomCenter)
+                        .padding(bottom = EditorTokens.dockBottom + EditorTokens.pillHeight + EditorTokens.dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin)
+                }
+                SelectionBar(info, onSel, place.navigationBarsPadding())
             }
             if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding()) {
                 DockPlacement(dockPos, { p -> dockPos = p; actions.onDockPos(landscape, p) }) { move, vertical ->
                     ToolDock(
                         tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
-                        compact = ui.dockCompact, collapsed = ui.drawing, vertical = vertical,
+                        compact = ui.dockCompact, flat = ui.ink.smooth, vertical = vertical,
                         onSelect = { UiSound.Tool.play(); onTool(it.id) },
                         onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE, ToolKind.CURSOR -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> Sheet.BRUSH } },
                         dotFor = { t -> if (t.kind == ToolKind.INK) Color(ui.brushFor(t).argb) else null },
@@ -253,9 +266,9 @@ fun EditorContent(
                     )
                 }
             }
-            ui.gestureNote?.let { a ->
-                GestureChip(stringResource(a.label), Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorTokens.pageMargin))
-            }
+            if (ui.chromeHidden) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onShowChrome)
+                .statusBarsPadding().height(Space.xl))
             LaunchedEffect(ui.colorsTick) {
                 if (ui.colorsTick > 0) sheet = when (tool.kind) { ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> if (tool.colors.isEmpty()) Sheet.NONE else Sheet.BRUSH }
             }

@@ -11,6 +11,8 @@ class PalmFilter {
     var palmRejection = true
 
     private var stylusDown = false
+    /** True while a stylus touches the screen: any finger that lands now is a resting hand. */
+    val stylusIsDown get() = stylusDown
     private var lastStylusAt = Long.MIN_VALUE / 2
     /** Running estimate of a fingertip's touchMajor in px; palms are much larger. */
     private var typicalMajor = 0f

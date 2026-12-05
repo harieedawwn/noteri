@@ -1,5 +1,5 @@
-Phóng to rồi viết không còn giật: trang được vẽ theo từng ô nhỏ, nét mới chỉ vẽ lại đúng chỗ.
-Trang có giấy note, chữ hay ảnh vẫn viết nhanh như trang trống.
-Tẩy mượt hơn và tẩy đúng chỗ khi đã chỉnh lệch bút.
-Xoay màn hình giữ nguyên mức phóng to; mở lại trang đúng vị trí cũ.
-Cài đặt → Viết và vẽ có thêm "Chế độ mượt" cho máy yếu.
+Hai ngón tay luôn kéo và thu phóng được trang, ở mọi công cụ.
+Thanh công cụ đứng yên khi viết; chỉ gọn lại khi bấm nút con trỏ.
+Chạm 2 ngón để hoàn tác không còn hiện thông báo, chỉ rung nhẹ.
+Bỏ công cụ vẽ hình và nút sao chép thành ảnh; thêm tuỳ chọn "Giữ bút để nắn hình" (mặc định tắt).
+Chạm 4 ngón mặc định không làm gì; thanh trên đang ẩn thì bấm Back để hiện lại.

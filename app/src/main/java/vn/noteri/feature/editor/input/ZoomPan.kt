@@ -54,6 +54,8 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
             }
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
                 moved = true
+                // The focus jumps when a finger joins or leaves; samples from before the jump would fake a fling.
+                v.clear()
                 focus(ev, if (ev.actionMasked == MotionEvent.ACTION_POINTER_UP) ev.actionIndex else -1)
             }
             MotionEvent.ACTION_MOVE -> move(ev)

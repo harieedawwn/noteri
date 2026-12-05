@@ -331,7 +331,9 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     override fun kind() = config.kind
     override fun undo() { callbacks?.undo() }
     override fun redo() { callbacks?.redo() }
-    override fun gesture(action: vn.noteri.feature.editor.input.GestureAction) { callbacks?.gesture(action) }
+    override fun gesture(action: vn.noteri.feature.editor.input.GestureAction) {
+        if (callbacks?.gesture(action) == true) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+    }
     override fun stylusSeen() { callbacks?.stylusSeen() }
     override fun drawing(active: Boolean) {
         if (active) { hoverRing.hide(); removeCallbacks(hideHover) }
@@ -363,7 +365,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val d = doc ?: return
         if (page >= d.pageCount) return
         val raw = Brushes.fromInk(d.newId(), tool, argb, size, stroke)
-        val s = HoldToShape.apply(raw)
+        val s = if (config.holdToShape && tool != InkTool.HIGHLIGHTER) HoldToShape.apply(raw) else raw
         val before = d.version(page)
         if (s === raw) vector.painter.seed(s, stroke)
         callbacks?.commit(page, s)

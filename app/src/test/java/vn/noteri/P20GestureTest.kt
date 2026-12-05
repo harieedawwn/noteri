@@ -43,7 +43,7 @@ class P20GestureTest {
         val m = GestureMap.Default
         assertEquals(GestureAction.UNDO, m.action(2, false))
         assertEquals(GestureAction.REDO, m.action(3, false))
-        assertEquals(GestureAction.TOGGLE_DOCK, m.action(4, false))
+        assertEquals("P29: a 4-finger tap does nothing by default", GestureAction.NONE, m.action(4, false))
         assertEquals(GestureAction.FIT, m.action(2, true))
         assertEquals(GestureAction.SWAP_ERASER, m.action(3, true))
     }
@@ -62,8 +62,9 @@ class P20GestureTest {
         val e = GestureEngine()
         assertEquals(listOf(GestureAction.UNDO), e.tap(2, 0, GestureMap.Default))
         assertEquals(listOf(GestureAction.REDO), e.tap(3, 1_000, GestureMap.Default))
-        assertEquals(listOf(GestureAction.TOGGLE_DOCK), e.tap(4, 2_000, GestureMap.Default))
-        assertTrue(e.tap(1, 3_000, GestureMap.Default).isEmpty())
+        assertTrue(e.tap(4, 2_000, GestureMap.Default).isEmpty())
+        assertEquals(listOf(GestureAction.TOGGLE_DOCK), e.tap(4, 3_000, GestureMap.Default.with(4, false, GestureAction.TOGGLE_DOCK)))
+        assertTrue(e.tap(1, 4_000, GestureMap.Default).isEmpty())
     }
 
     @Test fun doubleTapRevertsTheSingleThenRunsItsOwnAction() {
@@ -84,7 +85,7 @@ class P20GestureTest {
     }
 
     @Test fun doubleWithNoActionStaysTwoSingles() {
-        val m = GestureMap.Default.with(4, true, GestureAction.NONE)
+        val m = GestureMap.Default.with(4, false, GestureAction.TOGGLE_DOCK).with(4, true, GestureAction.NONE)
         val e = GestureEngine()
         assertEquals(listOf(GestureAction.TOGGLE_DOCK), e.tap(4, 0, m))
         assertEquals(listOf(GestureAction.TOGGLE_DOCK), e.tap(4, 200, m))

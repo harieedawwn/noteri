@@ -64,7 +64,10 @@ class ObjectEditing(
         val clean = text.trim('\n', ' ')
         val existing = if (e.objectId != 0L) d.objects(e.page).firstOrNull { it.id == e.objectId } else null
         when {
-            existing != null && clean.isEmpty() -> push(EditItems(e.page, objects = listOf(Change(existing, null))))
+            // Back on a brand-new empty sticky puts nothing down; emptying an old sticky keeps the (blank) paper.
+            existing == null && e.sticky && clean.isEmpty() -> Unit
+            existing != null && clean.isEmpty() && !(existing is TextBox && existing.isSticky) ->
+                push(EditItems(e.page, objects = listOf(Change(existing, null))))
             existing is TextBox && existing.isSticky -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, paper = argb, fontSize = size).fitted()))
             existing is TextBox -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb, fontSize = size, bold = bold).fitted()))
             existing is MindNode -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb).fitted()))

@@ -55,8 +55,12 @@ object SelectionActions {
         val idMap = HashMap<Long, Long>()
         val src = sel.selectedObjects(doc)
         for (o in src) idMap[o.id] = doc.newId()
+        // A copied group becomes its own group, so moving or ungrouping the copy never touches the original.
+        val groupMap = HashMap<Long, Long>()
+        for (o in src) if (o.group != 0L && o.group !in groupMap) groupMap[o.group] = doc.newId()
         val newO = src.map { o ->
-            val moved = o.transformed(move).withId(idMap.getValue(o.id))
+            var moved = o.transformed(move).withId(idMap.getValue(o.id))
+            if (o.group != 0L) moved = moved.withMeta(moved.meta.copy(group = groupMap.getValue(o.group)))
             // A copied mind-map branch keeps its own links; a lone copied child stays attached to the original parent.
             if (moved is MindNode && idMap.containsKey(moved.parentId)) moved.copy(parentId = idMap.getValue(moved.parentId)) else moved
         }

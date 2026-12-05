@@ -163,8 +163,6 @@
     <string name="sel_delete">Xoá</string>
     <string name="sel_duplicate">Nhân đôi</string>
     <string name="sel_color">Đổi màu</string>
-    <string name="sel_copy_image">Sao chép thành ảnh</string>
-    <string name="sel_copied">Đã sao chép ảnh</string>
     <string name="sel_lock">Khoá</string>
     <string name="sel_unlock">Mở khoá</string>
     <string name="sel_flip">Lật ngang</string>
@@ -441,6 +439,8 @@
     <string name="tool_mind">Sơ đồ tư duy</string>
     <string name="text_ghost">Nhập văn bản…</string>
     <string name="mind_node_color">Màu nút</string>
+    <string name="settings_hold_shape">Giữ bút để nắn hình</string>
+    <string name="settings_hold_shape_desc">Viết xong một nét rồi giữ yên bút, nét sẽ thành đường thẳng hoặc hình gọn. Không áp dụng cho bút dạ.</string>
     <string name="gesture_undo">Hoàn tác</string>
     <string name="gesture_redo">Làm lại</string>
     <string name="gesture_toggle_dock">Ẩn/hiện thanh công cụ</string>

@@ -1,6 +1,5 @@
 package vn.noteri.feature.editor.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -44,7 +42,6 @@ import vn.noteri.R
 import vn.noteri.core.design.EditorTokens
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriTheme
-import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.pressScale
@@ -58,8 +55,8 @@ class DockMove(val start: () -> Unit, val by: (Float, Float) -> Unit, val end: (
 /**
  * Floating material tool dock (DESIGN.md "Editor"): the cursor first, then the tools, a divider and the current colour.
  * Tapping the selected tool or the swatch opens its popup; tapping the selected cursor collapses the dock to that one
- * button ([compact]). While drawing it shrinks to a pill. Long-press + drag on the cursor moves it ([move]);
- * [vertical] lays it out as a column when it sits on the left or right edge.
+ * button ([compact]). Writing never changes it. Long-press + drag on the cursor moves it ([move]); [vertical] lays it
+ * out as a column when it sits on the left or right edge; [flat] drops the shadow ("Chế độ mượt": no blurred layer over the ink surface).
  */
 @Composable
 fun ToolDock(
@@ -67,7 +64,7 @@ fun ToolDock(
     selected: ToolSpec,
     color: Color?,
     compact: Boolean,
-    collapsed: Boolean,
+    flat: Boolean,
     vertical: Boolean,
     onSelect: (ToolSpec) -> Unit,
     onOptions: () -> Unit,
@@ -77,58 +74,44 @@ fun ToolDock(
 ) {
     val reduced = NoteriTheme.reducedMotion
     val shape = RoundedCornerShape(EditorTokens.dockRadius)
-    AnimatedContent(
-        targetState = collapsed, modifier = modifier,
-        transitionSpec = { fadeIn(Motion.standard()) togetherWith fadeOut(Motion.exit()) }, label = "dock",
-    ) { pill ->
-        if (pill) {
-            Box(
-                Modifier.material(Shapes.capsule).height(EditorTokens.pillHeight).padding(horizontal = Space.l),
-                contentAlignment = Alignment.Center,
+    val grow = if (reduced) Modifier else Modifier.animateContentSize(Motion.settle())
+    val scroll = rememberScrollState()
+    val tilePx = with(LocalDensity.current) { (if (vertical) EditorTokens.dockTileHeight else EditorTokens.dockTile).roundToPx() }
+    val index = tools.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
+    LaunchedEffect(index, vertical) {
+        val to = (index * tilePx - tilePx).coerceAtLeast(0)
+        if (reduced) scroll.scrollTo(to) else scroll.animateScrollTo(to)
+    }
+    val items: @Composable () -> Unit = {
+        for (t in tools) {
+            val cursor = t.id == CursorTool.id
+            AnimatedVisibility(
+                visible = cursor || !compact,
+                enter = if (reduced) fadeIn(Motion.standard(0)) else fadeIn(Motion.standard()) + scaleIn(Motion.standard(), 0.6f),
+                exit = if (reduced) fadeOut(Motion.exit(0)) else fadeOut(Motion.exit()) + scaleOut(Motion.exit(), 0.6f),
             ) {
-                Icon(selected.icon, stringResource(selected.label), tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.iconSmall))
-            }
-        } else {
-            val grow = if (reduced) Modifier else Modifier.animateContentSize(Motion.settle())
-            val scroll = rememberScrollState()
-            val tilePx = with(LocalDensity.current) { (if (vertical) EditorTokens.dockTileHeight else EditorTokens.dockTile).roundToPx() }
-            val index = tools.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
-            LaunchedEffect(index, vertical) {
-                val to = (index * tilePx - tilePx).coerceAtLeast(0)
-                if (reduced) scroll.scrollTo(to) else scroll.animateScrollTo(to)
-            }
-            val items: @Composable () -> Unit = {
-                for (t in tools) {
-                    val cursor = t.id == CursorTool.id
-                    AnimatedVisibility(
-                        visible = cursor || !compact,
-                        enter = if (reduced) fadeIn(Motion.standard(0)) else fadeIn(Motion.standard()) + scaleIn(Motion.standard(), 0.6f),
-                        exit = if (reduced) fadeOut(Motion.exit(0)) else fadeOut(Motion.exit()) + scaleOut(Motion.exit(), 0.6f),
-                    ) {
-                        ToolTile(t, t.id == selected.id, reduced, dotFor(t), if (cursor) move else null) {
-                            if (t.id == selected.id && !cursor) onOptions() else onSelect(t)
-                        }
-                    }
+                ToolTile(t, t.id == selected.id, reduced, dotFor(t), if (cursor) move else null) {
+                    if (t.id == selected.id && !cursor) onOptions() else onSelect(t)
                 }
             }
-            val divider = @Composable {
-                Box((if (vertical) Modifier.padding(vertical = Space.s).height(Sizes.hairline).width(EditorTokens.dockDivider)
-                else Modifier.padding(horizontal = Space.s).width(Sizes.hairline).height(EditorTokens.dockDivider)).background(NoteriTheme.colors.line))
-            }
-            val showColor = color != null && !compact
-            if (vertical) Column(
-                Modifier.material(shape).then(grow).padding(EditorTokens.dockPad), horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Tools scroll when they do not fit; the colour swatch stays put.
-                Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) { items() }
-                if (showColor) { divider(); Swatch(color!!, onOptions) }
-            } else Row(
-                Modifier.material(shape).then(grow).padding(EditorTokens.dockPad), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(Modifier.weight(1f, fill = false).horizontalScroll(scroll)) { items() }
-                if (showColor) { divider(); Swatch(color!!, onOptions) }
-            }
         }
+    }
+    val divider = @Composable {
+        Box((if (vertical) Modifier.padding(vertical = Space.s).height(Sizes.hairline).width(EditorTokens.dockDivider)
+        else Modifier.padding(horizontal = Space.s).width(Sizes.hairline).height(EditorTokens.dockDivider)).background(NoteriTheme.colors.line))
+    }
+    val showColor = color != null && !compact
+    if (vertical) Column(
+        modifier.surface(shape, flat).then(grow).padding(EditorTokens.dockPad), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Tools scroll when they do not fit; the colour swatch stays put.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) { items() }
+        if (showColor) { divider(); Swatch(color!!, onOptions) }
+    } else Row(
+        modifier.surface(shape, flat).then(grow).padding(EditorTokens.dockPad), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f, fill = false).horizontalScroll(scroll)) { items() }
+        if (showColor) { divider(); Swatch(color!!, onOptions) }
     }
 }
 
@@ -171,4 +154,12 @@ private fun Swatch(color: Color, onClick: () -> Unit) {
         Box(Modifier.size(EditorTokens.swatch).border(EditorTokens.swatchRing, c.surface, CircleShape)
             .padding(EditorTokens.swatchRing).background(color, CircleShape).border(Sizes.hairline, c.ink2, CircleShape))
     }
+}
+
+/** The dock's material; [flat] skips the shadow (a blurred layer over the SurfaceView costs a recomposite per frame). */
+@Composable
+private fun Modifier.surface(shape: androidx.compose.ui.graphics.Shape, flat: Boolean): Modifier {
+    if (!flat) return material(shape)
+    val c = NoteriTheme.colors
+    return background(c.materialOpaque, shape).background(c.material, shape).border(Sizes.hairline, c.materialBorder, shape)
 }

@@ -82,7 +82,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             setReduce = { scope.launch { s.setReduceEffects(it) } },
             setSort = { scope.launch { lp.setSort(it) } }, setColumns = { scope.launch { lp.setColumns(it) } }, setShowRecent = { scope.launch { s.setShowRecent(it) } },
             setPalm = { scope.launch { ip.setPalmRejection(it) } }, setFinger = { scope.launch { ip.setDrawWithFinger(it) } },
-            setSmoothing = { scope.launch { ip.setSmoothing(it) } }, setSmoothMode = { scope.launch { ip.setSmoothMode(it) } }, setKeepOn = { scope.launch { s.setKeepScreenOn(it) } },
+            setSmoothing = { scope.launch { ip.setSmoothing(it) } }, setSmoothMode = { scope.launch { ip.setSmoothMode(it) } }, setHoldShape = { scope.launch { ip.setHoldToShape(it) } }, setKeepOn = { scope.launch { s.setKeepScreenOn(it) } },
             setNoteTyping = { scope.launch { s.setNoteTypingFirst(it) } }, setSnap = { scope.launch { ip.setSnap(it) } },
             setGestureMap = { scope.launch { ip.setGestureMap(it) } },
             setWeekMonday = { scope.launch { s.setWeekStartsMonday(it) } }, setReminder = { scope.launch { s.setDefaultReminderMin(it) } },

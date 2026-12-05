@@ -40,6 +40,8 @@ data class SurfaceConfig(
     val ghostText: String = "",
     /** "Chế độ mượt": only on-screen pages cached, no tile fades. */
     val smooth: Boolean = false,
+    /** "Giữ bút để nắn hình": a stroke that ends with the pen resting 500 ms is snapped to a line or shape (never the highlighter). */
+    val holdToShape: Boolean = false,
 )
 
 /** What the surface reports back. All calls on the main thread. */
@@ -54,8 +56,8 @@ interface SurfaceCallbacks {
     fun redo()
     fun visiblePage(page: Int)
     fun stylusSeen()
-    /** Drawing started / ended (the dock collapses to a pill while drawing). */
-    fun drawing(active: Boolean)
+    /** Drawing started / ended. Only for listeners that need it; the editor chrome never reacts to it. */
+    fun drawing(active: Boolean) {}
 
     // ---- objects and selection (P07) ----
     /** An edit built by the surface (shape drawn, selection moved…): push it as one undo step. */
@@ -70,8 +72,8 @@ interface SurfaceCallbacks {
     fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {}
     /** Sticky tool: tap at ([x],[y]) on [page] puts a paper there. */
     fun requestSticky(page: Int, x: Float, y: Float) {}
-    /** A multi-finger tap resolved to [action] (undo, hide the dock…). */
-    fun gesture(action: vn.noteri.feature.editor.input.GestureAction) {}
+    /** A multi-finger tap resolved to [action] (undo, hide the dock…). True when it changed something (light haptic). */
+    fun gesture(action: vn.noteri.feature.editor.input.GestureAction): Boolean = false
     /** Tap on an audio mark: play recording [audioId] from [posMs]. */
     fun playAudioMark(audioId: String, posMs: Long) {}
 }

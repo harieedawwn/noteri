@@ -2,24 +2,25 @@ package vn.noteri.feature.editor.input
 
 /**
  * Finger taps on the canvas: all fingers down and up within [maxMs], none moved more than the touch slop, and no
- * stylus among them. Pure state machine; [GestureEngine] turns the result into actions.
+ * stylus among them. Pure state machine; [GestureEngine] turns the result into actions. Fingers are keyed by their
+ * pointer ID (stable while they stay down), never by index: when finger 0 lifts first, finger 1 becomes index 0.
  */
 class MultiTapDetector(private val slop: Float, private val maxMs: Long = 250L) {
     private var start = 0L
     private var maxPointers = 0
     private var moved = false
-    private val downX = FloatArray(MAX_P)
-    private val downY = FloatArray(MAX_P)
+    private val downX = FloatArray(MAX_ID)
+    private val downY = FloatArray(MAX_ID)
 
-    fun down(now: Long, index: Int, x: Float, y: Float, pointers: Int) {
+    fun down(now: Long, pointerId: Int, x: Float, y: Float, pointers: Int) {
         if (pointers == 1) { start = now; maxPointers = 1; moved = false }
         maxPointers = maxOf(maxPointers, pointers)
-        if (index < MAX_P) { downX[index] = x; downY[index] = y }
+        if (pointerId in 0 until MAX_ID) { downX[pointerId] = x; downY[pointerId] = y }
     }
 
-    fun move(index: Int, x: Float, y: Float) {
-        if (index >= MAX_P) return
-        val dx = x - downX[index]; val dy = y - downY[index]
+    fun move(pointerId: Int, x: Float, y: Float) {
+        if (pointerId !in 0 until MAX_ID) return
+        val dx = x - downX[pointerId]; val dy = y - downY[pointerId]
         if (dx * dx + dy * dy > slop * slop) moved = true
     }
 
@@ -34,7 +35,7 @@ class MultiTapDetector(private val slop: Float, private val maxMs: Long = 250L) 
     }
 
     companion object {
-        private const val MAX_P = 6
+        private const val MAX_ID = 32
         const val MAX_FINGERS = 4
     }
 }

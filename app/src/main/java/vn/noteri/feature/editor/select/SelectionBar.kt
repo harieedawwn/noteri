@@ -30,7 +30,7 @@ import vn.noteri.core.design.components.pressScale
 import vn.noteri.core.design.material
 import vn.noteri.core.design.NoteriIcons
 
-enum class SelAction { DELETE, DUPLICATE, COLOR, COPY_IMAGE, LOCK, FLIP, CROP, EDIT_TEXT, TIDY, STRAIGHTEN, NEATEN, MORE }
+enum class SelAction { DELETE, DUPLICATE, COLOR, LOCK, FLIP, CROP, EDIT_TEXT, TIDY, STRAIGHTEN, NEATEN, MORE }
 
 /** Floating action bar above the dock while something is selected. Scrolls sideways on narrow phones. */
 @Composable
@@ -50,7 +50,6 @@ fun SelectionBar(info: SelectionInfo, onAction: (SelAction) -> Unit, modifier: M
             if (info.isImage) { Item(NoteriIcons.Flip, R.string.sel_flip) { onAction(SelAction.FLIP) }; Item(NoteriIcons.Crop, R.string.sel_crop) { onAction(SelAction.CROP) } }
             if (info.hasColor) Item(NoteriIcons.Palette, R.string.sel_color) { onAction(SelAction.COLOR) }
             Item(NoteriIcons.Copy, R.string.sel_duplicate) { onAction(SelAction.DUPLICATE) }
-            Item(NoteriIcons.Image, R.string.sel_copy_image) { onAction(SelAction.COPY_IMAGE) }
             if (info.objects > 0) Item(if (info.allLocked) NoteriIcons.Unlock else NoteriIcons.Lock,
                 if (info.allLocked) R.string.sel_unlock else R.string.sel_lock) { onAction(SelAction.LOCK) }
             if (info.objects > 0) Item(NoteriIcons.More, R.string.sel_options) { onAction(SelAction.MORE) }
