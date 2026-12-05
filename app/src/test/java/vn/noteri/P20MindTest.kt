@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.objects.EdgeSpec
@@ -25,6 +26,7 @@ import vn.noteri.feature.editor.undo.UndoStack
 /** P20: mind map add child / link, sticky notes. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class P20MindTest {
     private fun node(id: Long, parent: Long, x: Float = 0f, y: Float = 0f) =
         MindNode(id, Frame(x, y, 80f, 36f), "n$id", 0xFFB7DDFF.toInt(), parent)
@@ -105,5 +107,21 @@ class P20MindTest {
         stack.undo(); stack.undo(); stack.undo()
         assertEquals(0, doc.objects(0).size)
         assertNotNull(Paper())
+    }
+
+    /** A long sticky grows wider (paper-shaped) before it grows taller, stays on the page and never shrinks a user's width. */
+    @Test fun longStickyStaysPaperShaped() {
+        val paper = 0xFFFFF3A8.toInt()
+        val long = "Ôn tập chương Đạo hàm và Tích phân, làm hết bài tập trang 112–118, hỏi cô Nguyễn Thị Hường về đề cương thi " +
+            "học kỳ, mượn vở ghi của Phương, nhớ mang máy tính Casio và thước đo độ. ".repeat(3)
+        val s = TextBox.sticky(1, 560f, 300f, 595f, long, paper, 16f)
+        assertTrue("grew wider: ${s.frame.w}", s.frame.w > TextBox.STICKY_SIDE)
+        assertTrue(s.frame.w <= TextBox.STICKY_MAX_W + 0.01f)
+        assertTrue("inside the page", s.frame.x >= 0f && s.frame.x + s.frame.w <= 595f)
+        assertTrue("not a strip: ${s.frame.w}x${s.frame.h}", s.frame.h <= s.frame.w * 3f)
+        val short = TextBox.sticky(2, 300f, 300f, 595f, "Mua sữa", paper, 16f)
+        assertEquals(TextBox.STICKY_SIDE, short.frame.w, 0.01f)
+        val wide = short.copy(frame = Frame(short.frame.x, short.frame.y, 260f, 260f)).fitted(595f)
+        assertEquals(260f, wide.frame.w, 0.01f)
     }
 }

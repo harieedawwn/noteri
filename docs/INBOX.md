@@ -9,6 +9,8 @@
 
 - (P24 còn lại) Mở thư mục: màu nắp túi lan thành màu đầu trang thư mục (cần sửa FolderPocket/FolderScreen) → gộp vào P26.
 
+- (P35) Test `P31DataTest.settingsBackupRoundTripsEverythingTheUserChanged` đang @Ignore vì treo trong Robolectric; sao lưu cài đặt chưa có test chứng minh.
+
 ## Đã xong
 - (P20) Sơ đồ tư duy: kéo chấm nối ở mép nút sang nút khác để đổi nhánh cha.
 - (P14) Đọc màn hình (TalkBack) nhận ra tiêu đề lớn; bật "Giảm hiệu ứng" thì hộp thoại cập nhật không co giãn nữa.

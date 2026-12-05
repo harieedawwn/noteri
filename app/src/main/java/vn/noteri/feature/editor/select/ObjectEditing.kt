@@ -68,7 +68,7 @@ class ObjectEditing(
             existing == null && e.sticky && clean.isEmpty() -> Unit
             existing != null && clean.isEmpty() && !(existing is TextBox && existing.isSticky) ->
                 push(EditItems(e.page, objects = listOf(Change(existing, null))))
-            existing is TextBox && existing.isSticky -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, paper = argb, fontSize = size).fitted()))
+            existing is TextBox && existing.isSticky -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, paper = argb, fontSize = size).fitted(pageWidth)))
             existing is TextBox -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb, fontSize = size, bold = bold).fitted()))
             existing is MindNode -> push(SelectionActions.replace(e.page, existing, existing.copy(text = clean, argb = argb).fitted()))
             e.sticky -> push(SelectionActions.add(e.page, TextBox.sticky(d.newId(), e.x, e.y, pageWidth, clean, argb, size)))

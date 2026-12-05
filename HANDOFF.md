@@ -33,7 +33,8 @@ Design preview (approved direction, iterate there first for UI questions): https
 ## Next (2026-12-02, v3 overhaul)
 User tested P01–P16: likes the low ink latency, the smart pen offset and that their handwriting looks nice — KEEP these.
 16 requests (Vietnamese) → specs in docs/spec/v3/, preview canvas page "v3: nâng cấp toàn diện", phases P17–P26.
-Order: P17 → … → P27 done. v4 (QA report, docs/spec/v4/README.md): (P28 ∥ P29) → (P30 ∥ P31) → (P32 ∥ P33) → P34 → P35.
+Order: P17 → … → P27 done. v4 (QA report, docs/spec/v4/README.md): P28–P35 all DONE (2026-12-05); per-item status in the
+P35 Log. No phase is TODO now: the next work comes from docs/INBOX.md or new user requests (manager plans P36+).
 Root causes already found (fixes.md, ink-quality.md, motion.md): undo scrolls the camera; calibration path never
 breaks between strokes; sounds use the ring stream and skip when the phone is silent; page ink is one capped bitmap
 (pixelated zoom); highlighter multiplies against a transparent layer on PDF/image pages; the editor surface cannot be

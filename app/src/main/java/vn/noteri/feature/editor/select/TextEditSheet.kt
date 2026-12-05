@@ -53,7 +53,7 @@ fun TextEditSheet(e: TextEdit, onDone: (text: String, argb: Int, size: Float, bo
     NoteriSheet({ onDone(text, argb, size, bold) },
         stringResource(if (e.mind) R.string.mind_sheet_title else if (e.sticky) R.string.tool_sticky else R.string.text_sheet_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-            Box(Modifier.fillMaxWidth().heightIn(min = Sizes.searchField * 2).background(c.surface2, Shapes.field).padding(Space.m)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = Sizes.searchField * 2, max = Sizes.searchField * 6).background(c.surface2, Shapes.field).padding(Space.m)) {
                 if (text.isEmpty()) Text(stringResource(R.string.text_hint), style = NoteriTheme.type.body, color = c.ink2)
                 BasicTextField(
                     value = text, onValueChange = { text = it }, textStyle = NoteriTheme.type.body.copy(color = c.ink),
