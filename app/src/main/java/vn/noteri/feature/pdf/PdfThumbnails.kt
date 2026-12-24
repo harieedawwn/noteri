@@ -8,12 +8,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,6 +22,8 @@ import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.library.thumbs.InkThumbnails
 import vn.noteri.feature.library.thumbs.PaperThumbnails
+import vn.noteri.feature.library.thumbs.ThumbCache
+import vn.noteri.feature.library.thumbs.rememberCover
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -32,8 +31,7 @@ import java.io.File
 object PdfThumbnails {
     @Composable
     fun Thumbnail(c: AppContainer, doc: Doc, modifier: Modifier) {
-        val bmp by produceState<ImageBitmap?>(null, doc.id, doc.updatedAt) { value = load(c, doc) }
-        val b = bmp
+        val b = rememberCover(doc) { load(c, doc) }
         if (b == null) PaperThumbnails.Thumbnail(doc, modifier)
         else Box(modifier.aspectRatio(doc.paper.aspect)) {
             // Covers sit in A4-shaped cells; other page shapes are cropped from the top.
@@ -42,17 +40,17 @@ object PdfThumbnails {
         }
     }
 
-    private suspend fun load(c: AppContainer, doc: Doc): ImageBitmap? = withContext(Dispatchers.IO) {
+    private suspend fun load(c: AppContainer, doc: Doc): ImageBitmap? = withContext(ThumbCache.decoders) {
         val f = InkThumbnails.file(c, doc.id)
         if (f.exists() && f.lastModified() >= doc.updatedAt) {
-            BitmapFactory.decodeFile(f.path)?.let { return@withContext it.asImageBitmap() }
+            BitmapFactory.decodeFile(f.path)?.let { return@withContext ThumbCache.put(doc.id, it, f) }
         }
-        write(c, doc, c.pages.read(doc.id, 0), f, WIDTH_PX, QUALITY)?.asImageBitmap()
+        write(c, doc, c.pages.read(doc.id, 0), f, WIDTH_PX, QUALITY)?.let { ThumbCache.put(doc.id, it, f) }
     }
 
     /** Renders page 0 (PDF + ink) into [file]. Returns null when the PDF cannot be rendered. */
     suspend fun write(c: AppContainer, doc: Doc, ink: PageInk, file: File, widthPx: Int, quality: Int): Bitmap? =
-        withContext(Dispatchers.Default) {
+        withContext(ThumbCache.renderers) {
             val bmp = (if (doc.kind == DocKind.IMAGE) c.imageDocs.renderCover(doc.id, widthPx) else c.pdf.renderCover(doc.id, widthPx))
                 ?: return@withContext null
             if (!ink.isEmpty) {

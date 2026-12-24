@@ -2,6 +2,7 @@ package vn.noteri.nav.home
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import vn.noteri.core.design.horizontalSafeArea
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.background
@@ -41,6 +42,7 @@ import vn.noteri.core.design.components.AddButton
 
 private const val TAB_COUNT = 2
 private const val TAB_CALENDAR = 1
+private const val WARM_CALENDAR_MS = 2_000L
 /** Shared-axis tab change: how much a page fades and lags behind the pager at one full page away. */
 private const val SHARED_AXIS_FADE = 0.6f
 private const val SHARED_AXIS_PARALLAX = 0.15f
@@ -69,6 +71,9 @@ fun HomeScreen(
     androidx.compose.runtime.LaunchedEffect(pagerState) {
         androidx.compose.runtime.snapshotFlow { pagerState.settledPage }.drop(1).collect { vn.noteri.core.sound.UiSound.Page.play() }
     }
+    // Lịch is composed once, quietly, after the intro; otherwise the first swipe builds it mid-gesture and every return rebuilds it.
+    var keepBoth by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(WARM_CALENDAR_MS); keepBoth = true }
     val reduced = NoteriTheme.reducedMotion
     val tabs = listOf(
         TabSpec(stringResource(R.string.tab_library), NoteriIcons.Library),
@@ -78,7 +83,7 @@ fun HomeScreen(
     val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
     androidx.compose.runtime.CompositionLocalProvider(vn.noteri.core.design.components.LocalGearDot provides (capsule != vn.noteri.feature.update.UpdateCapsule.None)) {
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }, beyondViewportPageCount = if (keepBoth) 1 else 0) { page ->
             // Shared X axis: the pager slides; each page also fades and parallaxes a little with its distance.
             Box(Modifier.fillMaxSize().graphicsLayer {
                 if (!reduced) {

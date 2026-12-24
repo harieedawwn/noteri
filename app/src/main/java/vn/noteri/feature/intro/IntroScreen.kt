@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -36,13 +37,15 @@ object IntroGate {
  * intro and is written from the animation, read only in graphicsLayer: no recomposition per frame. Tap skips ahead.
  */
 @Composable
-fun IntroScreen(onDone: () -> Unit, reveal: MutableFloatState? = null, modifier: Modifier = Modifier) {
+fun IntroScreen(onDone: () -> Unit, reveal: MutableFloatState? = null, modifier: Modifier = Modifier, ready: suspend () -> Unit = {}) {
     val reduced = NoteriTheme.reducedMotion
     val clock = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     var skips by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(skips) {
+        // Frame 0 equals the system splash: hold it while the library behind composes, so the motion itself never stutters.
+        if (skips == 0) { ready(); repeat(SETTLE_FRAMES) { withFrameNanos { } } }
         if (reduced) {
             fade.animateTo(0f, tween(IntroTimeline.REDUCED_FADE_MS, easing = Motion.standard)) { reveal?.floatValue = 1f - value }
         } else {
@@ -65,6 +68,8 @@ fun IntroScreen(onDone: () -> Unit, reveal: MutableFloatState? = null, modifier:
             },
     )
 }
+
+private const val SETTLE_FRAMES = 3
 
 /** Stateless frame at [time] ms, so screenshots can sample any moment. Time is read only in the layer/draw phase. */
 @Composable

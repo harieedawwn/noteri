@@ -32,8 +32,8 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     val data: StateFlow<LibraryData> = combine(repo.folders, repo.docs) { f, d -> LibraryData(f, d, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), LibraryData())
     val paperDefault: StateFlow<Paper> = prefs.paper.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), Paper())
-    val columns: StateFlow<Int> = prefs.columns.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), 2)
-    val sort: StateFlow<SortMode> = prefs.sort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), SortMode.RECENT_EDIT)
+    val columns: StateFlow<Int> = prefs.columns.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.columnsNow)
+    val sort: StateFlow<SortMode> = prefs.sort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.sortNow)
     val filter = MutableStateFlow(DocFilter.ALL)
     val undo = MutableStateFlow<UndoItem?>(null)
 

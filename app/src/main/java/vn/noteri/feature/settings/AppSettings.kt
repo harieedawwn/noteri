@@ -63,6 +63,10 @@ data class AppPrefs(
 
 /** DataStore-backed app settings. Writes are atomic (DataStore). */
 class AppSettings(private val context: Context) {
+    /** Newest value read so far: initial state for screens, so they never flash the defaults. */
+    @Volatile var last: AppPrefs? = null
+        private set
+
     val flow: Flow<AppPrefs> = context.store.data.map { p ->
         AppPrefs(
             theme = p[THEME]?.let { n -> ThemeMode.entries.firstOrNull { it.name == n } } ?: ThemeMode.System,
@@ -91,7 +95,7 @@ class AppSettings(private val context: Context) {
             autoBackupLast = p[AUTO_LAST] ?: 0,
             autoBackupResult = p[AUTO_RESULT] ?: "",
             smartReminders = p[SMART_REMIND] ?: true,
-        )
+        ).also { last = it }
     }
 
     suspend fun current(): AppPrefs = flow.first()

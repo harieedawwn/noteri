@@ -458,10 +458,13 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         thumbStale = !drawThumb && (thumbStale || wrote)
         // appScope runs on Main.immediate: coroutines start in call order, and the queue keeps that order on disk.
         c.appScope.launch { saveQueue.run {
+            var drawn = false
             if (wrote || notify) {
                 try {
                     if (wrote) c.pages.writePages(docId, dirty, erased, count, objectBytes)
                     geomNow?.let { c.pdf.savePages(docId, it) }
+                    // Cover first, then the row: the library then finds a ready cover instead of rendering page 0 again.
+                    if (notify && drawThumb) { InkThumbnails.publish(c, docId, InkThumbnails.write(c, docModel, firstPage, firstObjects)); drawn = true }
                     if (notify) c.library.savedPages(docId, count)
                 } catch (e: java.io.IOException) {
                     // Disk full or unwritable: keep the pages dirty so the next autosave retries, and tell the user.
@@ -471,7 +474,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                     }
                 }
             }
-            if (drawThumb || (thumbnail && !quiet && !InkThumbnails.exists(c, docId))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
+            if (!drawn && (drawThumb || (thumbnail && !quiet && !InkThumbnails.exists(c, docId)))) InkThumbnails.write(c, docModel, firstPage, firstObjects)
         } }
     }
 

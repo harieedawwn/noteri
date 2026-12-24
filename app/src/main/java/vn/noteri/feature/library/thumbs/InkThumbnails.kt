@@ -5,11 +5,8 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,8 +31,7 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
     override fun Thumbnail(doc: Doc, modifier: Modifier) {
         if (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE) return PdfThumbnails.Thumbnail(c, doc, modifier)
         if (doc.kind != DocKind.NOTEBOOK && doc.kind != DocKind.NOTE) return PaperThumbnails.Thumbnail(doc, modifier)
-        val bmp by produceState<ImageBitmap?>(null, doc.id, doc.updatedAt) { value = load(c, doc) }
-        val b = bmp
+        val b = rememberCover(doc) { load(c, doc) }
         if (b == null) PaperThumbnails.Thumbnail(doc, modifier)
         else Image(b, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = modifier.aspectRatio(doc.paper.aspect))
@@ -46,24 +42,36 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
         private const val QUALITY = 88
 
         fun file(c: AppContainer, docId: String) = File(c.context.filesDir, "thumbs/$docId.webp")
+
+        /**
+         * Call with the bitmap just written, right before the library row is stamped: marks the cover as the newer of the
+         * two and keeps it in memory, so the library shows it at once and does not render page 0 a second time.
+         */
+        fun publish(c: AppContainer, docId: String, bmp: Bitmap?) {
+            val f = file(c, docId)
+            if (bmp == null || !f.setLastModified(System.currentTimeMillis() + ROW_WRITE_MS)) return
+            ThumbCache.put(docId, bmp, f)
+        }
+        private const val ROW_WRITE_MS = 2_000L
+
         fun exists(c: AppContainer, docId: String) = file(c, docId).exists()
 
-        private suspend fun load(c: AppContainer, doc: Doc): ImageBitmap? = withContext(Dispatchers.IO) {
+        private suspend fun load(c: AppContainer, doc: Doc): ImageBitmap? = withContext(ThumbCache.decoders) {
             val f = file(c, doc.id)
             if (f.exists() && f.lastModified() >= doc.updatedAt) {
-                BitmapFactory.decodeFile(f.path)?.let { return@withContext it.asImageBitmap() }
+                BitmapFactory.decodeFile(f.path)?.let { return@withContext ThumbCache.put(doc.id, it, f) }
             }
             val ink = c.pages.read(doc.id, 0)
             val objects = c.pages.readObjectBytes(doc.id, 1).firstOrNull()?.let { ObjectCodec.decode(it).objects }.orEmpty()
             if (ink.isEmpty && objects.isEmpty()) return@withContext null
-            write(c, doc, ink, objects)?.asImageBitmap()
+            write(c, doc, ink, objects)?.let { ThumbCache.put(doc.id, it, f) }
         }
 
         /** Renders page 0 and stores it atomically. Returns the bitmap, or null for an empty page. */
-        suspend fun write(c: AppContainer, doc: Doc, page0: PageInk, objects: List<PageObject> = emptyList()): Bitmap? = withContext(Dispatchers.Default) {
+        suspend fun write(c: AppContainer, doc: Doc, page0: PageInk, objects: List<PageObject> = emptyList()): Bitmap? = withContext(ThumbCache.renderers) {
             val f = file(c, doc.id)
             if (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE) return@withContext PdfThumbnails.write(c, doc, page0, f, WIDTH_PX, QUALITY)
-            if (page0.isEmpty && objects.isEmpty()) { f.delete(); return@withContext null }
+            if (page0.isEmpty && objects.isEmpty()) { f.delete(); ThumbCache.remove(doc.id); return@withContext null }
             val w = PageLayout.PAGE_W
             val h = w / doc.paper.aspect
             val bmp = PageRenderer().renderBitmap(doc.paper, w, h, page0.strokes, WIDTH_PX, objects = objects)

@@ -26,7 +26,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.sound.UiSoundPlayer
 import vn.noteri.feature.intro.IntroGate
@@ -36,6 +38,8 @@ import vn.noteri.feature.update.UpdateHost
 import vn.noteri.nav.NoteriNavHost
 
 private const val INTRO_FROM_SCALE = 0.96f
+/** Longest the intro holds its first frame for the library data. */
+private const val INTRO_WAIT_MS = 600L
 
 class MainActivity : ComponentActivity() {
     private val loaded = MutableStateFlow<AppPrefs?>(null)
@@ -45,7 +49,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val settings = (application as App).container.settings
         splash.setKeepOnScreenCondition { loaded.value == null }
-        lifecycleScope.launch { loaded.value = settings.current() }
+        val container = (application as App).container
+        lifecycleScope.launch { container.libraryPrefs.warm(); loaded.value = settings.current() }
         // Edge-to-edge from the first frame, so the intro's centre is the splash icon's centre (no jump at handoff).
         enableEdgeToEdge()
         requestHighestRefreshRate()
@@ -79,7 +84,9 @@ class MainActivity : ComponentActivity() {
                             NoteriNavHost(onboardingDone = first.onboardingDone)
                             UpdateHost()
                         }
-                        if (intro) IntroScreen(onDone = { intro = false }, reveal = reveal)
+                        if (intro) IntroScreen(onDone = { intro = false }, reveal = reveal, ready = {
+                            withTimeoutOrNull(INTRO_WAIT_MS) { container.library.docs.first(); container.library.folders.first() }
+                        })
                     }
                 }
             }

@@ -69,7 +69,9 @@ fun LibraryScreen(
     showRecent: Boolean = true,
 ) {
     val c = NoteriTheme.colors
-    val pockets = folderUis(data, null)
+    val pockets = remember(data) { folderUis(data, null) }
+    val reopen = remember(data.docs) { reopenDocs(data.docs) }
+    val ids = remember(recent) { recent.map { it.id } }
     val chips = listOf(
         DocFilter.ALL to stringResource(R.string.filter_all), DocFilter.NOTEBOOK to stringResource(R.string.filter_pages),
         DocFilter.PDF to stringResource(R.string.filter_pdf), DocFilter.NOTE to stringResource(R.string.filter_notes),
@@ -80,7 +82,7 @@ fun LibraryScreen(
         title = stringResource(R.string.tab_library), columns = columns, onGear = onSettings, bottomPadding = bottomPadding,
         state = grid,
         gridModifier = Modifier.pinchColumns(columns, onColumns)
-            .dragReorder(drag, grid, recent.map { it.id }, actions.onReorder, actions.onMoveDoc) { id -> recent.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
+            .dragReorder(drag, grid, ids, actions.onReorder, actions.onMoveDoc) { id -> recent.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
     ) {
         full("search") {
             Row(
@@ -104,7 +106,6 @@ fun LibraryScreen(
                 }
             }
         }
-        val reopen = reopenDocs(data.docs)
         if (showRecent && filter == DocFilter.ALL && reopen.size >= 2) {
             full("reopen-heading") { SectionHeading(stringResource(R.string.lib_reopen), onClick = null) }
             full("reopen") { ReopenRow(reopen, actions.onOpenDoc, Modifier.bleed(Space.screen)) }
@@ -123,10 +124,10 @@ fun LibraryScreen(
 }
 
 internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () -> Unit) =
-    item(key = key, span = StaggeredGridItemSpan.FullLine) { content() }
+    item(key = key, contentType = key, span = StaggeredGridItemSpan.FullLine) { content() }
 
 internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, grid: LazyStaggeredGridState? = null) {
-    items(docs, key = { it.id }) { d ->
+    items(docs, key = { it.id }, contentType = { "doc" }) { d ->
         val mod = if (drag != null && grid != null) Modifier.draggedCell(drag, grid, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
         DocCell(
             d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod,

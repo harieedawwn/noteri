@@ -46,8 +46,9 @@ fun FolderScreen(
 ) {
     val folder = data.folder(folderId)
     LaunchedEffect(data.loaded, folder, folderId) { if (data.loaded && folderId != null && folder == null) onBack() }
-    val pockets = folderUis(data, folderId)
-    val docs = if (folderId == null) emptyList() else data.docs.filter { it.folderId == folderId }.sortedBy(sort)
+    val pockets = remember(data, folderId) { folderUis(data, folderId) }
+    val docs = remember(data.docs, folderId, sort) { if (folderId == null) emptyList() else data.docs.filter { it.folderId == folderId }.sortedBy(sort) }
+    val ids = remember(docs) { docs.map { it.id } }
     val title = folder?.name ?: stringResource(R.string.lib_folders)
     val grid = rememberLazyStaggeredGridState()
     val shown = drag.order(docs)
@@ -57,11 +58,11 @@ fun FolderScreen(
     LargeTitleGridScaffold(
         title = title, columns = columns, onBack = onBack, bottomPadding = bottomPadding, state = grid,
         gridModifier = Modifier.pinchColumns(columns, onColumns)
-            .dragReorder(drag, grid, docs.map { it.id }, actions.onReorder, actions.onMoveDoc, onMoveUp = actions.onMoveUp) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
+            .dragReorder(drag, grid, ids, actions.onReorder, actions.onMoveDoc, onMoveUp = actions.onMoveUp) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
     ) {
         if (pockets.isNotEmpty()) {
             if (docs.isNotEmpty()) full("pockets-heading") { SectionHeading(stringResource(R.string.lib_folders), null) }
-            items(pockets, key = { "f-" + it.folder.id }) { f ->
+            items(pockets, key = { "f-" + it.folder.id }, contentType = { "folder" }) { f ->
                 FolderCell(f, { actions.onOpenFolder(f.folder.id) },
                     Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
             }

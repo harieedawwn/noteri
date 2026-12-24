@@ -60,8 +60,8 @@ sealed interface Overlay {
 }
 
 /** Docs of kind AUDIO open in the player sheet; everything else goes to [onOpenDoc] (the editor). */
-fun openDocIn(state: OverlayState, data: LibraryData, onOpenDoc: (String) -> Unit): (String) -> Unit = { id ->
-    val d = data.docs.firstOrNull { it.id == id }
+fun openDocIn(state: OverlayState, data: () -> LibraryData, onOpenDoc: (String) -> Unit): (String) -> Unit = { id ->
+    val d = data().docs.firstOrNull { it.id == id }
     if (d != null && d.kind == vn.noteri.core.model.DocKind.AUDIO) state.open(Overlay.Player(d)) else onOpenDoc(id)
 }
 

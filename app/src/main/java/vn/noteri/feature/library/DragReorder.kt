@@ -43,6 +43,9 @@ class DragState {
     /** Docs in display order while a drag is live; null otherwise. */
     var live by mutableStateOf<List<String>?>(null)
         private set
+    /** The order just dropped, shown until the database reports it, so the cells do not jump back and forth. */
+    var pending by mutableStateOf<List<String>?>(null)
+        private set
     var pointer by mutableStateOf(Offset.Zero)
         private set
     private var grab = Offset.Zero
@@ -52,9 +55,10 @@ class DragState {
     private val pockets = HashMap<String, Rect>()
 
     fun order(docs: List<Doc>): List<Doc> {
-        val l = live ?: return docs
+        val l = live ?: pending ?: return docs
         val byId = docs.associateBy { it.id }
-        return l.mapNotNull { byId[it] }
+        val out = l.mapNotNull { byId[it] }
+        return if (out.size == docs.size) out else docs
     }
 
     fun registerPocket(id: String, bounds: Rect) { pockets[id] = bounds }
@@ -62,7 +66,7 @@ class DragState {
     fun setOrigin(o: Offset) { origin = o }
 
     internal fun start(id: String, ids: List<String>, at: Offset, itemTopLeft: Offset) {
-        dragId = id; live = ids; pointer = at; grab = at - itemTopLeft; moved = false; startAt = at; overFolder = null
+        pending = null; dragId = id; live = ids; pointer = at; grab = at - itemTopLeft; moved = false; startAt = at; overFolder = null
     }
 
     internal fun move(at: Offset, state: LazyStaggeredGridState) {
@@ -91,6 +95,8 @@ class DragState {
 
     internal val wasMoved get() = moved
 
+    internal fun hold(ids: List<String>) { pending = ids }
+    internal fun settle() { pending = null }
     internal fun finish(): Result {
         val r = Result(dragId, overFolder, live, moved, overUp)
         dragId = null; overFolder = null; live = null; overUp = false
@@ -117,6 +123,11 @@ fun Modifier.dragReorder(
     val moveToFolder = rememberUpdatedState(onMoveToFolder)
     val longPress = rememberUpdatedState(onLongPressOnly)
     val moveUp = rememberUpdatedState(onMoveUp)
+    LaunchedEffect(drag.pending, docIds) {
+        val p = drag.pending ?: return@LaunchedEffect
+        if (p != docIds) delay(PENDING_MAX_MS)
+        drag.settle()
+    }
     LaunchedEffect(drag.dragId) {
         // Edge auto-scroll while a doc is held near the top or bottom of the grid.
         while (drag.dragId != null) {
@@ -161,7 +172,7 @@ private fun finishDrag(
         r.up && onUp != null -> onUp(id)
         r.folderId != null -> onMove(id, r.folderId)
         !r.moved -> onPress(id)
-        r.order != null && r.order != ids -> onReorder(r.order)
+        r.order != null && r.order != ids -> { drag.hold(r.order); onReorder(r.order) }
     }
 }
 
@@ -193,5 +204,6 @@ private const val UP_ZONE = 56f
 private const val EDGE = 160f
 private const val SCROLL_STEP = 24f
 private const val FRAME_MS = 16L
+private const val PENDING_MAX_MS = 1_500L
 private const val LIFT = 1.04f
 private const val HOVER = 1.06f

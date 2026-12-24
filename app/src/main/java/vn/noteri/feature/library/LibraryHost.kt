@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,14 +38,16 @@ fun LibraryHome(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val settings = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.settings
-    val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(true)
+    val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(settings.last?.showRecent ?: true)
     val overlays = remember { OverlayState() }
     val pending = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.pendingAction
     val action by pending.collectAsState()
     androidx.compose.runtime.LaunchedEffect(action) {
         if (action == "record") { pending.value = null; overlays.open(Overlay.Record()) }
     }
-    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    // Callbacks read the newest data through a state, so a changed doc recomposes its own cell and not every cell.
+    val latest = rememberUpdatedState(data)
+    val open = remember(overlays, onOpenDoc) { openDocIn(overlays, { latest.value }, onOpenDoc) }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val recent = remember(data, filter, sort) { vm.recent(data, filter, sort) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -76,16 +79,18 @@ fun FolderHost(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val overlays = remember { OverlayState() }
-    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    // Callbacks read the newest data through a state, so a changed doc recomposes its own cell and not every cell.
+    val latest = rememberUpdatedState(data)
+    val open = remember(overlays, onOpenDoc) { openDocIn(overlays, { latest.value }, onOpenDoc) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val moveUp: (String) -> Unit = { id ->
-        data.docs.firstOrNull { it.id == id }?.let { d ->
+    val moveUp = remember<(String) -> Unit>(vm, ctx, overlays) { { id: String ->
+        latest.value.docs.firstOrNull { it.id == id }?.let { d ->
             vm.moveUp(d) { p ->
                 overlays.message = if (p == null) ctx.getString(R.string.moved_root) else ctx.getString(R.string.moved_out, p.name)
             }
         }
-    }
-    val actions = remember(open, onOpenFolder, vm, data) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc, moveUp) }
+    } }
+    val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc, moveUp) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
         FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)
@@ -100,7 +105,9 @@ fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> 
     val data by vm.data.collectAsState()
     val columns by vm.columns.collectAsState()
     val overlays = remember { OverlayState() }
-    val open = remember(data, onOpenDoc) { openDocIn(overlays, data, onOpenDoc) }
+    // Callbacks read the newest data through a state, so a changed doc recomposes its own cell and not every cell.
+    val latest = rememberUpdatedState(data)
+    val open = remember(overlays, onOpenDoc) { openDocIn(overlays, { latest.value }, onOpenDoc) }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc) }
     val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container
     val prefs by container.settings.flow.collectAsState(vn.noteri.feature.settings.AppPrefs())

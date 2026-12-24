@@ -1,8 +1,11 @@
 package vn.noteri
 
 import android.app.Application
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vn.noteri.feature.reminders.NotificationChannels
+
+private const val SCHEDULE_DELAY_MS = 3_000L
 
 class App : Application() {
     lateinit var container: AppContainer
@@ -17,11 +20,16 @@ class App : Application() {
             )
         }
         container = AppContainer(this)
+        registerActivityLifecycleCallbacks(vn.noteri.widget.AppVisible)
         NotificationChannels.create(this)
         container.alarms.rescheduleAll()
-        container.recognition.ensureScheduled()
-        container.appScope.launch { container.autoBackup.ensureScheduled() }
-        runCatching { vn.noteri.feature.update.UpdateWorker.schedule(this) }
+        // Background schedules only need to exist, not to exist before the first frame.
+        container.appScope.launch {
+            delay(SCHEDULE_DELAY_MS)
+            container.recognition.ensureScheduled()
+            runCatching { vn.noteri.feature.update.UpdateWorker.schedule(this@App) }
+            container.autoBackup.ensureScheduled()
+        }
         vn.noteri.widget.WidgetUpdater(this, container, container.appScope).start()
     }
 }

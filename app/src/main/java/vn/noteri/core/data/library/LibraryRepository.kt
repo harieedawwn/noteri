@@ -49,7 +49,8 @@ class LibraryRepository(
 
     suspend fun renameDoc(id: String, title: String) = updateDoc(id) { it.copy(title = title) }
     suspend fun setPaper(id: String, paper: Paper) = updateDoc(id) { it.copy(paper = paper) }
-    suspend fun moveDoc(id: String, folderId: String?) = updateDoc(id) { it.copy(folderId = folderId) }
+    /** Moving is not editing: `updatedAt` stays, so the doc keeps its place under "Gần đây" and its cover. */
+    suspend fun moveDoc(id: String, folderId: String?) = updateDoc(id, touch = false) { it.copy(folderId = folderId) }
     /** Editor saved: new page count and `updatedAt` (the library re-renders the thumbnail). */
     suspend fun savedPages(id: String, pageCount: Int) = updateDoc(id) { it.copy(pageCount = pageCount) }
     suspend fun markOpened(id: String, page: Int) =
@@ -108,9 +109,20 @@ class LibraryRepository(
         db.folders().purge(before)
     }
 
-    /** Manual order ("Tự sắp xếp"): [ids] get consecutive sort values in the given order. */
+    /**
+     * Manual order ("Tự sắp xếp"): the docs in [ids] take the given order inside the places they already hold among all
+     * docs. So reordering one folder or one filter never pushes its docs in front of everything else.
+     */
     suspend fun reorderDocs(ids: List<String>) = io {
-        val rows = ids.mapIndexedNotNull { i, id -> db.docs().get(id)?.copy(sort = i.toLong()) }
+        val all = db.docs().live().sortedBy { it.sort }
+        val byId = all.associateBy { it.id }
+        val wanted = ids.mapNotNull { byId[it] }
+        val moving = wanted.mapTo(HashSet()) { it.id }
+        val next = wanted.iterator()
+        val rows = all.mapIndexedNotNull { i, row ->
+            val here = if (row.id in moving) next.next() else row
+            if (here.sort == i.toLong()) null else here.copy(sort = i.toLong())
+        }
         db.docs().upsertAll(rows)
     }
 

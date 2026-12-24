@@ -118,6 +118,21 @@ class LibraryRepositoryTest {
         assertEquals(listOf(c.id, a.id, b.id), repo.docs.first().map { it.id })
     }
 
+    @Test fun reorderingAFewDocsKeepsTheOthersInPlace() = runBlocking {
+        val repo = open()
+        val (a, b, c, d) = listOf("a", "b", "c", "d").map { repo.createDoc(DocKind.NOTEBOOK, it, Paper()) }
+        repo.reorderDocs(listOf(d.id, b.id))
+        assertEquals(listOf(a.id, d.id, c.id, b.id), repo.docs.first().map { it.id })
+    }
+
+    @Test fun movingIsNotEditing() = runBlocking {
+        val repo = open()
+        val d = repo.createDoc(DocKind.NOTEBOOK, "a", Paper())
+        val f = repo.createFolder("F", null, 0)
+        repo.moveDoc(d.id, f.id)
+        assertEquals(d.updatedAt, repo.getDoc(d.id)!!.updatedAt)
+    }
+
     @Test fun purgeRemovesFilesOfOldTrash() = runBlocking {
         val repo = open()
         val d = repo.createDoc(DocKind.NOTEBOOK, "x", Paper())
