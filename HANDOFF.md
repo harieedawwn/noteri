@@ -1,9 +1,9 @@
-# HANDOFF — read this first (state 2026-12-24)
+# HANDOFF — read this first (state 2026-12-25)
 
 If you are a new chat and the user only sent the repo link: you are the **manager** for this project. Read this file,
 then `CLAUDE.md`, then `docs/INBOX.md`. Do not re-plan finished work. Talk to the user in Vietnamese, short, tables
 for comparisons; write files for AIs in English. If a phase prompt brought you here instead, you are an **executor**:
-follow `docs/EXECUTOR_PROMPT.md` and the phase file, nothing else.
+follow `docs/EXECUTOR.md` and the phase file, nothing else.
 
 ## 1. What this is
 Noteri: a handwriting notebook app for Android phones/tablets (Kotlin + Jetpack Compose), a native rewrite of the user's
@@ -13,32 +13,32 @@ device calendar, to-dos, important days, timetable), quick capture, handwriting 
 in-app update, UI sounds, animated logo intro, themes (Sáng/Dịu/Tối/Theo máy + 12 palettes + pure hue).
 
 ## 2. State
-- Phases P01–P35 are all DONE. CI on `main` is green. Latest APK is published at the fixed link (see CLAUDE.md).
-- History: P01–P16 first build; P17–P27 "v3" overhaul from 16 user requests (`docs/spec/v3/`); P28–P35 "v4" fixes from
-  a QA report by another AI (`docs/spec/v4/README.md` + `qa-report.md`; per-item status in the P35 Log).
-- No phase is TODO. Next work = the user's feedback on the latest build + `docs/INBOX.md` → manager plans P36+.
+- P01–P35 are DONE (archived in `docs/phases/archive/`, not needed for new work). CI on `main` builds and tests every push.
+- **v5** (user feedback 2026-12-25: lag on first screen and with a few docs, inconsistent calendar, stiff toolbar, pen offset
+  drifts with the grip, wants study by typing). Principles: `docs/spec/v5/principles.md`.
+  - P36 (done by the manager, no phase file): cover cache in memory, covers no longer rendered twice when a page closes, at most 2 renders at
+    once, stable callbacks (one changed doc = one recomposed cell), preferences known before the first frame, dropped order held
+    until saved, reorder keeps other docs in place, moving a doc no longer counts as editing, intro waits for the library's first
+    frame, widgets refresh only after the app leaves the screen, wildcard baseline profile (`app/src/main/baseline-prof.txt`).
+  - P37 calendar + library drag, P38 dock + pen offset v2 (parallel), then P39 text docs + tape. All TODO: `python3 tools/phase.py list`.
 
 ### Not yet confirmed on a real device (ask the user about these first)
+- P36: first start, scrolling the library, closing a page, dragging a note to a new place.
+- Whether the user's pen reports tilt (decides which half of `docs/spec/v5/pen-offset.md` matters for them).
 - Writing/zoom smoothness at 3–6× after the tiled cache (P28); "Chế độ mượt" on a weak phone.
 - Two-finger pan/zoom in every tool, silent 2-finger undo, dock no longer collapsing while writing (P29).
 - PDF import speed on big files and from Google Drive (P30).
 - Widgets resizing to full size on the user's launcher (HyperOS/Xiaomi), tapping an empty widget opens its config (P34).
 - Vietnamese handwriting recognition accuracy (P31). Google Calendar account picker with 2+ accounts (P33).
 
-### Open items (also in docs/INBOX.md)
-- `P31DataTest.settingsBackupRoundTripsEverythingTheUserChanged` is @Ignore (hangs under Robolectric): settings backup
-  has no passing test.
-- Opening a folder: the pocket lid colour should flow into the folder screen header (FolderPocket/FolderScreen).
-- Optional ideas never requested firmly: search text inside PDFs + highlighter snapping to PDF text lines; partial-stroke
-  eraser via androidx.ink 1.1 when stable; MIDI→WAV (dropped).
-- Baseline profile: skipped (no emulator job in CI).
+### Open items
+See `docs/INBOX.md`.
 
 ## 3. The user (likes, dislikes, how they work)
 - Vietnamese speaker. Wants short answers, tables for comparisons, light tasks done immediately, questions only when
   truly blocked (with a default). If there is a clearly better way, do it and say why in one sentence.
 - Does NOT build locally, has no Android Studio. Everything builds on GitHub Actions. Never ask them to run Gradle.
-- Runs work by pasting ONE reusable prompt (`docs/EXECUTOR_PROMPT.md`) into Claude Code cloud sessions, adding
-  "Làm P##" and picking the model/effort the manager names. At most 2 sessions in parallel (HTTP 429 otherwise).
+- Runs work by typing `chạy` (or `chạy P38`) in a new Claude Code cloud session with the model/effort the manager names. At most 2 sessions in parallel (HTTP 429 otherwise).
 - Cost-aware: dislikes Opus/high everywhere, also dislikes quality drops from cheap models. Mix per phase, each with a reason.
 - Taste: Apple-Music-like "expensive", clean, creative UI; smooth animation; no AI-looking UI (no gradients outside
   DESIGN.md, no emoji, no ALL-CAPS labels, no hint text); warm short UI sounds (set A). Logo C (backpack, plain lightly
@@ -50,7 +50,7 @@ in-app update, UI sounds, animated logo intro, themes (Sáng/Dịu/Tối/Theo m�
 
 ## 4. Hard lessons (do not repeat)
 1. **Never change the pen input/wet-ink path** (InProgressStrokesView, brush, predictor, offset input) without an
-   explicit user request and an A/B switch. P18 "invisible smoothing" ruined the writing feel and broke the offset hook;
+   explicit user request and an A/B switch. (P38 has that request for the offset matrix only.) P18 "invisible smoothing" ruined the writing feel and broke the offset hook;
    P19b reverted it. Dry-ink rendering may change only if it looks identical (P28 keeps the old path behind
    `RenderCache.TILED`).
 2. Executors must push straight to `main` (`git push origin HEAD:main`), never `claude/*` branches, or the next session
@@ -71,32 +71,19 @@ in-app update, UI sounds, animated logo intro, themes (Sáng/Dịu/Tối/Theo m�
    template below.
 2. Plan table for the user: phase · nội dung · model · effort · song song? · deploy, one reason per row. Parallel phases
    get adjacent numbers and non-overlapping `Touches`.
-3. Model guide: Opus 5.5 medium for taste/ambiguity/architecture (high only for risky rendering/perf); Sonnet 5.5
-   high for debugging existing code; Sonnet medium for clear specs; low for mechanical edits.
-4. Tell the user: open N sessions, paste `docs/EXECUTOR_PROMPT.md` + "Làm P##", pick the named model/effort.
+3. Models: Opus 5.6 medium for feel, taste and architecture; Opus 5.6 low for specified features across modules; Sonnet 5.6 medium
+   for small clear work. High only after a failed attempt or for data-loss risk.
+4. Tell the user: open N sessions, pick the named model/effort, type `chạy`.
 5. When the chat grows long, update this file (state, decisions, lessons, next steps).
 
-Phase file template:
-```
-Status: TODO            # TODO | CLAIMED <UTC> | PARTIAL | DONE
-Needs: P35
-Touches: app/src/main/java/vn/noteri/feature/x/**
-Model: Sonnet 5.5 · high — <reason>
-Chain: ok | no
-Deploy: yes · Screenshots: ≤4
-Read: docs/spec/...
-## Do
-## Done when
-- [ ] checkable result
-## Log
-```
+Phase template: `docs/PHASE.template.md`. Check a plan with `python3 tools/phase.py lint`, archive finished ones with `archive`.
 
 ## 6. Map of docs
 - `CLAUDE.md` build/CI rules, stack, code map, hard rules. `docs/DESIGN.md` locked look and motion (v3 changes on top).
 - `docs/spec/` topic specs; `v3/` and `v4/` overhaul specs; `legacy-behaviour.md` old-app behaviour (two walkthroughs);
   `notes.md` research findings; `brand-and-sound.md` logo/sound picks.
-- `docs/phases/P*.md` one file per phase (spec + status + log). `docs/INBOX.md` user bugs/wishes.
-- `docs/EXECUTOR_PROMPT.md` the prompt the user pastes into Claude Code.
+- `docs/phases/P*.md` open phases (spec + status + log); `archive/` finished ones. `docs/INBOX.md` user bugs/wishes.
+- `docs/EXECUTOR.md` what a session does when the user types `chạy`; `scripts/check.sh` = logic tests, CI = everything.
 - `assets-src/` logo and sound sources; `assets/CREDITS.md` third-party assets (Kenney CC0).
 
 ## 7. Fixed decisions (still valid)

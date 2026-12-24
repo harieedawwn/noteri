@@ -42,7 +42,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+            }
+            // scripts/check.sh: logic tests only; screenshots run in CI.
+            if (project.hasProperty("unitOnly")) it.filter { excludeTestsMatching("*ScreenshotTest") }
+        }
+    }
 }
 
 composeCompiler {
