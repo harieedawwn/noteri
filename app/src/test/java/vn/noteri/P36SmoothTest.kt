@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import vn.noteri.core.model.Doc
 import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.Paper
@@ -17,6 +18,7 @@ import vn.noteri.feature.library.thumbs.ThumbCache
 
 /** P36: covers come from memory under the disk freshness rule, and a dropped order never jumps back. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class P36SmoothTest {
     @get:Rule val tmp = TemporaryFolder()
 
