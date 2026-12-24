@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-24T23:57Z
 Needs: none
 Touches: app/src/main/java/vn/noteri/feature/calendar/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/data/today/**, app/src/main/java/vn/noteri/core/data/library/**, app/src/main/java/vn/noteri/core/design/CalendarDims.kt, app/src/main/res/values/strings_calendar.xml
 Model: Opus 5.6 · medium — gesture feel across three calendar views, needs judgement
