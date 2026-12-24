@@ -1,5 +1,7 @@
 # Noteri (Android, Kotlin + Jetpack Compose)
 
+> New chat with only the repo link? Read `HANDOFF.md` first (state, user, lessons, next steps).
+
 Handwriting notebook app for phones/tablets: notebooks with ink, PDF annotation, sticky notes, mind maps,
 audio, plus a "Hôm nay" page (Google Calendar via the device calendar, to-dos, quick notes, widgets).
 A rewrite of the old web/Capacitor app kept in `legacy-web/` (reference only, never built or shipped).
