@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-24T23:58Z
 Needs: none
 Touches: app/src/main/java/vn/noteri/feature/editor/**, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/core/model/PenOffset.kt, app/src/main/java/vn/noteri/core/data/settings/InkPrefs.kt, app/src/main/java/vn/noteri/core/design/EditorTokens.kt, app/src/main/java/vn/noteri/feature/settings/SettingsBackup.kt, app/src/main/res/values/strings.xml
 Model: Opus 5.6 · medium — toolbar feel plus a careful change in the pen path
