@@ -7,7 +7,7 @@ import vn.noteri.core.model.InkTool
 import kotlin.math.ln
 
 /** What a tool does with pen input. */
-enum class ToolKind { INK, ERASER, LASSO, TEXT, IMAGE, SHAPE, CURSOR, STICKY, MIND }
+enum class ToolKind { INK, ERASER, LASSO, TEXT, IMAGE, SHAPE, CURSOR, STICKY, MIND, TAPE }
 
 /**
  * A dock tool. New tool = one file declaring a [ToolSpec] + one line in [ToolRegistry].

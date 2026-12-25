@@ -74,9 +74,13 @@ fun EditorMenu(
     onFinger: (Boolean) -> Unit, onPalm: (Boolean) -> Unit, onExport: () -> Unit,
     /** Live pen-offset status under "Hiệu chỉnh bút" ("Đang bật: ngang +3,5 px, dọc −6,0 px" / "Chưa hiệu chỉnh"). */
     calibrationStatus: String? = null,
+    /** Null = no tape in the document. */
+    onCoverTapes: (() -> Unit)? = null, onOpenTapes: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
+        if (onCoverTapes != null) ActionRow(NoteriIcons.EyeOff, stringResource(R.string.tape_cover_all), onCoverTapes)
+        if (onOpenTapes != null) ActionRow(NoteriIcons.Eye, stringResource(R.string.tape_open_all), onOpenTapes)
         ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)
         ActionRow(NoteriIcons.Trash, stringResource(if (single) R.string.editor_clear_page else R.string.editor_delete_page),
             onDeletePage, danger = true)

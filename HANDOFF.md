@@ -9,7 +9,7 @@ follow `docs/EXECUTOR.md` and the phase file, nothing else.
 Noteri: a handwriting notebook app for Android phones/tablets (Kotlin + Jetpack Compose), a native rewrite of the user's
 old web/Capacitor app (`legacy-web/`, reference only). Features: notebooks with ink, PDF annotation, sticky notes, text,
 images, mind maps, audio recorder, smart highlighter, pen offset calibration, Lịch tab (Google Calendar through the
-device calendar, to-dos, important days, timetable), quick capture, handwriting search (ML Kit), 10 Glance widgets,
+device calendar, to-dos, important days, timetable), text documents to study by typing, tape over pages, quick capture, handwriting search (ML Kit), 10 Glance widgets,
 in-app update, UI sounds, animated logo intro, themes (Sáng/Dịu/Tối/Theo máy + 12 palettes + pure hue).
 
 ## 2. State
@@ -20,7 +20,7 @@ in-app update, UI sounds, animated logo intro, themes (Sáng/Dịu/Tối/Theo m�
     once, stable callbacks (one changed doc = one recomposed cell), preferences known before the first frame, dropped order held
     until saved, reorder keeps other docs in place, moving a doc no longer counts as editing, intro waits for the library's first
     frame, widgets refresh only after the app leaves the screen, wildcard baseline profile (`app/src/main/baseline-prof.txt`).
-  - P37 calendar + library drag, P38 dock + pen offset v2 (parallel), then P39 text docs + tape. All TODO: `python3 tools/phase.py list`.
+  - P37 calendar + library drag, P38 dock + pen offset v2, P39 text docs + tape: DONE, not yet confirmed on a real device.
 
 ### Not yet confirmed on a real device (ask the user about these first)
 - P36: first start, scrolling the library, closing a page, dragging a note to a new place.

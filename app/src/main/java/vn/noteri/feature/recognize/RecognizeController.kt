@@ -74,7 +74,7 @@ class RecognizeController(
 
     suspend fun search(query: String, limit: Int = 40): List<TextHit> {
         val match = PageTextQuery.match(query) ?: return emptyList()
-        return runCatching { db.pageText().search(match, limit) }.getOrDefault(emptyList())
+        return runCatching { db.pageText().searchOther(match, vn.noteri.core.model.DocKind.TEXT.name, limit) }.getOrDefault(emptyList())
             .map { TextHit(it.doc, it.pageIndex, PageTextQuery.snippet(it.text, query)) }
             .sortedWith(compareBy({ it.docId }, { it.pageIndex }))
     }

@@ -21,6 +21,8 @@ data class ExportOptions(
     val includeOutside: Boolean = false,
     /** PDF documents only: skip pages without ink or objects. */
     val onlyAnnotated: Boolean = false,
+    /** "Có băng": keep the strips of tape. Off, the file shows what they cover. */
+    val tape: Boolean = false,
 )
 
 /** One page to write: its frame in page-local points (world units) and the output size in PDF points. */

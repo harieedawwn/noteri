@@ -37,14 +37,38 @@ exports to Word or PDF. On handwritten pages and PDFs a "Băng che" tool hides f
 **Then**: one fresh `critic` pass over P37–P39 on spec gaps, edge cases and data loss, with proof; fix what it finds.
 
 ## Done when
-- [ ] Unit tests: Markdown spans; encodings (UTF-8 BOM, UTF-16, 1258 sample with full diacritics); compare logic; list continuation; TEXT docs survive backup → restore and old backups still open
-- [ ] Unit test opens the written .docx as zip, parses the XML, checks styles and Vietnamese text; python-docx reads it in the session
-- [ ] Unit tests: tape codec round-trip, hit test, drawn after strokes (pixel test), covered again on reopen
-- [ ] Typing test: one character in a 50,000-character doc restyles only its paragraph
-- [ ] Contact sheet: editor, both study modes, tape closed/open on a formula page and a PDF, export sheet, light + dark, 360 dp
+- [x] Unit tests: Markdown spans; encodings (UTF-8 BOM, UTF-16, 1258 sample with full diacritics); compare logic; list continuation; TEXT docs survive backup → restore and old backups still open
+- [x] Unit test opens the written .docx as zip, parses the XML, checks styles and Vietnamese text; python-docx reads it in the session
+- [x] Unit tests: tape codec round-trip, hit test, drawn after strokes (pixel test), covered again on reopen
+- [x] Typing test: one character in a 50,000-character doc restyles only its paragraph
+- [x] Contact sheet: editor, both study modes, tape closed/open on a formula page and a PDF, export sheet, light + dark, 360 dp
 - [ ] CI green, `[deploy]`, release/notes.md rewritten
 
 ## Not now
 - Tables, images inside text docs, spaced-repetition schedules, LaTeX rendering
 
 ## Log
+
+### 2026-12-25
+**Changed**
+- Text documents in `feature/text/`: `Markdown` (one per-line parser for editor, study, exports), `MdStyler` + `MdEditText` + `MdBuffer`, `TextPatch` (Enter,
+  format row, undo steps), `Recall`, `TextStore` (file, import, search rows), `DocxWriter`, `TextPdf`. The editor route shows `TextHost` for `DocKind.TEXT`.
+- Tape: `TapeObject`, `TapeTool`; `ObjectType.overInk` objects are drawn after the ink, by the surface itself, so lifting one re-renders no tile.
+- Critic pass, all 8 findings fixed: `launchMode="singleTask"` (two activities could overwrite one text); old intents are not imported again after process death;
+  the eraser skips closed tape; recalled text is keyed by title; damaged UTF-8 no longer read as 1258; back order in Học; text before the first heading;
+  no empty document after a failed import.
+
+**Measured** (JVM, 50,000 characters, 6,900 spans): one key about 590 ms with a plain EditText, about 12 ms with `MdBuffer`.
+
+**Gotchas**
+- An insert shifts every span behind it and the platform re-flows the layout for each metric span. `MdBuffer` filters those reports; keep new spans marked `MdStyle`.
+- Android's own undo does not know our list markers: Ctrl+Z is routed to `TextHistory`.
+
+**Chosen where the spec was open**
+- Strip height: written line, else ruled row, else the slider. Hold = select, drag = move, tap in the tape tool = select.
+- A pen dot within 0.9 s of a stroke is ink, also on a lifted strip. Covers, widgets and the page strip show strips closed.
+- Any missing word makes a line count as a missing idea. Old/new tone placement (hoà/hòa) is equal. Import limit 2 MB. No page widget for texts.
+- Outside `Touches`: `MainActivity`, `AppContainer`, `feature/recognize` (skips typed rows), `widget/WidgetConfigActivity` (one line), P29/P38 test expectations (one more tool).
+
+**Not tested**: a real device: Vietnamese keyboards (Telex composing), a pen on tape, share/open-with from other apps, Word itself (python-docx and LibreOffice read the
+file), PDF bytes (Robolectric's PdfDocument is a stub; the page drawing is tested).

@@ -26,6 +26,8 @@ class SurfaceEraser(
     private val cache: () -> PageCache,
     /** Pen offset of the tool that went down (null = none). */
     private val offset: () -> Matrix? = { null },
+    /** Page points the eraser must not work on: ink nobody can see, under a closed strip of tape. */
+    private val covered: (page: Int, x: Float, y: Float) -> Boolean = { _, _, _ -> false },
 ) : InputRouter.Eraser {
     /** What the eraser needs from the surface (screen px in, page index out). */
     interface Host {
@@ -80,6 +82,7 @@ class SurfaceEraser(
         if (p < 0 || p >= d.pageCount) return
         val x = t.toWorldX(pt[0]); val y = t.toWorldY(pt[1]) - layout().top(p)
         if (p != page) { commit(); page = p; ex = x; ey = y }
+        if (covered(p, x, y)) { ex = x; ey = y; return }
         val r = radius() * view.fitScale() / t.scale
         if (partial) {
             val cur = work ?: d.strokes(p)

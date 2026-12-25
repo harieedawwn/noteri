@@ -56,6 +56,8 @@ import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.canvas.SurfaceConfig
 import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.objects.ImageStore
+import vn.noteri.feature.editor.objects.TapeObj
+import vn.noteri.feature.editor.objects.TapeState
 import vn.noteri.feature.editor.select.ColorSheet
 import vn.noteri.feature.editor.select.CropSheet
 import vn.noteri.feature.editor.select.ObjectActions
@@ -156,7 +158,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
         onDismissNote = vm::clearHistoryNote, onShowChrome = { vm.showChrome() },
         exportSource = vm::exportSource,
-        resume = vm.resumeView, thumbBackground = vm::stripBackground,
+        tapes = vm.tapes, resume = vm.resumeView, thumbBackground = vm::stripBackground,
         // Read the page at call time from the view model: the effect that calls this outlives the composition it started in.
         onSaveView = { s -> container.viewMemory.put(docId, s); val page = vm.ui.value.page; container.appScope.launch { container.library.markOpened(docId, page) } },
     )
@@ -188,6 +190,7 @@ fun EditorContent(
     resume: vn.noteri.feature.editor.canvas.ViewState? = null,
     onSaveView: (vn.noteri.feature.editor.canvas.ViewState) -> Unit = {},
     thumbBackground: (suspend (page: Int, widthPx: Int) -> android.graphics.Bitmap?)? = null,
+    tapes: TapeState = remember { TapeState() },
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -234,7 +237,7 @@ fun EditorContent(
                 val moving = vn.noteri.feature.library.LocalAnimatedScope.current?.isMoving() == true
                 val snap = rememberSurfaceSnapshot(view, moving)
                 AndroidView(
-                    factory = { InkSurfaceView(it).also { v -> v.restore = resume; v.callbacks = callbacks; v.selection = selection; v.images = images; view = v } },
+                    factory = { InkSurfaceView(it).also { v -> v.restore = resume; v.callbacks = callbacks; v.selection = selection; v.images = images; v.tapes = tapes; view = v } },
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (snap != null) 0f else 1f },
                     update = { v ->
                         v.config = config
@@ -261,7 +264,7 @@ fun EditorContent(
                 )
             }
             val info = ui.selection
-            val selectable = tool.kind == ToolKind.LASSO || tool.kind == ToolKind.CURSOR || tool.kind == ToolKind.MIND
+            val selectable = tool.kind == ToolKind.LASSO || tool.kind == ToolKind.CURSOR || tool.kind == ToolKind.MIND || tool.kind == ToolKind.TAPE
             if (info != null && selectable && !ui.chromeHidden) {
                 val onSel = { a: SelAction -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } }
                 // Above a bottom dock; beside it (clear of its column) when the dock sits on the left or right edge.
@@ -301,14 +304,19 @@ fun EditorContent(
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE },
             ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None, background = thumbBackground) { sheet = Sheet.NONE }
-        Sheet.MENU -> EditorMenu(
+        Sheet.MENU -> {
+            val strips = remember(ui.tick, ui.pageCount) { document?.let { d -> (0 until d.pageCount).flatMap { p -> d.objects(p).filterIsInstance<TapeObj>().map { it.id } } }.orEmpty() }
+            EditorMenu(
             ui.ink.drawWithFinger, ui.ink.palmRejection, single = ui.pageCount <= 1, pdf = ui.pdf,
             lockCenter = ui.lockCenter, onLockCenter = actions.onLockCenter, onFit = { sheet = Sheet.NONE; actions.onFit() },
             onNewPage = { onAddPage(); sheet = Sheet.NONE }, onDeletePage = { onDeletePage(ui.page); sheet = Sheet.NONE },
             onCalibrate = { sheet = Sheet.NONE; onCalibrate() }, onFinger = onFinger, onPalm = onPalm,
             onExport = { sheet = Sheet.EXPORT },
             calibrationStatus = vn.noteri.feature.calibrate.penStatusText(ui.ink.stylusOffset, ui.ink.fingerOffset),
+            onCoverTapes = if (strips.isEmpty()) null else ({ tapes.coverAll(); sheet = Sheet.NONE }),
+            onOpenTapes = if (strips.isEmpty()) null else ({ tapes.openAll(strips); sheet = Sheet.NONE }),
         ) { sheet = Sheet.NONE }
+        }
         Sheet.EXPORT -> exportSource()?.let { src ->
             vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
         } ?: run { sheet = Sheet.NONE }

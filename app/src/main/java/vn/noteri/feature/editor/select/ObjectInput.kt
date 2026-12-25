@@ -5,6 +5,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.os.SystemClock
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
@@ -24,7 +25,10 @@ import vn.noteri.feature.editor.objects.ObjectRegistry
 import vn.noteri.feature.editor.objects.PageObject
 import vn.noteri.feature.editor.objects.ShapeKind
 import vn.noteri.feature.editor.objects.ShapeObj
+import vn.noteri.feature.editor.objects.TapeObj
+import vn.noteri.feature.editor.objects.TapeState
 import vn.noteri.feature.editor.objects.TextBox
+import vn.noteri.feature.editor.tools.TapePlan
 import vn.noteri.feature.editor.tools.ShapeMode
 import vn.noteri.feature.editor.tools.ToolKind
 import kotlin.math.abs
@@ -49,12 +53,15 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val density: Float
         val renderer: PageRenderer
         val objectContext: ObjectContext
+        val tapes: TapeState
+        /** Distance between ruled rows of the paper, 0 = none (tape snaps to them). */
+        val rowStep: Float
         fun pageAt(sx: Float, sy: Float): Int
         fun offset(stylus: Boolean): Matrix?
         fun invalidateView()
     }
 
-    private enum class M { NONE, LASSO, MANIP, SHAPE, TAP, PLUS, LINK }
+    private enum class M { NONE, LASSO, MANIP, SHAPE, TAP, PLUS, LINK, TAPE }
 
     val gesture = SelectionGesture()
     private var mode = M.NONE
@@ -62,6 +69,10 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     private var lasso = FloatArray(256); private var n = 0
     private var downSx = 0f; private var downSy = 0f
     private var moved = false
+    private var downAt = 0L
+    /** A finger is on a strip of tape that was not selected: a tap lifts it, a drag or a hold selects it. */
+    private var quiet = false
+    private var tapeRow = 0f to 0f
     private var ax = 0f; private var ay = 0f; private var bx = 0f; private var by = 0f
     private val pt = FloatArray(2)
     private val snapPt = FloatArray(2)
@@ -90,7 +101,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         downSx = pt[0]; downSy = pt[1]
         val p = h.pageAt(pt[0], pt[1])
         if (p < 0) return false
-        page = p; moved = false
+        page = p; moved = false; downAt = SystemClock.uptimeMillis()
         val px = pageX(pt[0]); val py = pageY(p, pt[1])
         when (h.config.kind) {
             ToolKind.LASSO, ToolKind.CURSOR -> {
@@ -107,6 +118,11 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
                 if (!sel.isEmpty && sel.page == p && grab(d, sel, px, py)) { mode = M.MANIP; h.invalidateView(); return true }
                 mode = M.TAP
             }
+            ToolKind.TAPE -> {
+                val sel = h.selection
+                if (!sel.isEmpty && sel.page == p && grab(d, sel, px, py)) mode = M.MANIP
+                else { mode = M.TAPE; ax = px; ay = py; bx = px; by = py; tapeRow = TapePlan.row(d.strokes(p), h.rowStep, py, h.config.size) }
+            }
             ToolKind.SHAPE -> { mode = M.SHAPE; ax = px; ay = py; bx = px; by = py }
             else -> mode = M.TAP
         }
@@ -118,13 +134,14 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         if (mode == M.NONE) return
         pt[0] = sx; pt[1] = sy
         h.offset(stylusDown)?.mapPoints(pt)
-        if (!moved && hypot(pt[0] - downSx, pt[1] - downSy) > slop) moved = true
+        if (!moved && hypot(pt[0] - downSx, pt[1] - downSy) > slop) { moved = true; if (quiet) pickUpTape() }
         val px = pageX(pt[0]); val py = pageY(page, pt[1])
         when (mode) {
             M.LASSO -> if (n == 0 || hypot(px - lasso[n * 2 - 2], py - lasso[n * 2 - 1]) >= MIN_STEP / h.transform.scale) addPoint(px, py)
             M.MANIP -> gesture.drag(px, py)
             M.SHAPE -> dragShape(px, py)
             M.LINK -> { linkX = px; linkY = py }
+            M.TAPE -> { bx = px; by = py }
             else -> Unit
         }
         h.invalidateView()
@@ -138,6 +155,19 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val m = mode
         mode = M.NONE
         if (d == null || page !in 0 until d.pageCount) { h.invalidateView(); return }
+        val tap = !moved && SystemClock.uptimeMillis() - downAt < InputRouter.TAP_MS
+        val wasQuiet = quiet; quiet = false
+        if (wasQuiet) {
+            gesture.finish(); gesture.xf.reset(); heldObjects = emptyList(); heldStrokes = emptyList()
+            if (tap) { h.selection.clear(); toggleTape(d, px, py) }
+            refresh(); h.callbacks?.selectionChanged(); h.invalidateView()
+            return
+        }
+        if (tap && m != M.PLUS && m != M.LINK && m != M.TAPE && h.config.kind != ToolKind.TAPE && toggleTape(d, px, py)) {
+            if (m == M.MANIP) d.hold(page, emptySet())
+            gesture.finish(); gesture.xf.reset(); n = 0; h.invalidateView()
+            return
+        }
         when (m) {
             M.LASSO -> finishLasso(d, px, py)
             M.MANIP -> finishManip(d)
@@ -145,12 +175,14 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             M.TAP -> if (!moved) tapAction(d, px, py)
             M.PLUS -> if (!moved) mindNode(d)?.let { h.callbacks?.requestMind(page, it.id, 0f, 0f) }
             M.LINK -> finishLink(d, px, py)
+            M.TAPE -> { bx = px; by = py; finishTape(d) }
             M.NONE -> Unit
         }
         h.invalidateView()
     }
 
     override fun cancel() {
+        if (quiet) { quiet = false; mode = M.NONE; gesture.finish(); gesture.xf.reset(); h.selection.clear(); refresh(); h.callbacks?.selectionChanged() }
         if (mode == M.MANIP) { h.doc?.hold(page, emptySet()); gesture.finish(); gesture.xf.reset() }
         mode = M.NONE; n = 0
         h.invalidateView()
@@ -172,12 +204,15 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         stylusDown = false
         if (!sel.isEmpty && sel.page == p && grabProbe(d, sel, px, py)) return true
         val reach = PICK_DP * h.density / h.transform.scale
-        val hit = d.objects(p).lastOrNull { it.hit(px, py, reach) && !it.locked } ?: return false
+        val hit = Lasso.top(d.objects(p).filter { !it.locked }, px, py, reach) ?: return false
         val r = Lasso.withGroups(Lasso.Result(emptySet(), setOf(hit.id)), d.objects(p))
         sel.set(p, r.strokes, r.objects)
         refresh()
-        h.callbacks?.selectionChanged()
-        return grabProbe(d, sel, px, py)
+        // Lifting tape must not bring up handles and the action bar each time: the selection shows once the strip is dragged.
+        val ok = grabProbe(d, sel, px, py)
+        quiet = ok && hit is TapeObj
+        if (!quiet) h.callbacks?.selectionChanged()
+        return ok
     }
 
     /** Whether a drag starting here would grab the selection frame or one of its handles (nothing is held yet). */
@@ -212,8 +247,30 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val mode = gesture.grab(px, py, HANDLE_DP * h.density / sc, KNOB_DP * h.density / sc, others, h.layout.width, h.layout.height(page))
         if (mode == SelectionGesture.Mode.NONE) return false
         heldStrokes = sel.selectedStrokes(d); heldObjects = sel.selectedObjects(d)
-        d.hold(page, sel.strokes + sel.objects)
+        if (!quiet) d.hold(page, sel.strokes + sel.objects)
         return true
+    }
+
+    private fun pickUpTape() {
+        quiet = false
+        h.doc?.hold(page, h.selection.strokes + h.selection.objects)
+        h.callbacks?.selectionChanged()
+    }
+
+    private fun toggleTape(d: InkDocument, px: Float, py: Float): Boolean {
+        val o = TapeState.at(d.objects(page), px, py, PICK_DP * h.density / h.transform.scale) ?: return false
+        h.tapes.toggle(o.id)
+        return true
+    }
+
+    private fun tape(id: Long): TapeObj? =
+        TapePlan.strip(ax, ay, bx, by, tapeRow, h.config.size, h.layout.width)?.let { TapeObj(id, it, h.config.argb) }
+
+    /** A drag puts a strip down; a tap selects the one under it (or clears the selection). */
+    private fun finishTape(d: InkDocument) {
+        if (moved) { tape(d.newId())?.let { h.callbacks?.edit(SelectionActions.add(page, it)) }; return }
+        val o = TapeState.at(d.objects(page), ax, ay, PICK_DP * h.density / h.transform.scale)
+        if (o != null) selectOnly(o) else if (!h.selection.isEmpty) { h.selection.clear(); refresh(); h.callbacks?.selectionChanged() }
     }
 
     private fun finishManip(d: InkDocument) {
@@ -351,10 +408,11 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             canvas.drawPath(path, line); line.pathEffect = null
             canvas.restore()
         }
-        if (mode == M.SHAPE) { drawShapePreview(canvas, d) }
+        if (mode == M.SHAPE) drawPreview(canvas, buildShape(-1L))
+        if (mode == M.TAPE && moved) drawPreview(canvas, tape(-1L))
         if (ghostOn && h.config.kind == ToolKind.TEXT && ghostPage in 0 until d.pageCount) drawGhost(canvas, dp)
         val sel = h.selection
-        if (sel.isEmpty || !gesture.has || sel.page !in 0 until d.pageCount) return
+        if (sel.isEmpty || quiet || !gesture.has || sel.page !in 0 until d.pageCount) return
         pageMatrix(sel.page)
         if (mode == M.MANIP) {
             val w = h.layout.width; val hgt = h.layout.height(sel.page)
@@ -366,6 +424,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             canvas.concat(live)
             h.renderer.drawInk(canvas, w, hgt, heldStrokes, live)
             ObjectRegistry.drawAll(canvas, heldObjects, h.objectContext)
+            ObjectRegistry.drawOver(canvas, heldObjects, h.objectContext, h.tapes.lifted)
             canvas.restore()
         }
         drawFrame(canvas, dp)
@@ -451,8 +510,8 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         canvas.drawCircle(kx, ky, r, fillPaint); canvas.drawCircle(kx, ky, r, line)
     }
 
-    private fun drawShapePreview(canvas: Canvas, d: InkDocument) {
-        val o = buildShape(-1L) ?: return
+    private fun drawPreview(canvas: Canvas, o: PageObject?) {
+        o ?: return
         pageMatrix(page)
         canvas.save()
         val t = h.transform

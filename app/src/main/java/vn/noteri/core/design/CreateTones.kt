@@ -19,13 +19,13 @@ import kotlin.math.sin
  */
 @Immutable
 data class CreateTones(
-    val page: Color, val audio: Color, val note: Color, val pdf: Color, val image: Color, val folder: Color,
+    val page: Color, val audio: Color, val note: Color, val pdf: Color, val image: Color, val folder: Color, val text: Color,
     val noteSheet: Color, val slate: Color, val paperLine: Color,
 )
 
 object CreateToneMath {
-    /** Hue offsets (degrees) from the accent hue: page, audio, note, pdf, image, folder. */
-    private val OFFSETS = floatArrayOf(0f, 60f, 120f, 180f, 240f, 300f)
+    /** Hue offsets (degrees) from the accent hue: page, audio, note, pdf, image, folder, text. */
+    private val OFFSETS = floatArrayOf(0f, 60f, 120f, 180f, 240f, 300f, 30f)
 
     fun tones(c: NoteriColors): CreateTones {
         val h = hueOf(c.accent)
@@ -35,7 +35,7 @@ object CreateToneMath {
         val ch = if (c.isDark) 0.12f else 0.15f
         fun at(i: Int) = oklch(l, ch, h + OFFSETS[i])
         return CreateTones(
-            page = at(0), audio = at(1), note = at(2), pdf = at(3), image = at(4), folder = at(5),
+            page = at(0), audio = at(1), note = at(2), pdf = at(3), image = at(4), folder = at(5), text = at(6),
             noteSheet = oklch(0.93f, 0.06f, h + OFFSETS[2]),
             slate = oklch(if (c.isDark) 0.42f else 0.30f, 0.025f, h),
             paperLine = oklch(0.78f, 0.015f, h),

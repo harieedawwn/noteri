@@ -87,14 +87,14 @@ class P38DockTest {
 
     @Test fun penAndEraserCannotBothGo() {
         val l = ToolRegistry.defaultDock { vn.noteri.core.data.settings.BrushPref(1, 2f) }
-        assertEquals(listOf("p1", "p2", "p3", "eraser", "text", "image", "sticky", "mind"), l.order)
+        assertEquals(listOf("p1", "p2", "p3", "eraser", "text", "image", "sticky", "mind", "tape"), l.order)
         val onlyPens = l.hide("eraser")
         val one = onlyPens.hide("p1").hide("p2")
         assertFalse(one.canHide("p3")); assertEquals(one, one.hide("p3"))
         assertFalse(l.hide("p1").hide("p2").hide("p3").canHide("eraser"))
         val more = l.add(InkTool.PEN, 5, 3f, after = "p1").first.add(InkTool.PEN, 6, 3f, after = null).first
         assertEquals(5, more.pens.size); assertFalse(more.canAdd); assertEquals(5, more.pens.map { it.key }.distinct().size)
-        assertEquals("a newer version's tool goes, a missing one comes back", listOf("p4", "eraser", "p1", "mind", "text", "image", "sticky"),
+        assertEquals("a newer version's tool goes, a missing one comes back", listOf("p4", "eraser", "p1", "mind", "text", "image", "sticky", "tape"),
             DockLayout.parse(five.encode().replace("mind", "lasers"))!!.normalized(ToolRegistry.dockIds).order.let { o -> o.filter { it != "mind" }.toMutableList().apply { add(3, "mind") } })
         assertNull(DockLayout.parse("")); assertNull(DockLayout.parse("|eraser"))
     }
@@ -151,7 +151,7 @@ class P38DockTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Tẩy").performTouchInput { up() }
         rule.waitForIdle()
-        assertEquals(listOf("p1", "eraser", "p2", "p3", "text", "image", "sticky", "mind"), DockLayout.parse(h.savedDock)!!.order)
+        assertEquals(listOf("p1", "eraser", "p2", "p3", "text", "image", "sticky", "mind", "tape"), DockLayout.parse(h.savedDock)!!.order)
         // Drop "Chữ" on the "Ẩn" zone.
         rule.onNodeWithContentDescription("Chữ").performTouchInput { down(center); advanceEventTime(700); move(); moveBy(Offset(0f, -10f), 20) }
         rule.waitForIdle()

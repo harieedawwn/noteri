@@ -29,6 +29,8 @@ class InputRouter(
         fun drawing(active: Boolean)
         /** A multi-finger tap resolved to [action] (see [GestureMap]). */
         fun gesture(action: GestureAction) {}
+        /** A tap: lifts or lowers the strip of tape under it. False = there is none, the tap means what it always means. */
+        fun tapTape(sx: Float, sy: Float, stylus: Boolean): Boolean = false
     }
 
     /** Pen/finger ink of the pen and highlighter tools; implemented by [InkInput]. */
@@ -74,6 +76,8 @@ class InputRouter(
     private val holdTimer = Runnable { onHoldTimeout() }
     private var mode = Mode.NONE
     private var fingerInk = false
+    /** Where the first pointer landed, whether it left that spot, and when the last stroke ended (tape taps). */
+    private var tapX = 0f; private var tapY = 0f; private var strayed = false; private var inkUpAt = -WRITING_MS; private var writing = false
     private var stylusEverSeen = false
 
     fun onTouch(ev: MotionEvent) {
@@ -91,6 +95,7 @@ class InputRouter(
                     else -> if (eraserTool(ev, idx)) Mode.ERASE else if (objectTool()) Mode.OBJECT else Mode.INK
                 }
                 fingerInk = !stylus
+                tapX = ev.x; tapY = ev.y; strayed = false; writing = ev.eventTime - inkUpAt < WRITING_MS
                 taps.down(ev.eventTime, ev.getPointerId(0), ev.x, ev.y, 1)
                 if (stylus) taps.cancel()
                 when (mode) {
@@ -105,6 +110,7 @@ class InputRouter(
                 }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                strayed = true
                 taps.down(ev.eventTime, ev.getPointerId(idx), ev.getX(idx), ev.getY(idx), ev.pointerCount)
                 if (stylus) { palm.stylusEvent(ev.eventTime, true); taps.cancel() }
                 when {
@@ -119,6 +125,7 @@ class InputRouter(
             }
             MotionEvent.ACTION_MOVE -> {
                 for (i in 0 until ev.pointerCount) taps.move(ev.getPointerId(i), ev.getX(i), ev.getY(i))
+                if (kotlin.math.hypot(ev.x - tapX, ev.y - tapY) > slop) strayed = true
                 if (mode == Mode.PENDING && ev.pointerCount == 1) movePending(ev)
                 when (mode) {
                     Mode.INK -> ink?.move(ev)
@@ -139,7 +146,12 @@ class InputRouter(
                     mode = Mode.GESTURE
                 }
                 when (mode) {
-                    Mode.INK -> { ink?.finish(ev); host.drawing(false) }
+                    Mode.INK -> {
+                        // A dot in the middle of writing stays a dot, also on a lifted strip.
+                        val tap = !strayed && !writing && ev.eventTime - ev.downTime < TAP_MS
+                        if (tap && host.tapTape(ev.x, ev.y, stylus)) ink?.cancel() else { ink?.finish(ev); inkUpAt = ev.eventTime }
+                        host.drawing(false)
+                    }
                     Mode.ERASE -> { eraser.end(); host.drawing(false) }
                     Mode.OBJECT -> objects?.end(ev.x, ev.y)
                     Mode.GESTURE -> zoomPan.onTouch(ev)
@@ -147,7 +159,11 @@ class InputRouter(
                 }
                 if (mode == Mode.GESTURE || mode == Mode.IGNORE) {
                     if (n >= 2) { for (a in engine.tap(n, ev.eventTime, gestures())) host.gesture(a) }
-                    else if (n == 1 && mode == Mode.GESTURE && objectTool()) objects?.tap(ev.x, ev.y)
+                    else if (n == 1 && mode == Mode.GESTURE) {
+                        // Two quick taps on tape are two tape taps, not a double-tap zoom.
+                        if (tapeTool() && host.tapTape(ev.x, ev.y, stylus)) zoomPan.forgetTap()
+                        else if (objectTool()) objects?.tap(ev.x, ev.y)
+                    }
                 }
                 mode = Mode.NONE
             }
@@ -183,8 +199,11 @@ class InputRouter(
 
     private fun objectTool() = objects != null && host.kind().let {
         it == ToolKind.LASSO || it == ToolKind.TEXT || it == ToolKind.IMAGE || it == ToolKind.SHAPE ||
-            it == ToolKind.CURSOR || it == ToolKind.STICKY || it == ToolKind.MIND
+            it == ToolKind.CURSOR || it == ToolKind.STICKY || it == ToolKind.MIND || it == ToolKind.TAPE
     }
+
+    /** Tools in which a tap on tape lifts it. */
+    private fun tapeTool() = host.kind() != ToolKind.ERASER && host.kind() != ToolKind.TAPE
 
     private fun cursorTool() = objects != null && host.kind() == ToolKind.CURSOR
 
@@ -230,6 +249,10 @@ class InputRouter(
         MotionEvent.obtain(ev.downTime, at, MotionEvent.ACTION_DOWN, x, y, ev.metaState)
 
     companion object {
+        /** A press longer than this is not a tape tap; a dot sooner than [WRITING_MS] after a stroke is writing. */
+        const val TAP_MS = 300L
+        const val WRITING_MS = 900L
+
         fun isStylus(ev: MotionEvent, idx: Int): Boolean {
             val t = ev.getToolType(idx)
             return t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER

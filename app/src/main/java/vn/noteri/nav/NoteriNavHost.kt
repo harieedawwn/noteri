@@ -69,7 +69,15 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
                 Scoped(this@SharedTransitionLayout, this) {
-                    EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                    // One route for every document, so widgets, search and shortcuts need not know the kind.
+                    val kind by androidx.compose.runtime.produceState(container.library.kindNow(args.docId), args.docId) {
+                        if (value == null) value = container.library.getDoc(args.docId)?.kind ?: vn.noteri.core.model.DocKind.NOTEBOOK
+                    }
+                    when (kind) {
+                        null -> Unit
+                        vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) })
+                        else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                    }
                 }
             }
             composable<Route.Settings> {
@@ -86,6 +94,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
         }
     }
     vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
+    vn.noteri.feature.text.IncomingTexts(container) { id -> if (onboardingDone) nav.openSingleTop(Route.Editor(id)) }
     WidgetLinks(container, onboardingDone) { target -> if (target != null) nav.openSingleTop(target) }
     }
 }

@@ -11,7 +11,7 @@ object CreateDims {
     val tileMinHeight = 148.dp
     val heroArt = 60.dp
     val art = 56.dp
-    /** Landscape (compact height): 3×2 small tiles. */
+    /** Landscape (compact height): two rows of small tiles. */
     val compactMinHeight = 112.dp
     val compactArt = 40.dp
     val plus = 28.dp

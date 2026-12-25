@@ -7,6 +7,7 @@ import vn.noteri.core.data.db.AppDatabase
 import vn.noteri.core.data.db.PageText
 import vn.noteri.core.data.files.PageStore
 import vn.noteri.core.data.library.LibraryRepository
+import vn.noteri.core.model.DocKind
 
 /** One page waiting for recognition. */
 data class PendingPage(val docId: String, val pageIndex: Int, val stamp: Long)
@@ -24,8 +25,11 @@ class RecognitionIndexer(
 ) {
     /** Pages with ink whose stored text is missing or older than the ink file. Also drops text of deleted docs/pages. */
     suspend fun pending(): List<PendingPage> = withContext(Dispatchers.IO) {
-        val docs = db.docs().live()
-        val known = db.pageText().stamps().associate { (it.docId to it.pageIndex) to it.stamp }
+        val all = db.docs().live()
+        // Text documents keep their typed text in the same table (TextStore); they have no ink to read.
+        val typed = all.filter { it.kind == DocKind.TEXT.name }.mapTo(HashSet()) { it.id }
+        val docs = all.filter { it.id !in typed }
+        val known = db.pageText().stamps().filter { it.docId !in typed }.associate { (it.docId to it.pageIndex) to it.stamp }
         val live = docs.associateBy { it.id }
         db.withTransaction {
             known.keys.filter { (id, i) -> live[id]?.let { i >= it.pageCount } != false }.forEach { (id, i) -> db.pageText().delete(id, i) }

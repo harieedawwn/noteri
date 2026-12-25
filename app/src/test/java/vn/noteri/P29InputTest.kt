@@ -175,6 +175,6 @@ class P29InputTest {
         assertEquals(before, EditorUi(toolId = ToolRegistry.all[1].id, dockCompact = false))
         assertTrue("no field of the UI state follows drawing", EditorUi::class.java.declaredFields.none { it.name.contains("drawing") })
         assertNotEquals("shapes are not in the dock", ToolKind.SHAPE, ToolRegistry.all.last().kind)
-        assertEquals(8, ToolRegistry.all.size)
+        assertEquals("P39 added the tape", 9, ToolRegistry.all.size)
     }
 }

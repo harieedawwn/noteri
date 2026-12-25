@@ -2,7 +2,7 @@ package vn.noteri.core.model
 
 import androidx.compose.runtime.Immutable
 
-enum class DocKind { NOTEBOOK, PDF, NOTE, IMAGE, AUDIO }
+enum class DocKind { NOTEBOOK, PDF, NOTE, IMAGE, AUDIO, TEXT }
 enum class PaperStyle { BLANK, LINED, GRID, DOTS }
 enum class PaperSize { A4, A5, LETTER, SQUARE, INFINITE }
 /** Spacing of lines, grid and dots (legacy "Thưa / Vừa / Sát"). [factor] scales the base spacing. */

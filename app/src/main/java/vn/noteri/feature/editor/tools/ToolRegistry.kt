@@ -7,7 +7,7 @@ import vn.noteri.core.data.settings.FavPen
 import vn.noteri.core.design.InkColors
 import vn.noteri.core.model.InkTool
 
-/** Tools in dock order: cursor, pen, highlighter, eraser, text, image, sticky, mind map. */
+/** Tools in dock order: cursor, pen, highlighter, eraser, text, image, sticky, mind map, tape. */
 object ToolRegistry {
     val all: List<ToolSpec> = listOf(
         CursorTool,
@@ -18,6 +18,7 @@ object ToolRegistry {
         ImageTool,
         StickyTool,
         MindTool,
+        TapeTool,
     )
 
     /** Not in the dock any more (the cursor selects; shapes were dropped in v4) but still resolvable for saved state and old docs. */

@@ -138,6 +138,9 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         run(ViewTransform(t.scale, t.tx, t.ty), ViewTransform(scale, tx, ty))
     }
 
+    /** The last tap was used for something else: it cannot be the first half of a double tap. */
+    fun forgetTap() { lastTapAt = 0L }
+
     private fun tap(ev: MotionEvent) {
         val near = hypot(ev.x - lastTapX, ev.y - lastTapY) < cfg.scaledDoubleTapSlop
         if (ev.eventTime - lastTapAt < ViewConfiguration.getDoubleTapTimeout() && near) {

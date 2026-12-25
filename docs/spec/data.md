@@ -8,6 +8,10 @@ referenced by those docs. Written with a streaming ZipOutputStream to a SAF `Cre
 Restore: "Thêm vào hiện có" (new ids on conflict) or "Thay thế tất cả" (confirm). Validate the manifest before touching
 data; restore into a temp dir then swap, so a failed restore changes nothing.
 
+Text documents (`kind: "TEXT"`) keep their body in `docs/<id>/text.md` (UTF-8, `\n`), so backups carry it like any other file. An app older than P39
+restores such a doc as an empty notebook but keeps the file. Their search rows live in `page_text` (`pageIndex` = part of a long text) and are
+rebuilt from the files by `TextStore.syncIndex`.
+
 ## Legacy `.noteri` v1 (from the old web app) → import
 Binary: 8-byte magic `N O T E R I 0x01 0x00`, then entries until EOF: `[kind u8][keyLen u16][mimeLen u16]
 [size u64 as two u32 big-endian hi,lo][key][mime][data]`. kind 0 = UTF-8 string, 1 = blob. First entry key

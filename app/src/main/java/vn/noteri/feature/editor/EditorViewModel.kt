@@ -139,6 +139,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     var backdrop: Backdrop? = null; private set
     private var savedStructure = 0
     val selection = SelectionModel()
+    val tapes = vn.noteri.feature.editor.objects.TapeState()
     var images: ImageStore? = null; private set
     private var editing: ObjectEditing? = null
     private var undoStack: UndoStack? = null

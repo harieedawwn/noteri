@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Something placed on a page above the ink. List order is the stacking order (z). Each type lives in its own file
+ * Something placed on a page: under the ink, except tape ([ObjectType.overInk]). List order is the stacking order (z). Each type lives in its own file
  * (`TextBox`, `ImageObj`, `ShapeObj`, `ArrowObj`, `MindNode`) and registers an [ObjectType] in [ObjectRegistry].
  * Objects are immutable; an edit builds a new one with the same [id].
  */

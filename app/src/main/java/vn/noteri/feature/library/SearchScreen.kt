@@ -60,6 +60,10 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
     val hits by produceState(emptyList<TextHit>(), query, hw.enabled) {
         value = if (!hw.enabled || query.isBlank()) emptyList() else { kotlinx.coroutines.delay(180); hw.search(query) }
     }
+    val textHits by produceState(emptyList<TextHit>(), query, hw) {
+        value = if (query.isBlank()) emptyList() else { kotlinx.coroutines.delay(180); hw.searchTexts(query) }
+    }
+    val textRows = remember(textHits, data.docs) { hitDocs(textHits, data.docs) }
     val hitRows = remember(hits, data.docs) { hitDocs(hits, data.docs) }
     val folderPockets = remember(folders) { folders.map { folderUiFor(data, it) } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -72,7 +76,7 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (query.isBlank()) {
                 full("prompt") { Text(stringResource(if (hw.enabled) R.string.search_prompt_hw else R.string.search_prompt), style = NoteriTheme.type.body, color = c.ink2) }
                 if (hw.canOffer) full("offer") { HandwritingOfferRow(hw.onOffer, Modifier.padding(top = Space.m)) }
-            } else if (folders.isEmpty() && docs.isEmpty() && hitRows.isEmpty()) {
+            } else if (folders.isEmpty() && docs.isEmpty() && hitRows.isEmpty() && textRows.isEmpty()) {
                 full("none") { Text(stringResource(R.string.search_empty, query.trim()), style = NoteriTheme.type.body, color = c.ink2) }
             }
             if (folders.isNotEmpty()) {
@@ -84,6 +88,12 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
             if (docs.isNotEmpty()) {
                 full("h-docs") { SectionHeading(stringResource(R.string.search_notes), null) }
                 docItems(docs, actions)
+            }
+            if (textRows.isNotEmpty()) {
+                full("h-text") { SectionHeading(stringResource(R.string.search_texts), null) }
+                items(textRows, key = { "tx-" + it.first.id }, span = { StaggeredGridItemSpan.FullLine }) { (doc, hit) ->
+                    HandwritingHitRow(doc, hit, { hw.onOpenPage(doc.id, 0) }, page = false)
+                }
             }
             if (hitRows.isNotEmpty()) {
                 full("h-hw") { SectionHeading(stringResource(R.string.search_handwriting), null) }

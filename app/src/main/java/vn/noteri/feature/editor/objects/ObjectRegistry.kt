@@ -12,6 +12,10 @@ interface ObjectType<T : PageObject> {
     fun draw(canvas: Canvas, o: T, ctx: ObjectContext)
     /** Drawn before every object of the page (mind-map edges). */
     fun drawUnder(canvas: Canvas, all: List<PageObject>) {}
+    /** True = drawn after the ink ([ObjectRegistry.drawOver]) instead of under it. */
+    val overInk: Boolean get() = false
+    /** The lifted look of an [overInk] object. */
+    fun drawOpen(canvas: Canvas, o: T, ctx: ObjectContext) = draw(canvas, o, ctx)
 }
 
 /** New object type = one file + one `register(...)` line below. */
@@ -25,6 +29,7 @@ object ObjectRegistry {
         register(ImageType)
         register(TextType)
         register(AudioMarkType)
+        register(TapeType)
     }
 
     fun register(t: ObjectType<*>) { types[t.id] = t }
@@ -43,6 +48,7 @@ object ObjectRegistry {
     /**
      * Draws [objects] in list order (= z order), under-layers first, group outlines under everything. With a [clip]
      * (page points) objects whose bounds miss it are skipped; under-layers (mind-map edges) always draw.
+     * Objects that belong above the ink are left to [drawOver].
      */
     fun drawAll(canvas: Canvas, objects: List<PageObject>, ctx: ObjectContext, clip: RectF? = null) {
         if (objects.isEmpty()) return
@@ -51,11 +57,24 @@ object ObjectRegistry {
         val b = if (clip != null) box.get() else null
         for (i in objects.indices) {
             val o = objects[i]
+            if (isOver(o)) continue
             if (b != null && clip != null) {
                 o.bounds(b)
                 if (b[2] < clip.left - CLIP_PAD || b[0] > clip.right + CLIP_PAD || b[3] < clip.top - CLIP_PAD || b[1] > clip.bottom + CLIP_PAD) continue
             }
             draw(canvas, o, ctx)
+        }
+    }
+
+    fun isOver(o: PageObject): Boolean = types[typeId(o)]?.overInk == true
+
+    /** The objects that lie on top of the ink (tape), in list order; those in [open] show their lifted look. */
+    @Suppress("UNCHECKED_CAST")
+    fun drawOver(canvas: Canvas, objects: List<PageObject>, ctx: ObjectContext, open: Set<Long> = emptySet()) {
+        for (i in objects.indices) {
+            val o = objects[i]
+            if (!isOver(o)) continue
+            if (o.id in open) (types[typeId(o)] as ObjectType<PageObject>).drawOpen(canvas, o, ctx) else draw(canvas, o, ctx)
         }
     }
 
@@ -95,5 +114,6 @@ object ObjectRegistry {
         is ArrowObj -> ArrowType.id
         is MindNode -> MindNodeType.id
         is AudioMark -> AudioMarkType.id
+        is TapeObj -> TapeType.id
     }
 }

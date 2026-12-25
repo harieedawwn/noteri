@@ -12,6 +12,7 @@ import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.TapeObj
 import vn.noteri.feature.pdf.PageGeom
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -28,6 +29,8 @@ class ExportSource(
     /** Renders PDF page [src] about [widthPx] wide, or null when the source PDF is missing. */
     val pdfPage: (src: Int, widthPx: Int) -> Bitmap? = { _, _ -> null },
 ) {
+    fun hasTape() = (0 until pageCount).any { i -> objects(i).any { it is TapeObj } }
+    fun withoutTape() = ExportSource(paper, pageCount, geom, strokes, { i -> objects(i).filter { it !is TapeObj } }, ctx, pdfPage)
     fun hasContent(i: Int) = strokes(i).isNotEmpty() || objects(i).isNotEmpty()
 }
 

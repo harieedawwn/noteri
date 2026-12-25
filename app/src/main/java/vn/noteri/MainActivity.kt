@@ -34,6 +34,7 @@ import vn.noteri.core.sound.UiSoundPlayer
 import vn.noteri.feature.intro.IntroGate
 import vn.noteri.feature.intro.IntroScreen
 import vn.noteri.feature.settings.AppPrefs
+import vn.noteri.feature.text.IncomingText
 import vn.noteri.feature.update.UpdateHost
 import vn.noteri.nav.NoteriNavHost
 
@@ -54,8 +55,11 @@ class MainActivity : ComponentActivity() {
         // Edge-to-edge from the first frame, so the intro's centre is the splash icon's centre (no jump at handoff).
         enableEdgeToEdge()
         requestHighestRefreshRate()
-        takePdf(intent)
-        takeLink(intent)
+        // Reopened from Recents or restored after the process died, Android hands over the old intent again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            if (!takePdf(intent)) takeText(intent)
+            takeLink(intent)
+        }
         val reduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
             val prefs by settings.flow.collectAsState(initial = null)
@@ -95,7 +99,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        takePdf(intent)
+        if (!takePdf(intent)) takeText(intent)
         takeLink(intent)
     }
 
@@ -106,19 +110,34 @@ class MainActivity : ComponentActivity() {
     }
 
     /** A PDF opened or shared from another app becomes a new document (feature/pdf imports it). */
+    private fun takePdf(i: Intent?): Boolean {
+        val uri = i?.let(::fileOf) ?: return false
+        if (i.type != "application/pdf" && contentResolver.getType(uri) != "application/pdf") return false
+        (application as App).container.incomingPdf.value = uri
+        setIntent(Intent(this, MainActivity::class.java))
+        return true
+    }
+
+    /** The file an "open with" or a share brings, if any. */
     @Suppress("DEPRECATION")
-    private fun takePdf(i: Intent?) {
+    private fun fileOf(i: Intent): Uri? = when (i.action) {
+        Intent.ACTION_VIEW -> i.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
+        Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else i.getParcelableExtra(Intent.EXTRA_STREAM)
+        else -> null
+    }
+
+    /** A text file, or text shared as such, becomes a new text document (feature/text imports it). */
+    private fun takeText(i: Intent?) {
         i ?: return
-        val uri: Uri? = when (i.action) {
-            Intent.ACTION_VIEW -> i.data
-            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else i.getParcelableExtra(Intent.EXTRA_STREAM)
-            else -> null
+        val uri = fileOf(i)
+        val shared = if (i.action == Intent.ACTION_SEND) i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() else null
+        (application as App).container.incomingText.value = when {
+            uri != null -> IncomingText.OfFile(uri)
+            !shared.isNullOrBlank() -> IncomingText.OfText(shared, i.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty())
+            else -> return
         }
-        if (uri != null && (i.type == "application/pdf" || contentResolver.getType(uri) == "application/pdf")) {
-            (application as App).container.incomingPdf.value = uri
-            setIntent(Intent(this, MainActivity::class.java))
-        }
+        setIntent(Intent(this, MainActivity::class.java))
     }
 
     /** Ask for the highest refresh rate at the current resolution (120Hz panels otherwise stay at 60). */

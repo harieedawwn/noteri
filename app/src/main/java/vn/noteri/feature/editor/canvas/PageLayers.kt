@@ -66,7 +66,7 @@ class PageLayers(
         e.job = scope.launch {
             val bmp = withContext(RENDER) {
                 val r = tls.get() ?: PageRenderer().also { tls.set(it) }
-                r.renderBitmap(paper, w, h, snapshot, (w * pxPerPt).toInt().coerceAtLeast(1), withPaper, objSnapshot, ctx, light)
+                r.renderBitmap(paper, w, h, snapshot, (w * pxPerPt).toInt().coerceAtLeast(1), withPaper, objSnapshot, ctx, light, tapes = false)
             }
             // Old bitmap is left to the GC: the render thread may still be drawing the previous frame with it.
             e.bitmap = bmp; e.pxPerPt = pxPerPt; e.version = version
@@ -152,7 +152,7 @@ class LegacyPageCache(private val layers: PageLayers) : PageCache {
             canvas.save()
             canvas.clipRect(f.l, f.t, f.r, f.b)
             canvas.concat(f.toScreen)
-            vector.draw(canvas, src.paper, f.w, f.h, strokes, f.toScreen, !f.pdf, src.objects(p), src.mainContext, f.light, highlights = !f.pdf)
+            vector.draw(canvas, src.paper, f.w, f.h, strokes, f.toScreen, !f.pdf, src.objects(p), src.mainContext, f.light, highlights = !f.pdf, tapes = false)
             canvas.restore()
         } else layers.draw(canvas, p, f.l, f.t, f.r, f.b)
     }

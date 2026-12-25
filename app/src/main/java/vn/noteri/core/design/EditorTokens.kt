@@ -64,6 +64,8 @@ object EditorTokens {
     val swatchRing = 3.dp
     val sizeDotMax = 22.dp
     val hoverRing = 7.dp
+    /** How far beside a strip of tape a finger tap still means it. */
+    val tapeReach = 8.dp
     val hoverStroke = 1.5.dp
     val pillHeight = 38.dp
     val stripThumb = 84.dp

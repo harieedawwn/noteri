@@ -88,7 +88,7 @@ class WidgetConfigActivity : ComponentActivity() {
             // kind ahead of the rest, so an empty list never blocks the pick.
             Pick.PAGE, Pick.NOTE -> {
                 val notesFirst = kind.pick == Pick.NOTE
-                c.library.docs.first().filter { it.kind != DocKind.AUDIO }
+                c.library.docs.first().filter { it.kind != DocKind.AUDIO && it.kind != DocKind.TEXT }
                     .sortedWith(compareBy<vn.noteri.core.model.Doc> { (it.kind == DocKind.NOTE) != notesFirst }.thenByDescending { it.updatedAt })
                     .map { PickItem(it.id, it.title, if (it.kind == DocKind.NOTE) getString(vn.noteri.R.string.widget_kind_note) else getString(vn.noteri.R.string.widget_pages, it.pageCount), it.pageCount) }
             }

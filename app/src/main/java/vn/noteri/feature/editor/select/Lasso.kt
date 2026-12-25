@@ -3,6 +3,7 @@ package vn.noteri.feature.editor.select
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.objects.Geom
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.TapeState
 import vn.noteri.feature.editor.tools.EraserHit
 
 /** Which strokes and objects a lasso loop or a tap picks. Pure geometry in page points. */
@@ -52,9 +53,13 @@ object Lasso {
         return Result(r.strokes, all)
     }
 
-    /** Topmost thing under a tap: objects first (last in list = on top), then the newest stroke. */
+    /** The object a press at ([x],[y]) means: tape lies above everything, then the last in the list. */
+    fun top(objects: List<PageObject>, x: Float, y: Float, radius: Float): PageObject? =
+        TapeState.at(objects, x, y, radius) ?: objects.lastOrNull { it.hit(x, y, radius) }
+
+    /** Topmost thing under a tap: objects first, then the newest stroke. */
     fun pick(strokes: List<InkStroke>, objects: List<PageObject>, x: Float, y: Float, radius: Float): Result {
-        for (i in objects.indices.reversed()) if (objects[i].hit(x, y, radius)) return Result(emptySet(), setOf(objects[i].id))
+        top(objects, x, y, radius)?.let { return Result(emptySet(), setOf(it.id)) }
         for (i in strokes.indices.reversed()) if (EraserHit.hits(strokes[i], x, y, x, y, radius)) return Result(setOf(strokes[i].id), emptySet())
         return Result(emptySet(), emptySet())
     }

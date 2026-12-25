@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +93,10 @@ fun ExportSheet(source: ExportSource, current: Int, title: String, isPdfDoc: Boo
         }
         OptionRow(stringResource(R.string.export_outside), o.includeOutside) { o = o.copy(includeOutside = it) }
         if (isPdfDoc && o.format == ExportFormat.PDF) OptionRow(stringResource(R.string.export_only_annotated), o.onlyAnnotated) { o = o.copy(onlyAnnotated = it) }
+        if (remember(source) { source.hasTape() }) {
+            Box(Modifier.padding(top = Space.m))
+            Segmented(listOf(false to stringResource(R.string.export_tape_off), true to stringResource(R.string.export_tape_on)), o.tape, { o = o.copy(tape = it) })
+        }
         Row(Modifier.fillMaxWidth().padding(top = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             ActionButton(stringResource(R.string.export_save), false, !busy, Modifier.weight(1f)) {
                 save.launch(ExportFiles.fileName(title, ext))
@@ -136,16 +141,18 @@ private fun Stepper(label: String, value: Int, modifier: Modifier, onStep: (Int)
 }
 
 @Composable
-private fun ActionButton(text: String, primary: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ActionButton(text: String, primary: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = NoteriTheme.colors
     Box(
-        modifier.heightIn(min = Sizes.touch).clip(Shapes.button).background(if (primary) c.accent else c.surface2)
+        modifier.heightIn(min = Sizes.touch).alpha(if (enabled) 1f else DISABLED).clip(Shapes.button).background(if (primary) c.accent else c.surface2)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = Space.l),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = NoteriTheme.type.body, color = if (primary) c.onAccent else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+private const val DISABLED = 0.45f
 
 /** File naming, writing and sharing for exports. */
 object ExportFiles {
@@ -166,8 +173,9 @@ object ExportFiles {
     }
 
     /** true = written, false = failed, null = nothing to export. Runs off the main thread. */
-    suspend fun write(exporter: PageExporter, src: ExportSource, o: ExportOptions, current: Int, title: String, open: () -> OutputStream?): Boolean? =
+    suspend fun write(exporter: PageExporter, source: ExportSource, o: ExportOptions, current: Int, title: String, open: () -> OutputStream?): Boolean? =
         withContext(Dispatchers.Default) {
+            val src = if (o.tape) source else source.withoutTape()
             val pages = exporter.plan(src, o, current)
             if (pages.isEmpty()) return@withContext null
             runCatching {

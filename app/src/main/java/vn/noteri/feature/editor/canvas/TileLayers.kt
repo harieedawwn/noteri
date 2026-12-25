@@ -124,7 +124,7 @@ class TileLayers(
         canvas.concat(f.toScreen)
         val src = f.source
         vector.draw(canvas, src.paper, f.w, f.h, src.strokes(f.page), f.toScreen, !f.pdf, src.objects(f.page), src.mainContext,
-            f.light, clip, highlights = !f.pdf)
+            f.light, clip, highlights = !f.pdf, tapes = false)
         canvas.restore()
     }
 
@@ -321,7 +321,7 @@ class TileLayers(
             val c = Canvas(bmp)
             c.concat(m)
             val clip = RectF(t.x / s, t.y / s, (t.x + t.w) / s, (t.y + t.h) / s)
-            r.draw(c, paper, w, h, strokes, m, withPaper, objects, ctx, light, clip, highlights = withPaper)
+            r.draw(c, paper, w, h, strokes, m, withPaper, objects, ctx, light, clip, highlights = withPaper, tapes = false)
             return bmp
         }
 

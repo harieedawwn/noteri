@@ -38,7 +38,7 @@ fun ReopenRow(docs: List<Doc>, onOpen: (String) -> Unit, modifier: Modifier = Mo
                     .clickable { onOpen(d.id) }.padding(Space.m),
             ) {
                 Text(displayTitle(d), style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.reopen_page, d.lastPage + 1, d.pageCount.coerceAtLeast(1)), style = NoteriTheme.type.caption, color = c.accent,
+                Text(if (d.kind == vn.noteri.core.model.DocKind.TEXT) stringResource(R.string.create_text) else stringResource(R.string.reopen_page, d.lastPage + 1, d.pageCount.coerceAtLeast(1)), style = NoteriTheme.type.caption, color = c.accent,
                     modifier = Modifier.padding(top = Space.xs))
             }
         }

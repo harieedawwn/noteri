@@ -129,5 +129,12 @@ object NoteriIcons {
     val Moon = icon("moon", "M12 3a9 9 0 1 0 9 9c0-.7-.1-1.3-.2-2A6 6 0 0 1 12 3z")
     val Grid4 = icon("grid4", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
     val Download = icon("download", "M12 3v12M7 10l5 5 5-5M5 20h14")
+    val Heading = icon("heading", "M6 4v16M18 4v16M6 12h12")
+    val Bold = icon("bold", "M7 4h6.5a4 4 0 0 1 0 8H7zM7 12h7.5a4 4 0 0 1 0 8H7z")
+    val List = icon("list", "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01")
+    val CheckBox = icon("checkbox", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "m8 12 3 3 5-6")
+    val Tape = icon("tape", "M2.5 8.5h19v7h-19z", "m7 15.5 3-7M12 15.5l3-7M5 4.5h11M5 19.5h14")
+    val Eye = icon("eye", "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z", "M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")
+    val EyeOff = icon("eyeoff", "M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18")
     val Info = icon("info", "M12 8v5M12 16h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")
 }

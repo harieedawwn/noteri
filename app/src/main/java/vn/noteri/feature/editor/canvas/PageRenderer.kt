@@ -33,18 +33,20 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
      * Draws page content into [canvas] whose current matrix maps page points → pixels ([toScreen] is that same
      * matrix, passed so Ink can choose anti-aliasing). [w]×[h] = page size in points. [clip] (page points, null =
      * whole page) skips everything outside it: tiles and the screen only draw what they show. [highlights] false
-     * leaves highlighter strokes out (PDF/photo pages draw them between the backdrop and the ink layer).
+     * leaves highlighter strokes out (PDF/photo pages draw them between the backdrop and the ink layer). [tapes] false
+     * leaves the strips above the ink out: the editor draws them itself, because a tap lifts them.
      */
     fun draw(
         canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
         light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
-        clip: RectF? = null, highlights: Boolean = true,
+        clip: RectF? = null, highlights: Boolean = true, tapes: Boolean = true,
     ) {
         if (withPaper) drawPaper(canvas, paper, w, h, clip)
         ObjectRegistry.drawAll(canvas, objects, ctx, clip)
         if (highlights) drawHighlights(canvas, w, h, strokes, toScreen, light, clip)
         drawPens(canvas, strokes, toScreen, clip)
+        if (tapes) ObjectRegistry.drawOver(canvas, objects, ctx)
     }
 
     fun paperLuminance(paper: Paper) = HighlightBlend.luminance(paperArgb(paper))
@@ -137,14 +139,14 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     fun renderBitmap(
         paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
-        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)), tapes: Boolean = true,
     ): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         tmp.setScale(s, s)
         c.concat(tmp)
-        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx, light)
+        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx, light, tapes = tapes)
         return bmp
     }
 
@@ -154,6 +156,13 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         const val GRID_MM = 5f
         /** Points of slack around clip tests (anti-aliasing, brush tips slightly outside the stored bounds). */
         const val PAD = 2f
+
+        /** Distance between the rows of ruled, grid or dotted paper; 0 = blank. */
+        fun rowStep(paper: Paper): Float = PageLayout.PAGE_W / A4_WIDTH_MM * paper.density.factor * when (paper.style) {
+            PaperStyle.BLANK -> 0f
+            PaperStyle.LINED -> LINE_MM
+            PaperStyle.GRID, PaperStyle.DOTS -> GRID_MM
+        }
 
         /** Whether [s] can touch [clip] (null = everything is visible). */
         fun visible(s: InkStroke, clip: RectF?): Boolean {

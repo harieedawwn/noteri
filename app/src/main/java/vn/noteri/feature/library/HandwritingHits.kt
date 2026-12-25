@@ -26,6 +26,8 @@ class HandwritingSearch(
     val search: suspend (String) -> List<TextHit> = { emptyList() },
     val onOffer: () -> Unit = {},
     val onOpenPage: (docId: String, page: Int) -> Unit = { _, _ -> },
+    /** Search in the typed text documents; works whether or not handwriting is read. */
+    val searchTexts: suspend (String) -> List<TextHit> = { emptyList() },
 ) {
     companion object { val Off = HandwritingSearch() }
 }
@@ -37,13 +39,13 @@ fun hitDocs(hits: List<TextHit>, docs: List<Doc>): List<Pair<Doc, TextHit>> {
 }
 
 @Composable
-fun HandwritingHitRow(doc: Doc, hit: TextHit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun HandwritingHitRow(doc: Doc, hit: TextHit, onClick: () -> Unit, modifier: Modifier = Modifier, page: Boolean = true) {
     val c = NoteriTheme.colors
     Column(
         modifier.fillMaxWidth().background(c.surface, Shapes.card).clickable(onClick = onClick).padding(Space.l),
     ) {
         Text(displayTitle(doc), style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(stringResource(R.string.search_hit_page, hit.pageIndex + 1), style = NoteriTheme.type.caption, color = c.accent, modifier = Modifier.padding(top = Space.xs))
+        if (page) Text(stringResource(R.string.search_hit_page, hit.pageIndex + 1), style = NoteriTheme.type.caption, color = c.accent, modifier = Modifier.padding(top = Space.xs))
         Text(hit.snippet, style = NoteriTheme.type.body, color = c.ink2, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.xs))
     }
 }

@@ -67,7 +67,7 @@ ML Kit handwriting model download (~20 MB, P25).
 - `feature/pdf/` PDF render, tiles, cache · `feature/calibrate/` pen offset screen
 - `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri, `auto/` weekly SAF backup)
 - `feature/recognize/` ML Kit handwriting → FTS4 `page_text` · `feature/capture/` quick-capture popup + QS tile
-- `feature/export/`
+- `feature/export/` pages → PDF/PNG · `feature/text/` text documents (`DocKind.TEXT`): Markdown parser + live editor, "Học", DOCX/PDF writers
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
 - `feature/reminders/` alarms + notifications · `widget/` Glance widgets, config activity, `peek/` popup viewer
 - `feature/intro/` animated logo on cold start · `core/sound/` UI sounds (SoundPool) · logo/sound sources in `assets-src/`
@@ -82,6 +82,8 @@ ML Kit handwriting model download (~20 MB, P25).
 | Ink lands in the wrong place | `core/model/PenOffset.kt`, `feature/editor/input/InputFeed.kt`, `feature/calibrate/` |
 | Lag while writing or zooming | `feature/editor/canvas/` (`TileLayers`, `RenderCache`, `StrokeMeshCache`) |
 | Page opens/closes badly, lost ink | `EditorViewModel.save`, `SaveQueue.kt`, `feature/library/DocTransition.kt` |
+| Typing lag or wrong styling in text documents | `feature/text/` (`MdBuffer`, `MdStyler`, `MdEditText`), `TextPatch.kt` for list and format rules |
+| Tape: where it lands, what a tap does | `feature/editor/tools/TapeTool.kt`, `objects/TapeObject.kt`, `input/InputRouter.kt` (`tapTape`) |
 | Calendar views, gestures, events | `feature/calendar/` (`PeriodPager`, `HoursView`, `drag/`), `core/data/today/CalendarRepository.kt` |
 | Widgets stale or wrong | `widget/WidgetUpdater.kt` (waits while the app is visible), `WidgetRegistry.kt` |
 

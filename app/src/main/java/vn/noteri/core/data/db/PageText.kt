@@ -59,4 +59,12 @@ interface PageTextDao {
     /** [match] is an FTS4 expression such as `body:do* body:an*` (built by `PageTextQuery`). */
     @Query("SELECT rowid, doc, pageIndex, stamp, text, body FROM page_text WHERE body MATCH :match LIMIT :limit")
     suspend fun search(match: String, limit: Int): List<PageText>
+
+    /** [search] in the text documents ([kind] = TEXT) only. */
+    @Query("SELECT rowid, doc, pageIndex, stamp, text, body FROM page_text WHERE body MATCH :match AND doc IN (SELECT id FROM docs WHERE kind = :kind AND deletedAt IS NULL) LIMIT :limit")
+    suspend fun searchKind(match: String, kind: String, limit: Int): List<PageText>
+
+    /** [search] in everything that is not [kind]: handwriting. */
+    @Query("SELECT rowid, doc, pageIndex, stamp, text, body FROM page_text WHERE body MATCH :match AND doc NOT IN (SELECT id FROM docs WHERE kind = :kind) LIMIT :limit")
+    suspend fun searchOther(match: String, kind: String, limit: Int): List<PageText>
 }

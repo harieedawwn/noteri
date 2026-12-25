@@ -48,42 +48,46 @@ import vn.noteri.core.design.isCompactHeight
 import vn.noteri.core.design.components.pressScale
 
 /**
- * "Tạo mới" sheet body (P26): two wide hero tiles (Trang mới, Ghi âm) then a 2×2 grid, each tile tinted by kind
+ * "Tạo mới" sheet body (P26): one wide hero tile (Trang mới) then rows of two, each tile tinted by kind
  * with its own small illustration. Tiles rise and fade in one after another (transform/alpha only); reduced
  * motion shows them at once. The audio tile takes [audioPress] (hold to record) instead of a click.
  */
 @Composable
 fun CreateTiles(
-    onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit,
+    onPage: () -> Unit, onNote: () -> Unit, onPdf: () -> Unit, onImage: () -> Unit, onAudio: () -> Unit, onFolder: () -> Unit, onText: () -> Unit = {},
     audioPress: Modifier? = null, audioRecording: Boolean = false,
 ) {
     val rec = if (audioRecording) R.string.audio_hold_recording else R.string.create_audio
     if (isCompactHeight()) {
-        // Phone landscape: 3×2 compact tiles so all six show without scrolling (QA §I.1).
+        // Phone landscape: two rows of compact tiles so all seven show without scrolling (QA §I.1).
         Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 CreateTile(CreateKind.PAGE, R.string.create_page, R.string.create_page_sub, 0, onClick = onPage, modifier = Modifier.weight(1f), compact = true)
                 CreateTile(CreateKind.AUDIO, rec, R.string.create_audio_sub, 1, onClick = onAudio, press = audioPress, alert = audioRecording, modifier = Modifier.weight(1f), compact = true)
-                CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 2, onClick = onNote, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.TEXT, R.string.create_text, R.string.create_text_sub, 2, onClick = onText, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 3, onClick = onNote, modifier = Modifier.weight(1f), compact = true)
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 3, onClick = onPdf, modifier = Modifier.weight(1f), compact = true)
-                CreateTile(CreateKind.IMAGE, R.string.create_image, R.string.create_image_sub, 4, onClick = onImage, modifier = Modifier.weight(1f), compact = true)
-                CreateTile(CreateKind.FOLDER, R.string.create_folder, R.string.create_folder_sub, 5, onClick = onFolder, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 4, onClick = onPdf, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.IMAGE, R.string.create_image, R.string.create_image_sub, 5, onClick = onImage, modifier = Modifier.weight(1f), compact = true)
+                CreateTile(CreateKind.FOLDER, R.string.create_folder, R.string.create_folder_sub, 6, onClick = onFolder, modifier = Modifier.weight(1f), compact = true)
             }
         }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         CreateTile(CreateKind.PAGE, R.string.create_page, R.string.create_page_sub, 0, hero = true, onClick = onPage)
-        CreateTile(CreateKind.AUDIO, rec, R.string.create_audio_sub, 1, hero = true, onClick = onAudio, press = audioPress, alert = audioRecording)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 2, onClick = onNote, modifier = Modifier.weight(1f))
-            CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 3, onClick = onPdf, modifier = Modifier.weight(1f))
+            CreateTile(CreateKind.AUDIO, rec, R.string.create_audio_sub, 1, onClick = onAudio, press = audioPress, alert = audioRecording, modifier = Modifier.weight(1f))
+            CreateTile(CreateKind.TEXT, R.string.create_text, R.string.create_text_sub, 2, onClick = onText, modifier = Modifier.weight(1f))
         }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            CreateTile(CreateKind.IMAGE, R.string.create_image, R.string.create_image_sub, 4, onClick = onImage, modifier = Modifier.weight(1f))
-            CreateTile(CreateKind.FOLDER, R.string.create_folder, R.string.create_folder_sub, 5, onClick = onFolder, modifier = Modifier.weight(1f))
+            CreateTile(CreateKind.NOTE, R.string.create_note, R.string.create_note_sub, 3, onClick = onNote, modifier = Modifier.weight(1f))
+            CreateTile(CreateKind.PDF, R.string.create_pdf, R.string.create_pdf_sub, 4, onClick = onPdf, modifier = Modifier.weight(1f))
+        }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            CreateTile(CreateKind.IMAGE, R.string.create_image, R.string.create_image_sub, 5, onClick = onImage, modifier = Modifier.weight(1f))
+            CreateTile(CreateKind.FOLDER, R.string.create_folder, R.string.create_folder_sub, 6, onClick = onFolder, modifier = Modifier.weight(1f))
         }
     }
 }

@@ -24,6 +24,19 @@ paper types (Trắng, Kẻ ngang, Ô vuông, Chấm) and sizes, page add/duplica
 editing (setting), palm rejection, pen offset, hover cursor, two-finger undo.
 Giấy note (NOTE kind): small square page, opens in typing mode, text 1.5× larger (old behaviour), handwriting allowed.
 
+Băng che [P39]: opaque strips in 3 paper colours, the only object drawn above the ink. A drag puts one down on the written line, else the
+ruled row, else at the slider's height; a slanted drag slants it. The eraser leaves ink under a closed strip alone. A tap in any tool except tape and eraser lifts or lowers it; ⋯ has "Che lại tất cả" /
+"Mở tất cả". Lifted strips are never saved. In the cursor tool a drag moves a strip and a hold selects it; in the tape tool a tap selects it.
+A pen dot sooner than 0.9 s after a stroke is writing, not a tap. Covers, widgets and the page strip show strips closed; export leaves them out unless "Có băng".
+
+## Text documents [P39] (`feature/text/`)
+- In: "+" → Văn bản (empty, or a .md/.txt file ≤ 2 MB), share, open-with. UTF-8, UTF-16, Windows-1258. The source file is only read.
+- Editor: Markdown source with dimmed marks: `#`–`######`, `**`, `*`/`_`, `` ` ``, ` ``` `, `==che==`, `-`/`*`/`+`, `1.`, `- [ ]`, `>`. Marks never cross a line.
+- Học → Che từ: `==…==` blocks, tap opens one, "Che lại". Học → Gõ lại: pick a heading, write it from memory, "So sánh" marks missing words line by line
+  (text before the first heading is its own part; case, punctuation, line order and old/new tone placement do not count).
+- Out: .docx, PDF (A4, page numbers), .md, .txt. `==che==` becomes highlighted text.
+- Library search finds them by content even when handwriting search is off. No page widget for them.
+
 ## PDF [P06] (docs/spec/pdf.md)
 
 ## Hôm nay [P05] (docs/spec/today.md)

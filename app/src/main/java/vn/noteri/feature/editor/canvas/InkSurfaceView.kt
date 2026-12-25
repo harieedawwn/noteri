@@ -27,6 +27,8 @@ import vn.noteri.feature.editor.input.InputRouter
 import vn.noteri.feature.editor.input.ZoomPan
 import vn.noteri.feature.editor.objects.ImageStore
 import vn.noteri.feature.editor.objects.ObjectContext
+import vn.noteri.feature.editor.objects.ObjectRegistry
+import vn.noteri.feature.editor.objects.TapeState
 import vn.noteri.feature.editor.select.ObjectInput
 import vn.noteri.feature.editor.select.SelectionModel
 import vn.noteri.feature.editor.tools.HoldToShape
@@ -47,6 +49,9 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     /** Shared with the ViewModel (action bar, edits); set before [bind]. */
     var selection = SelectionModel()
     var images: ImageStore? = null
+    /** Which strips of tape are lifted; shared with the ⋯ menu. */
+    var tapes = TapeState().also { it.onChange = ::invalidate }
+        set(v) { field = v; v.onChange = ::invalidate }
     /** Set from Compose on every recomposition: a no-op unless something changed (QA §I.6.6). */
     var config = SurfaceConfig()
         set(v) {
@@ -54,7 +59,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             val old = field
             if (old.kind != v.kind) {
                 objectInput.clearGhost()
-                if (v.kind != ToolKind.LASSO && v.kind != ToolKind.CURSOR && v.kind != ToolKind.MIND && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
+                if (v.kind != ToolKind.LASSO && v.kind != ToolKind.CURSOR && v.kind != ToolKind.MIND && v.kind != ToolKind.TAPE && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
             }
             field = v
             if (old.ink != v.ink || old.argb != v.argb || old.size != v.size || old.smoothing != v.smoothing) brush = null
@@ -96,7 +101,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override fun invalidate() = this@InkSurfaceView.invalidate()
     }
     private val eraser = SurfaceEraser(eraserHost, transform, { doc }, { layout }, { callbacks }, { config.eraserRadius }, { config.eraserWhole },
-        { cache }, { aimed(downStylus) })
+        { cache }, { aimed(downStylus) }, { p, x, y -> doc?.objects(p)?.let { TapeState.at(it, x, y, 0f) }?.let { it.id !in tapes.lifted } == true })
     private val objectHost = object : ObjectInput.Host {
         override val doc get() = this@InkSurfaceView.doc
         override val layout get() = this@InkSurfaceView.layout
@@ -107,6 +112,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override val density get() = this@InkSurfaceView.density
         override val renderer get() = vector
         override val objectContext get() = objectCtx
+        override val tapes get() = this@InkSurfaceView.tapes
+        override val rowStep get() = if (backdrop != null) 0f else PageRenderer.rowStep(paper)
         override fun pageAt(sx: Float, sy: Float) = this@InkSurfaceView.pageAt(sx, sy)
         override fun offset(stylus: Boolean) = this@InkSurfaceView.aimed(stylus)
         override fun invalidateView() = invalidate()
@@ -266,7 +273,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     }
 
     /**
-     * Paper → PDF/photo → objects → highlighter layer → pen ink, from the page cache ([TileLayers]: tiles rendered
+     * Paper → PDF/photo → objects → highlighter layer → pen ink → tape; all but the tape from the page cache ([TileLayers]: tiles rendered
      * off the main thread at the settled zoom bucket). On PDF/photo pages the highlighter is drawn here, between the
      * backdrop and the ink layer, so it blends with the page below; only the visible highlights, in a layer no
      * bigger than they are.
@@ -292,6 +299,14 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             canvas.restore()
         }
         cache.draw(canvas, f)
+        val objects = source.objects(p)
+        if (objects.isNotEmpty()) {
+            canvas.save()
+            canvas.clipRect(f.l, f.t, f.r, f.b)
+            canvas.concat(f.toScreen)
+            ObjectRegistry.drawOver(canvas, objects, objectCtx, tapes.lifted)
+            canvas.restore()
+        }
         canvas.drawRect(f.l, f.t, f.r, f.b, pagePaint)
     }
 
@@ -347,6 +362,18 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (callbacks?.gesture(action) == true) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
     }
     override fun stylusSeen() { callbacks?.stylusSeen() }
+    override fun tapTape(sx: Float, sy: Float, stylus: Boolean): Boolean {
+        val d = doc ?: return false
+        hoverPt[0] = sx; hoverPt[1] = sy
+        aimed(stylus)?.mapPoints(hoverPt)
+        val p = pageAt(hoverPt[0], hoverPt[1])
+        if (p !in 0 until d.pageCount) return false
+        // A pen dot right beside a strip is writing; a finger is blunter.
+        val pad = if (stylus) 0f else px(EditorTokens.tapeReach) / transform.scale
+        val o = TapeState.at(d.objects(p), transform.toWorldX(hoverPt[0]), transform.toWorldY(hoverPt[1]) - layout.top(p), pad) ?: return false
+        tapes.toggle(o.id)
+        return true
+    }
     override fun drawing(active: Boolean) {
         if (active) { hoverRing.hide(); removeCallbacks(hideHover) }
         callbacks?.drawing(active)

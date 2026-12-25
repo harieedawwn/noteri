@@ -30,6 +30,7 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
     @Composable
     override fun Thumbnail(doc: Doc, modifier: Modifier) {
         if (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE) return PdfThumbnails.Thumbnail(c, doc, modifier)
+        if (doc.kind == DocKind.TEXT) return vn.noteri.feature.text.TextCover.Thumbnail(c, doc, modifier)
         if (doc.kind != DocKind.NOTEBOOK && doc.kind != DocKind.NOTE) return PaperThumbnails.Thumbnail(doc, modifier)
         val b = rememberCover(doc) { load(c, doc) }
         if (b == null) PaperThumbnails.Thumbnail(doc, modifier)

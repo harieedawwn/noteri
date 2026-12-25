@@ -24,9 +24,14 @@ class LibraryRepository(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     val folders: Flow<List<Folder>> = db.folders().observeAll().map { l -> l.map { it.toModel() } }
-    val docs: Flow<List<Doc>> = db.docs().observeAll().map { l -> l.map { it.toModel() } }
+    val docs: Flow<List<Doc>> = db.docs().observeAll().map { l -> l.map { it.toModel() }.onEach(::remember) }
 
-    suspend fun getDoc(id: String): Doc? = db.docs().get(id)?.toModel()
+    private val kinds = java.util.concurrent.ConcurrentHashMap<String, DocKind>()
+    private fun remember(d: Doc) { kinds[d.id] = d.kind }
+    /** The kind of a doc seen in this process, without a database read (which screen a tap opens); null = ask [getDoc]. */
+    fun kindNow(id: String): DocKind? = kinds[id]
+
+    suspend fun getDoc(id: String): Doc? = db.docs().get(id)?.toModel()?.also(::remember)
 
     suspend fun createDoc(kind: DocKind, title: String, paper: Paper, folderId: String? = null): Doc = io {
         val now = clock()
@@ -37,6 +42,7 @@ class LibraryRepository(
             db.pages().upsertAll(listOf(PageEntity(doc.id, 0, PAGE_W, PAGE_W / paper.aspect, "paper")))
         }
         files.writeMeta(doc)
+        remember(doc)
         doc
     }
 
@@ -87,6 +93,7 @@ class LibraryRepository(
         }
         files.copyDoc(id, copy.id)
         files.writeMeta(copy)
+        remember(copy)
         copy
     }
 

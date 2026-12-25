@@ -83,7 +83,7 @@ fun BrushPanel(
                 Row(Modifier.weight(1f).then(if (few) Modifier else Modifier.edgeFade(scroll).horizontalScroll(scroll))) {
                     for (col in line) SwatchDot(col, col == cur.argb, if (few) Modifier.weight(1f) else Modifier) { set(cur.copy(argb = col)) }
                 }
-                MoreColors(more) { more = !more }
+                if (tool.kind != ToolKind.TAPE) MoreColors(more) { more = !more }
             }
             if (more) {
                 FlowRow { for (col in EXTRA) SwatchDot(col, col == cur.argb) { set(cur.copy(argb = col)) } }

@@ -112,7 +112,7 @@ fun SearchHost(vm: LibraryViewModel, onBack: () -> Unit, onOpenDoc: (String) -> 
     val prefs by container.settings.flow.collectAsState(vn.noteri.feature.settings.AppPrefs())
     var consent by remember { androidx.compose.runtime.mutableStateOf(false) }
     val hw = remember(prefs.recognize, onOpenPage) {
-        HandwritingSearch(prefs.recognize == 1, prefs.recognize == 0, container.recognition::search, { consent = true }, onOpenPage)
+        HandwritingSearch(prefs.recognize == 1, prefs.recognize == 0, container.recognition::search, { consent = true }, onOpenPage, container.texts::search)
     }
     SearchScreen(data, columns, onBack, actions, hw)
     if (consent) vn.noteri.feature.recognize.RecognizeConsentSheet(onAgree = { consent = false; container.recognition.enable() }, onLater = { consent = false })

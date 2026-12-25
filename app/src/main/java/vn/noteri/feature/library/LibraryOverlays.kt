@@ -47,6 +47,7 @@ sealed interface Target {
 sealed interface Overlay {
     data object Create : Overlay
     data object NewPage : Overlay
+    data object NewText : Overlay
     data object NewFolder : Overlay
     data class Menu(val target: Target) : Overlay
     data class Rename(val target: Target) : Overlay
@@ -91,6 +92,7 @@ fun LibraryOverlays(
     val ov = state.current
     val imageFailed = stringResource(R.string.image_failed)
     val imageImport = rememberImageDocImport(parentId, { state.close(); onOpen(it) }, { state.close(); state.message = imageFailed })
+    val openText = vn.noteri.feature.text.rememberTextOpen(parentId, onOpen) { state.message = it }
     val backupAppCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val backup = remember { (backupAppCtx as vn.noteri.App).container.backup }
     vn.noteri.feature.backup.BackupDialogs(backup, backup.ui.collectAsState().value)
@@ -117,7 +119,12 @@ fun LibraryOverlays(
                 onImage = { state.open(Overlay.ImageSource) },
                 onAudio = { state.open(Overlay.Record()) },
                 onFolder = { state.open(Overlay.NewFolder) },
+                onText = { state.open(Overlay.NewText) },
             )
+        }
+        Overlay.NewText -> NoteriSheet(state::close, stringResource(R.string.create_text)) {
+            ActionRow(NoteriIcons.Plus, stringResource(R.string.text_new_blank), { state.close(); vm.createText(parentId, onOpen) })
+            ActionRow(NoteriIcons.File, stringResource(R.string.text_open_file), { state.close(); openText() })
         }
         Overlay.ImageSource -> vn.noteri.feature.editor.tools.ImageSourceSheet(
             { state.close(); imageImport.pickGallery() }, { state.close(); imageImport.takePhoto() }, state::close,
@@ -192,11 +199,13 @@ private fun MenuRows(t: Target, name: String, state: OverlayState, vm: LibraryVi
     when (t) {
         is Target.OfDoc -> Column {
             ActionRow(NoteriIcons.Pen, stringResource(R.string.action_rename), { state.open(Overlay.Rename(t)) })
-            ActionRow(NoteriIcons.Palette, stringResource(R.string.action_paper), { state.open(Overlay.PaperOf(t.doc)) })
+            val typed = t.doc.kind == vn.noteri.core.model.DocKind.TEXT
+            if (!typed) ActionRow(NoteriIcons.Palette, stringResource(R.string.action_paper), { state.open(Overlay.PaperOf(t.doc)) })
             ActionRow(NoteriIcons.Copy, stringResource(R.string.action_duplicate), { state.close(); vm.duplicate(t.doc) })
             ActionRow(NoteriIcons.Move, stringResource(R.string.action_move), { state.open(Overlay.MoveOf(t)) })
             if (t.doc.folderId != null) ActionRow(NoteriIcons.ArrowUp, stringResource(R.string.action_move_up), { state.close(); vm.moveUp(t.doc) { p -> state.message = movedMsg(p) } })
-            ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), {
+            // Widgets draw pages; a text document has none.
+            if (!typed) ActionRow(NoteriIcons.Pin, stringResource(R.string.action_pin), {
                 state.close()
                 scope.launch { if (!vn.noteri.widget.WidgetPinner.pin(context, t.doc)) state.message = unsupported }
             })

@@ -28,7 +28,7 @@ fun ToolPanel(ui: EditorUi, layout: DockLayout, onBrush: (BrushPref) -> Unit, ac
         MindPanel(ui.brushFor(tool), ui.mindEdge, ui.selection?.mindNodes?.let { it > 0 } == true, onBrush, actions.onMindEdge) { actions.onSelection(SelAction.TIDY); onClose() }
         return
     }
-    BrushPanel(tool, ui.brushFor(tool), onBrush, BrushColors(ui.ink.recentColors, ui.ink.savedColors, actions.onToggleSaved), ui.ink.eraserWhole, actions.onEraserWhole)
+    BrushPanel(tool, ui.brushFor(tool), onBrush, if (tool.kind == ToolKind.TAPE) BrushColors() else BrushColors(ui.ink.recentColors, ui.ink.savedColors, actions.onToggleSaved), ui.ink.eraserWhole, actions.onEraserWhole)
     if (tool.kind != ToolKind.INK) return
     val key = ui.dockKey(layout)
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {

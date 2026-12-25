@@ -36,7 +36,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /** What a create tile shows. Art is flat shapes in fractions of the canvas size (no raw dp). */
-enum class CreateKind { PAGE, AUDIO, NOTE, PDF, IMAGE, FOLDER }
+enum class CreateKind { PAGE, AUDIO, NOTE, PDF, IMAGE, FOLDER, TEXT }
 
 fun CreateKind.tint(t: CreateTones): Color = when (this) {
     CreateKind.PAGE -> t.page
@@ -45,6 +45,7 @@ fun CreateKind.tint(t: CreateTones): Color = when (this) {
     CreateKind.PDF -> t.pdf
     CreateKind.IMAGE -> t.image
     CreateKind.FOLDER -> t.folder
+    CreateKind.TEXT -> t.text
 }
 
 /**
@@ -70,6 +71,7 @@ fun CreateArt(kind: CreateKind, modifier: Modifier, live: Boolean = true) {
             CreateKind.PDF -> pdf(t, measurer, tag, tagStyle)
             CreateKind.IMAGE -> image(path, t)
             CreateKind.FOLDER -> folder(t)
+            CreateKind.TEXT -> text(t)
         }
     }
 }
@@ -159,6 +161,19 @@ private fun DrawScope.image(path: Path, t: CreateTones) {
     path.lineTo(o.x + s.width * 0.72f, o.y + s.height * 0.54f)
     path.lineTo(o.x + s.width * 0.9f, o.y + s.height * 0.8f)
     drawPath(path, t.image, style = Stroke(w * 0.06f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+}
+
+/** Typed lines with one word covered. */
+private fun DrawScope.text(t: CreateTones) {
+    val w = size.width; val h = size.height
+    drawRoundRect(t.slate, Offset(w * 0.12f, h * 0.06f), Size(w * 0.76f, h * 0.88f), r(0.12f))
+    val sw = w * 0.05f
+    drawLine(t.text, Offset(w * 0.25f, h * 0.24f), Offset(w * 0.56f, h * 0.24f), sw * 1.5f, StrokeCap.Round)
+    for (i in 0 until 3) {
+        val y = h * (0.42f + i * 0.17f)
+        drawLine(t.paperLine, Offset(w * 0.25f, y), Offset(w * (if (i == 2) 0.55f else 0.75f), y), sw, StrokeCap.Round)
+    }
+    drawRoundRect(t.text, Offset(w * 0.46f, h * 0.53f), Size(w * 0.32f, h * 0.12f), r(0.03f))
 }
 
 private fun DrawScope.folder(t: CreateTones) {
