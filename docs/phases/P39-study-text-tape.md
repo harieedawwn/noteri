@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-25T02:03Z
 Needs: P37, P38
 Touches: app/src/main/java/vn/noteri/feature/text/**, app/src/main/java/vn/noteri/feature/editor/objects/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/canvas/**, app/src/main/java/vn/noteri/feature/export/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/**, app/src/main/java/vn/noteri/nav/**, app/src/main/AndroidManifest.xml, app/src/main/res/values/**
 Model: Opus 5.6 · low — crosses many modules but the behaviour is fully specified
