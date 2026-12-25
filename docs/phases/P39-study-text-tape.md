@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-25T02:03Z
+Status: DONE
 Needs: P37, P38
 Touches: app/src/main/java/vn/noteri/feature/text/**, app/src/main/java/vn/noteri/feature/editor/objects/**, app/src/main/java/vn/noteri/feature/editor/tools/**, app/src/main/java/vn/noteri/feature/editor/canvas/**, app/src/main/java/vn/noteri/feature/export/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/**, app/src/main/java/vn/noteri/nav/**, app/src/main/AndroidManifest.xml, app/src/main/res/values/**
 Model: Opus 5.6 · low — crosses many modules but the behaviour is fully specified
@@ -42,7 +42,7 @@ exports to Word or PDF. On handwritten pages and PDFs a "Băng che" tool hides f
 - [x] Unit tests: tape codec round-trip, hit test, drawn after strokes (pixel test), covered again on reopen
 - [x] Typing test: one character in a 50,000-character doc restyles only its paragraph
 - [x] Contact sheet: editor, both study modes, tape closed/open on a formula page and a PDF, export sheet, light + dark, 360 dp
-- [ ] CI green, `[deploy]`, release/notes.md rewritten
+- [x] CI green, `[deploy]`, release/notes.md rewritten
 
 ## Not now
 - Tables, images inside text docs, spaced-repetition schedules, LaTeX rendering
@@ -72,3 +72,10 @@ exports to Word or PDF. On handwritten pages and PDFs a "Băng che" tool hides f
 
 **Not tested**: a real device: Vietnamese keyboards (Telex composing), a pen on tape, share/open-with from other apps, Word itself (python-docx and LibreOffice read the
 file), PDF bytes (Robolectric's PdfDocument is a stub; the page drawing is tested).
+
+### Báo cáo
+Đã làm: văn bản .md/.txt (soạn, Học, tìm, xuất Word/PDF/.md/.txt), Băng che, soát P37–P39 và sửa 8 lỗi.
+Đã kiểm tra: test trên máy build, sheet ảnh, python-docx và LibreOffice đọc file Word, CI xanh ở 1bccffa, bản 2.0.95 phát hành 2026-12-25 02:39 UTC.
+Chưa thử được: máy thật, bàn phím tiếng Việt, bút thật trên băng, chia sẻ từ app khác, Microsoft Word, file PDF xuất ra.
+Cậu cần làm: cập nhật app; gõ thử văn bản dài; thử băng che bằng bút; chia sẻ một file .md vào Noteri; mở file Word và PDF đã xuất.
+Tiếp theo: không còn phase nào sẵn sàng.
