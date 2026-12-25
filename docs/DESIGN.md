@@ -2,7 +2,7 @@
 
 ## v3 changes (override anything below that disagrees)
 - Tabs are "Thư viện" and "Lịch" (the Hôm nay page is replaced by the calendar, docs/spec/v3/calendar.md).
-- Editor dock: Con trỏ, Bút, Bút đánh dấu, Tẩy, Chữ, Ảnh, Giấy note, Sơ đồ tư duy. No "Bút dạ". New pages open in cursor
+- Editor dock (any edge or floating, moved by its grip): Con trỏ, favourite pens, Tẩy, Chữ, Ảnh, Giấy note, Sơ đồ tư duy. No "Bút dạ". New pages open in cursor
   mode with the compact dock. Popups use theme ink colours (never hardcoded black).
 - Settings home is a live bento of tiles (docs/spec/v3/settings-themes.md, artboard SettingsV3); no phone-style list.
 - Modes: Sáng, Dịu, Tối, Theo máy; 12 unnamed palettes with light "bonus" desk patterns + a pure-hue slider.
@@ -40,7 +40,7 @@ The user's words: giống app xịn như Apple Music, nhìn expensive, gọn, b�
   PDF: small black "PDF" tag bottom-left. No coloured pills, no folded corners.
 - Hôm nay: gear → large title "Hôm nay" + date line → week strip (days the user coloured show that colour; today
   accent) → cards (Lịch, Ghi nhanh, Đếm ngược, Việc cần làm…), radius 20, no tape, no rotation.
-- Editor: content edge to edge; top bar = back, title, page counter; floating material tool dock at the bottom.
+- Editor: content edge to edge; top bar = back, title, page counter; floating material tool dock, at the bottom until the user moves it.
 - Settings: grouped list like iOS Settings (rows with a leading tinted icon tile, chevron), sections:
   Giao diện, Viết và vẽ, Hôm nay và thông báo, Widget, Sao lưu, Ứng dụng (cập nhật, phiên bản, quyền).
 

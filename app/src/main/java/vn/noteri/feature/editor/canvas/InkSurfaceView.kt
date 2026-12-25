@@ -20,6 +20,7 @@ import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.input.InkInput
+import vn.noteri.feature.editor.input.TiltAim
 import vn.noteri.feature.editor.input.WritingFeel
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.input.InputRouter
@@ -95,7 +96,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override fun invalidate() = this@InkSurfaceView.invalidate()
     }
     private val eraser = SurfaceEraser(eraserHost, transform, { doc }, { layout }, { callbacks }, { config.eraserRadius }, { config.eraserWhole },
-        { cache }, { offset(downStylus) })
+        { cache }, { aimed(downStylus) })
     private val objectHost = object : ObjectInput.Host {
         override val doc get() = this@InkSurfaceView.doc
         override val layout get() = this@InkSurfaceView.layout
@@ -107,7 +108,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override val renderer get() = vector
         override val objectContext get() = objectCtx
         override fun pageAt(sx: Float, sy: Float) = this@InkSurfaceView.pageAt(sx, sy)
-        override fun offset(stylus: Boolean) = this@InkSurfaceView.offset(stylus)
+        override fun offset(stylus: Boolean) = this@InkSurfaceView.aimed(stylus)
         override fun invalidateView() = invalidate()
     }
     private val objectInput = ObjectInput(objectHost, android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat())
@@ -129,6 +130,12 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val hideHover = Runnable { hoverRing.hide() }
     private val settleRunnable = Runnable { settled = true; invalidate() }
     private var lastFrameNs = 0L; private var frameMs = 0f
+
+    /** Lean-following matrix for what is not ink: eraser and object tools ([aim]), hover ring ([hoverAim]). */
+    private val aim = TiltAim(); private val hoverAim = TiltAim()
+    private var aimM: Matrix? = null
+    /** A finger or pen touched the page (the tool popover closes); the touch itself goes on as usual. */
+    var onTouched: (() -> Unit)? = null
 
     private val loc = IntArray(2)
     private val hoverPt = FloatArray(2)
@@ -304,7 +311,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (doc == null) return false
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) downStylus = InputRouter.isStylus(event, 0)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            downStylus = InputRouter.isStylus(event, 0)
+            aimM = aim.begin(offset(downStylus), tilt(downStylus), event, 0)
+            onTouched?.invoke()
+        } else aimM = aim.next(event, 0)
         eraser.cancelNext = event.actionMasked == MotionEvent.ACTION_CANCEL
         router.onTouch(event)
         return true
@@ -316,7 +327,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         when (event.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> {
                 hoverPt[0] = event.x; hoverPt[1] = event.y
-                if (stylusOn) stylusM.mapPoints(hoverPt)
+                val m = if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) hoverAim.begin(offset(true), tilt(true), event, 0) else hoverAim.next(event, 0)
+                m?.mapPoints(hoverPt)
                 removeCallbacks(hideHover)
                 hoverRing.show(hoverPt[0], hoverPt[1], px(EditorTokens.hoverRing), px(EditorTokens.hoverStroke), config.accentArgb)
             }
@@ -355,6 +367,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     }
 
     override fun offset(stylus: Boolean): Matrix? = if (stylus) stylusM.takeIf { stylusOn } else fingerM.takeIf { fingerOn }
+
+    override fun tilt(stylus: Boolean) = (if (stylus) config.stylusOffset else config.fingerOffset).activeTilt
+
+    /** [offset] of the touch in progress, moved with the pen's lean. */
+    private fun aimed(stylus: Boolean): Matrix? = if (stylus == downStylus) aimM else offset(stylus)
 
     override fun brush(): Brush = brush ?: Brushes.create(config.ink, config.argb, config.size,
         Brushes.epsilon(config.smoothing)).also { brush = it }

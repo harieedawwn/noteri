@@ -33,7 +33,8 @@ import vn.noteri.feature.editor.EditorUi
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.tools.PenTool
-import vn.noteri.feature.editor.ui.BrushSheet
+import vn.noteri.feature.editor.ui.BrushColors
+import vn.noteri.feature.editor.ui.BrushPanel
 import vn.noteri.core.data.settings.BrushPref
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.PageInk
@@ -115,7 +116,7 @@ class P32ScreenshotTest {
     @Test @Config(qualifiers = "w851dp-h393dp-land-xxhdpi") fun createDarkLandscape() = shot("p32_create_dark_land", Tone.Dark, font = 1.3f) { create() }
     @Test @Config(qualifiers = "w393dp-h851dp-port-xxhdpi") fun createPalettePortrait() = shot("p32_create_palette_port", Tone.Light, palette = 7) { create() }
     @Test @Config(qualifiers = "w851dp-h393dp-land-xxhdpi") fun brushLandscape() = shot("p32_brush_land") {
-        BrushSheet(PenTool, BrushPref(0, 4f), listOf(1, 2, 3), {}, {})
+        BrushPanel(PenTool, BrushPref(0, 4f), {}, BrushColors(recent = listOf(1, 2, 3)))
     }
     @Test @Config(qualifiers = "w851dp-h393dp-land-xxhdpi") fun settingsEndLandscape() = shot("p32_settings_end_land", Tone.Light, palette = 3,
         after = { repeat(4) { rule.onRoot().performTouchInput { swipeUp() } } }) {

@@ -13,22 +13,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,8 +36,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
@@ -47,17 +43,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import vn.noteri.App
 import vn.noteri.R
+import vn.noteri.core.data.settings.InkSettings
 import vn.noteri.core.design.EditorTokens
-import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.StatusColors
 import vn.noteri.core.design.components.IconTapBack
 import vn.noteri.core.design.components.UndoSnack
 import vn.noteri.core.design.components.pressScale
+import vn.noteri.core.model.LeanSample
+import vn.noteri.core.model.PenGrips
 import vn.noteri.core.model.PenOffset
+import vn.noteri.feature.editor.input.TiltAim
+import vn.noteri.feature.editor.ui.PanelAction
+import vn.noteri.feature.settings.SettingsSwitch
 
 /**
  * Route entry. Every change is saved at once ([onSave] runs on the app scope, so it survives leaving the screen);
@@ -67,12 +67,16 @@ import vn.noteri.core.model.PenOffset
 fun CalibrateHost(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val container = (ctx.applicationContext as App).container
-    var loaded by remember { mutableStateOf<Pair<PenOffset, PenOffset>?>(null) }
-    LaunchedEffect(Unit) { container.inkPrefs.flow.first().let { loaded = it.stylusOffset to it.fingerOffset } }
-    val l = loaded ?: return Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg))
-    CalibrateContent(l.first, l.second, onBack, onSave = { stylus, offset ->
-        container.appScope.launch { container.inkPrefs.setOffset(stylus, offset) }
-    })
+    val prefs = container.inkPrefs
+    val ink = prefs.flow.collectAsState(null).value ?: return Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg))
+    var tab by rememberSaveable { mutableStateOf(ink.stylusSeen) }
+    // Another rotation or grip = another offset: the screen starts over with that one.
+    key(ink.rotation, ink.stylusGrips.active, ink.fingerGrips.active) {
+        CalibrateContent(ink.stylusOffset, ink.fingerOffset, onBack, onSave = { stylus, offset ->
+            container.appScope.launch { prefs.setOffset(stylus, offset) }
+        }, ink = ink, startStylus = tab, onTab = { tab = it },
+            onGrips = { stylus, change -> container.appScope.launch { prefs.editGrips(stylus, change) } })
+    }
 }
 
 /** Offset as it is stored: identity = off. */
@@ -89,11 +93,18 @@ fun CalibrateContent(
     preset: List<Offset> = emptyList(),
     /** Screenshot tests: start on this step (0 tap, 1 fine-tune, 2 try); null = by the saved offset. */
     startStep: Int? = null,
+    /** Grips and rotation; null hides them (tests). */
+    ink: InkSettings? = null,
+    startStylus: Boolean = false,
+    onTab: (Boolean) -> Unit = {},
+    onGrips: (stylus: Boolean, (PenGrips) -> PenGrips) -> Unit = { _, _ -> },
+    /** Screenshot tests: open on the tilt step with this live lean. */
+    leanPreset: Pair<LeanSession, Offset>? = null,
 ) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
     val density = LocalDensity.current
-    var stylus by remember { mutableStateOf(false) }
+    var stylus by remember { mutableStateOf(startStylus) }
     var detected by remember { mutableStateOf<Boolean?>(null) }
     // What each tab last saved: switching tabs must show these, not the values the screen was opened with.
     var latestStylus by remember { mutableStateOf(stylusSaved) }
@@ -101,8 +112,15 @@ fun CalibrateContent(
     var offset by remember(stylus) { mutableStateOf(if (stylus) latestStylus else latestFinger) }
     var lastSaved by remember(stylus) { mutableStateOf(offset) }
     var touched by remember { mutableStateOf(false) }
-    var measuring by remember(stylus) { mutableStateOf(startStep?.let { it == 0 } ?: offset.isIdentity) }
+    var measuring by remember(stylus) { mutableStateOf(startStep?.let { it == 0 } ?: (offset.isIdentity || (ink != null && borrowed(ink, stylus)))) }
     var wrote by remember(stylus) { mutableStateOf(startStep == 2) }
+    var leaning by remember(stylus) { mutableStateOf(leanPreset?.first) }
+    /** Whether the pen reports tilt; null until it has touched all five targets. */
+    var tiltKnown by remember(stylus) { mutableStateOf(if (offset.tilt != null || leanPreset != null) true else null) }
+    /** The tilt step ended without a correction. */
+    var flat by remember(stylus) { mutableStateOf(false) }
+    val leans = remember(stylus) { arrayOfNulls<Offset>(CalibrationSession.LAYOUT.size) }
+    val pxPerMm = LocalContext.current.resources.displayMetrics.xdpi / MM_PER_INCH
     var closing by remember { mutableStateOf(false) }
     var board by remember { mutableStateOf(IntSize.Zero) }
     var boardPos by remember { mutableStateOf(Offset.Zero) }
@@ -135,145 +153,94 @@ fun CalibrateContent(
     fun change(next: PenOffset) { offset = next; touched = true }
     LaunchedEffect(closing) { if (closing) { delay(DONE_SNACK_MS); onBack() } }
 
-    val step = when { measuring -> 0; wrote -> 2; else -> 1 }
+    /** Five targets done: v1 is ready; a pen that reports tilt goes on to the four leans. */
+    fun measured() {
+        val base = session.fit(boardPos.x, boardPos.y)
+        val five = session.samples(boardPos.x, boardPos.y).mapIndexed { i, s -> LeanSample(s, leans[i]?.x ?: 0f, leans[i]?.y ?: 0f) }
+        change(base); measuring = false
+        tiltKnown = stylus && LeanSession.reportsTilt(five)
+        if (tiltKnown == true) leaning = LeanSession(base, five, pxPerMm)
+    }
+    fun leaned(s: LeanSession) {
+        val t = s.fit()
+        if (t != null) change(offset.copy(tilt = t)) else flat = true
+        leaning = null
+    }
+
+    val step = when { leaning != null -> CalStep.LEAN; measuring -> CalStep.TAP; wrote -> CalStep.TRY; else -> CalStep.FINE }
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        CalibrateFrame(header = {
             Row(Modifier.padding(horizontal = Space.s), verticalAlignment = Alignment.CenterVertically) {
                 IconTapBack(onBack = { flush(); onBack() })
                 Text(stringResource(R.string.settings_calibrate), style = type.headline, color = c.ink, modifier = Modifier.weight(1f))
-                if (lastSaved == offset && (touched || !offset.isIdentity)) SavedChip(Modifier.padding(end = Space.m))
+                if (lastSaved == offset && (touched || (!offset.isIdentity && (ink == null || !borrowed(ink, stylus))))) SavedChip(Modifier.padding(end = Space.m))
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
-                verticalArrangement = Arrangement.spacedBy(Space.l)) {
-                Segmented(stylus) { flush(); stylus = it }
-                DetectChip(detected)
-                Steps(step)
-                if (measuring) {
-                    Board(session, targets, Offset.Zero, stylus,
-                        Modifier.onGloballyPositioned { board = it.size; boardPos = it.positionInWindow() }
-                            .pointerInteropFilter { ev ->
-                                if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
-                                    val i = ev.actionIndex
-                                    detected = isStylus(ev, i)
-                                    session.tap(ev.getX(i), ev.getY(i), ev.eventTime)
-                                    if (session.done) { change(session.fit(boardPos.x, boardPos.y)); measuring = false }
-                                    tick++
-                                }
-                                true
-                            })
-                } else {
-                    Box(Modifier.onGloballyPositioned { padPos = it.positionInWindow() }) {
-                        TryPad(stringResource(R.string.cal_try_here), offset, { padPos }, onDrawn = { wrote = true }, onTool = { detected = it })
+        }, controls = {
+            InputTabs(stylus) { flush(); stylus = it; onTab(it) }
+            if (ink != null) GripRow(ink, stylus, onPick = { i -> flush(); onGrips(stylus) { it.use(i) } }, onRename = { i, n -> onGrips(stylus) { it.renamed(i, n) } })
+            DetectChip(detected, if (detected == false) false else tiltKnown, flat, ink?.let { missingText(it, stylus) }?.takeIf { !touched })
+            Steps(step, tilt = stylus && tiltKnown == true)
+        }, board = { room ->
+            val lean = leaning
+            if (lean != null) {
+                LeanBoard(lean, onDone = { leaned(lean) }, live = leanPreset?.second, room)
+            } else if (measuring) {
+                Board(session, targets, Offset.Zero, stylus,
+                    Modifier.onGloballyPositioned { board = it.size; boardPos = it.positionInWindow() }
+                        .pointerInteropFilter { ev ->
+                            if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+                                val i = ev.actionIndex
+                                detected = isStylus(ev, i)
+                                session.tap(ev.getX(i), ev.getY(i), ev.eventTime)
+                                leans[session.measured - 1] = Offset(TiltAim.leanX(ev, i), TiltAim.leanY(ev, i))
+                                if (session.done) measured()
+                                tick++
+                            }
+                            true
+                        }, room)
+            } else {
+                Box(Modifier.onGloballyPositioned { padPos = it.positionInWindow() }) {
+                    TryPad(stringResource(R.string.cal_try_here), offset, { padPos }, onDrawn = { wrote = true }, onTool = { detected = it }, size = room)
+                }
+            }
+        }, below = {
+            if (leaning != null) PanelAction(stringResource(R.string.cal_lean_skip)) { leaning = null }
+            else if (!measuring) {
+                offset.tilt?.let { t ->
+                    Row(Modifier.fillMaxWidth().background(c.surface, Shapes.card).padding(horizontal = Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.cal_tilt_switch), style = type.body, color = c.ink, modifier = Modifier.weight(1f))
+                        SettingsSwitch(t.on) { change(offset.copy(tilt = t.copy(on = it))) }
                     }
-                    TryLegend(stringResource(R.string.cal_legend_raw), stringResource(R.string.cal_legend_fixed))
-                    Row(
-                        Modifier.fillMaxWidth().background(c.surface, Shapes.card).padding(Space.l),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l),
-                    ) {
-                        FineTunePad(listOf(stringResource(R.string.cal_up), stringResource(R.string.cal_down),
-                            stringResource(R.string.cal_left), stringResource(R.string.cal_right))) { dx, dy -> change(offset.nudged(dx, dy)) }
-                        Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                            Readout(stringResource(R.string.cal_horizontal), offset.shiftX(centre.x, centre.y))
-                            Readout(stringResource(R.string.cal_vertical), offset.shiftY(centre.x, centre.y))
-                            Text(stringResource(R.string.cal_reset_zero), style = type.label.copy(fontWeight = FontWeight.SemiBold), color = c.danger,
-                                modifier = Modifier.heightIn(min = Sizes.touchMin).pressScale({ change(PenOffset.Identity) }, role = Role.Button)
-                                    .padding(vertical = Space.m))
-                        }
+                }
+                TryLegend(stringResource(R.string.cal_legend_raw), stringResource(R.string.cal_legend_fixed))
+                Row(
+                    Modifier.fillMaxWidth().background(c.surface, Shapes.card).padding(Space.l),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l),
+                ) {
+                    FineTunePad(listOf(stringResource(R.string.cal_up), stringResource(R.string.cal_down),
+                        stringResource(R.string.cal_left), stringResource(R.string.cal_right))) { dx, dy -> change(offset.nudged(dx, dy)) }
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                        Readout(stringResource(R.string.cal_horizontal), offset.shiftX(centre.x, centre.y))
+                        Readout(stringResource(R.string.cal_vertical), offset.shiftY(centre.x, centre.y))
+                        Text(stringResource(R.string.cal_reset_zero), style = type.label.copy(fontWeight = FontWeight.SemiBold), color = c.danger,
+                            modifier = Modifier.heightIn(min = Sizes.touchMin).pressScale({ change(PenOffset.Identity) }, role = Role.Button)
+                                .padding(vertical = Space.m))
                     }
                 }
             }
+        }, buttons = {
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                 Button(stringResource(R.string.cal_redo), primary = false) {
-                    session.reset(); change(PenOffset.Identity); measuring = true; wrote = false; tick++
+                    session.reset(); change(PenOffset.Identity); measuring = true; leaning = null; flat = false; wrote = false; tick++
                 }
                 Button(stringResource(R.string.cal_done), primary = true, Modifier.weight(1f)) { flush(); closing = true }
             }
-        }
+        })
         if (closing) UndoSnack(stringResource(R.string.cal_applied), null, {}, {},
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = EditorTokens.actionHeight + Space.xxl))
     }
 }
 
-@Composable
-private fun SavedChip(modifier: Modifier = Modifier) {
-    val s = StatusColors.on
-    Row(modifier.height(Space.xl + Space.xs).background(s.bg, Shapes.capsule).padding(horizontal = Space.m),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Icon(NoteriIcons.Check, null, tint = s.fg, modifier = Modifier.size(Space.l))
-        Text(stringResource(R.string.cal_chip_saved), style = NoteriTheme.type.label.copy(fontWeight = FontWeight.Bold), color = s.fg)
-    }
-}
-
-@Composable
-private fun Steps(current: Int) {
-    val c = NoteriTheme.colors
-    val labels = listOf(R.string.cal_step_tap, R.string.cal_step_fine, R.string.cal_step_try)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        labels.forEachIndexed { i, l ->
-            Column(Modifier.weight(1f)) {
-                Box(Modifier.fillMaxWidth().height(Sizes.progress).background(if (i <= current) c.accent else c.line, Shapes.capsule))
-                Text(stringResource(l), style = NoteriTheme.type.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (i == current) c.ink else c.ink2, maxLines = 1, modifier = Modifier.padding(top = Space.s))
-            }
-        }
-    }
-}
-
-@Composable
-private fun Readout(label: String, px: Float) {
-    val c = NoteriTheme.colors
-    Column {
-        Text(label, style = NoteriTheme.type.label, color = c.ink2)
-        Text(stringResource(R.string.cal_px, CalibrationSession.signed(px)),
-            style = NoteriTheme.type.title.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.ink)
-    }
-}
-
-@Composable
-private fun Segmented(stylus: Boolean, onPick: (Boolean) -> Unit) {
-    val c = NoteriTheme.colors
-    Row(Modifier.fillMaxWidth().background(c.surface2, Shapes.button).padding(Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-        for ((on, label) in listOf(false to R.string.cal_finger, true to R.string.cal_stylus)) {
-            val sel = on == stylus
-            Box(
-                Modifier.weight(1f).heightIn(min = Sizes.touchMin).background(if (sel) c.surface else c.surface2, Shapes.field)
-                    .pressScale({ onPick(on) }, role = Role.Tab).semantics { selected = sel; role = Role.Tab },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = Space.xs)) {
-                    Text(stringResource(label), style = NoteriTheme.type.label.copy(fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal),
-                        color = if (sel) c.ink else c.ink2)
-                    if (!on) Text(stringResource(R.string.cal_finger_sub), style = NoteriTheme.type.caption, color = c.ink2)
-                }
-            }
-        }
-    }
-}
-
-/** Live "what the screen reports" chip, so a passive rubber-tip pen (reported as a finger) is understood. */
-@Composable
-private fun DetectChip(stylus: Boolean?) {
-    val c = NoteriTheme.colors
-    val text = when (stylus) {
-        null -> stringResource(R.string.cal_detect_none)
-        true -> stringResource(R.string.cal_detect, stringResource(R.string.cal_detect_stylus))
-        false -> stringResource(R.string.cal_detect, stringResource(R.string.cal_detect_finger))
-    }
-    Text(text, style = NoteriTheme.type.label, color = c.ink2,
-        modifier = Modifier.background(c.surface2, Shapes.capsule).padding(horizontal = Space.m, vertical = Space.xs))
-}
-
-@Composable
-private fun Button(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val c = NoteriTheme.colors
-    Box(
-        modifier.height(EditorTokens.actionHeight).background(if (primary) c.accent else c.surface2, Shapes.button)
-            .pressScale(onClick, role = Role.Button).padding(horizontal = Space.xl),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = NoteriTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = if (primary) c.onAccent else c.ink)
-    }
-}
-
 private const val SAVE_DEBOUNCE_MS = 120L
+private const val MM_PER_INCH = 25.4f
 private const val DONE_SNACK_MS = 900L

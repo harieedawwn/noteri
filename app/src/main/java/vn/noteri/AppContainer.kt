@@ -49,8 +49,8 @@ class AppContainer(val context: Context) {
         BackupService(
             db, docFiles, context.filesDir, context.cacheDir,
             appVersion = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty(),
-            settings = { settings.backupMap() },
-            applySettings = { settings.restoreMap(it) },
+            settings = { settings.backupMap() + inkPrefs.backupMap() },
+            applySettings = { settings.restoreMap(it); inkPrefs.restoreMap(it) },
             afterRestore = { alarms.rescheduleAll() },
         )
     }

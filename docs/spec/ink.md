@@ -21,7 +21,7 @@
 ## Pen offset calibration (`feature/calibrate/`, design: Calibrate artboard in DESIGN preview)
 - Model: affine `x' = a·x + b·y + c`, `y' = d·x + e·y + f` in screen px, fitted by least squares from 5 targets
   (4 near corners + centre). With < 3 samples, or if the fit is ill-conditioned, fall back to pure translation
-  (mean dx, dy). Store per input type in DataStore: `pen_offset_stylus`, `pen_offset_finger` (6 floats + enabled).
+  (mean dx, dy). Stored per input type, grip and screen rotation (`pen_grips_*`), with a tilt part: `docs/spec/v5/pen-offset.md`.
 - Flow: segmented "Bút cảm ứng | Ngón tay" → grid board with 5 crosshair targets, one active at a time; the
   user taps each target centre (take the ACTION_DOWN point, average 2 taps if they tap twice); show the raw hit
   as a small red dot. Then a fine-tune pad (4 arrow buttons, 0.5 px per tap, long-press repeats) with live
@@ -32,8 +32,9 @@
 ## Tools (`feature/editor/tools/`, one file per tool + ToolRegistry)
 Bút (pressure pen), Bút dạ (marker, uniform), Bút đánh dấu (highlighter, multiply, drawn under ink), Tẩy
 (stroke eraser via ink-geometry intersection; size slider), Chọn vùng (lasso, P07), Chữ (P07), Ảnh (P07), Hình (P07).
-Per tool: colour (5 defaults + custom + 6 recent), size (5 presets + slider). Dock = floating bottom bar
-(DESIGN.md), collapses to a pill showing the current tool while drawing; draggable to the left/right edge on tablets.
+Per tool: colour (5 defaults + custom + 6 recent), size (5 presets + slider). Dock: cursor, up to 5 favourite pens (tool + colour + size),
+eraser and tools in the user's order, hidden ones under "Thêm", and a grip that drags it to any edge or floating
+(`DockMath`, `DockMove`, `TileLift`). Tapping the active tile opens a popover beside the dock; a touch on the page closes it.
 "Độ mượt nét" setting maps to brush epsilon / smoothing; keep the default crisp.
 Hold-to-shape (new): pen held still 500ms at the end of a stroke → replace with a straight line / circle /
 rectangle / arrow if the fit error is small (P07 owns recognition; P04 leaves a hook).

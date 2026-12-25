@@ -1,5 +1,5 @@
-Mở app mượt hơn: phần giới thiệu không còn khựng, cột và thứ tự ghi chú đúng ngay từ đầu.
-Thư viện nhiều ghi chú cuộn êm hơn, bìa trang hiện ngay thay vì nháy giấy trắng.
-Đóng trang nhanh hơn, viết không còn bị widget làm chậm ở nền.
-Kéo ghi chú sang chỗ mới thì nằm yên ở đó, không nhảy về rồi nhảy lại.
-Chuyển ghi chú vào thư mục không làm nó nhảy lên đầu danh sách nữa.
+Thanh công cụ có tay nắm: kéo là đi ngay, đặt ở cả bốn cạnh hoặc giữa trang.
+Tối đa 5 bút yêu thích, mỗi bút một màu và cỡ, chạm một lần là đổi; kéo lên xuống trên bút để đổi cỡ.
+Đổi màu, cỡ nét ngay cạnh thanh công cụ, trang vẫn thấy và viết tiếp được. Nhấn giữ để xếp lại hoặc ẩn công cụ.
+Bút có báo độ nghiêng: hiệu chỉnh thêm 4 lần chạm để nét bám đầu bút cả khi đổi cách cầm.
+Lưu 3 kiểu cầm, màn hình ngang canh riêng, và "Canh nhanh" chỉ với 3 lần chạm.

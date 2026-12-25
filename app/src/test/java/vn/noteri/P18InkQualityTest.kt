@@ -32,7 +32,7 @@ import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.input.OneEuroFilter
 import vn.noteri.feature.editor.select.InkTidy
 import vn.noteri.feature.editor.tools.EraserTool
-import vn.noteri.feature.editor.ui.BrushSheet
+import vn.noteri.feature.editor.ui.BrushPanel
 import vn.noteri.feature.editor.undo.UndoStack
 import java.io.File
 import java.io.FileOutputStream
@@ -243,7 +243,7 @@ class P18InkQualityTest {
     @Test fun eraserSheetOffersPartialAndWhole() {
         rule.setContent {
             NoteriTheme(dark = false) {
-                BrushSheet(EraserTool, BrushPref(0, 16f), emptyList(), {}, {}, eraserWhole = false)
+                BrushPanel(EraserTool, BrushPref(0, 16f), {}, eraserWhole = false)
             }
         }
         rule.waitForIdle()

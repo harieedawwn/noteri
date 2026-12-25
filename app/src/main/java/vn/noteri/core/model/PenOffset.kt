@@ -13,8 +13,12 @@ data class PenOffset(
     val a: Float = 1f, val b: Float = 0f, val c: Float = 0f,
     val d: Float = 0f, val e: Float = 1f, val f: Float = 0f,
     val enabled: Boolean = false,
+    /** Follows the grip on pens that report tilt; null = the plain affine map (v1). */
+    val tilt: TiltTerm? = null,
 ) {
-    val isIdentity get() = !enabled || (a == 1f && b == 0f && c == 0f && d == 0f && e == 1f && f == 0f)
+    /** The tilt part in effect; null when there is none or its switch is off. */
+    val activeTilt get() = tilt?.takeIf { enabled && it.on }
+    val isIdentity get() = !enabled || (tilt == null && a == 1f && b == 0f && c == 0f && d == 0f && e == 1f && f == 0f)
 
     fun mapX(x: Float, y: Float) = if (enabled) a * x + b * y + c else x
     fun mapY(x: Float, y: Float) = if (enabled) d * x + e * y + f else y

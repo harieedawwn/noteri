@@ -35,6 +35,7 @@ import vn.noteri.feature.editor.tools.MindTool
 import vn.noteri.feature.editor.tools.StickyTool
 import vn.noteri.feature.editor.input.GestureAction
 import vn.noteri.feature.editor.objects.EdgeSpec
+import vn.noteri.core.data.settings.DockLayout
 import vn.noteri.core.data.settings.DockPos
 import vn.noteri.feature.editor.tools.ShapeRecognition
 import vn.noteri.feature.editor.tools.ToolKind
@@ -85,7 +86,11 @@ data class EditorUi(
     val scrollTo: Pair<Int, Int> = 0 to -1,
     /** Set when undo/redo changed a page that is not the visible one (chip "Đã hoàn tác ở trang N"). */
     val historyNote: HistoryNote? = null,
-    /** Object tools (text, shape): colour/size chosen this session, keyed by tool id. */
+    /** Dock order and favourites changed in this session; they win over [ink], which follows a moment later. */
+    val dockLocal: DockLayout? = null,
+    /** The favourite pen in use, see [dockKey]. */
+    val penKey: String? = null,
+    /** Colour/size chosen this session, keyed by tool id. */
     val toolBrushes: Map<String, BrushPref> = emptyMap(),
     val shapeIndex: Int = 0,
     val snap: Int = 1,
@@ -104,9 +109,20 @@ data class EditorUi(
             val b = toolBrushes[t.id]
             return BrushPref(b?.argb ?: t.colors.first(), b?.size ?: t.sizes[t.defaultSize])
         }
+        toolBrushes[t.id]?.let { return it }
         val saved = t.ink?.let { ink.brushes[it] }
         val size = saved?.size?.takeIf { it > 0f } ?: t.sizes[t.defaultSize]
         return BrushPref(saved?.argb ?: t.colors.firstOrNull() ?: 0, size)
+    }
+
+    val dockLayout: DockLayout get() = (dockLocal ?: ink.dock ?: ToolRegistry.defaultDock(::brushFor)).normalized(ToolRegistry.dockIds)
+
+    /** The dock tile in use: the picked favourite, or the one that writes like the current pen, or the first of its kind. */
+    fun dockKey(layout: DockLayout): String {
+        val ink = tool.ink ?: return toolId
+        val same = layout.order.mapNotNull { layout.pen(it) }.filter { it.tool == ink }
+        val b = brushFor(tool)
+        return (same.firstOrNull { it.key == penKey } ?: same.firstOrNull { it.argb == b.argb && it.size == b.size } ?: same.firstOrNull())?.key ?: toolId
     }
 }
 
@@ -177,6 +193,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         else it.copy(toolId = id, dockCompact = false, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk)
     }
 
+    val dock = DockController(_ui, c.inkPrefs, viewModelScope)
+
     fun setDockPos(landscape: Boolean, pos: DockPos) { viewModelScope.launch { c.inkPrefs.setDockPos(landscape, pos) } }
     fun setMindEdge(e: EdgeSpec) = _ui.update { it.copy(mindEdge = e) }
 
@@ -210,10 +228,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         if (t.ink == null && t.colors.isNotEmpty()) {
             _ui.update { it.copy(toolBrushes = it.toolBrushes + (t.id to pref)) }; return
         }
-        val ink = t.ink
-        if (ink == null) { viewModelScope.launch { c.inkPrefs.setEraserSize(pref.size) }; return }
-        val recent = (listOf(pref.argb) + _ui.value.ink.recentColors).distinct().filter { it !in t.colors }.take(RECENT)
-        viewModelScope.launch { c.inkPrefs.setBrush(ink, pref, recent) }
+        if (t.ink == null) { viewModelScope.launch { c.inkPrefs.setEraserSize(pref.size) }; return }
+        dock.setBrush(t, pref)
     }
 
     fun toggleSavedColor(argb: Int) { viewModelScope.launch { c.inkPrefs.toggleSavedColor(argb) } }

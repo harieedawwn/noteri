@@ -10,34 +10,42 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import vn.noteri.core.model.InkTool
+import vn.noteri.core.model.PenGrips
 import vn.noteri.core.model.PenOffset
 
-private val Context.inkStore by preferencesDataStore("ink")
+private val Context.inkStore by preferencesDataStore("ink", produceMigrations = { listOf(GripMigration(it)) })
 
 /** Per-tool brush choice. */
 data class BrushPref(val argb: Int, val size: Float)
 
 /**
- * Where the tool dock sits: [edge] −1 left, 0 bottom, +1 right; [frac] 0..1 along that edge (left to right at the
- * bottom, top to bottom on the sides). Stored per orientation as `edge:frac`.
+ * Where the tool dock sits: [edge] −1 left, 0 bottom, +1 right, [TOP], or [FLOAT] away from the edges; [frac] 0..1 along
+ * that edge (left to right at the bottom and top, top to bottom on the sides). Floating: [frac] across, [fracY] down.
+ * Stored per orientation as `edge:frac` or `3:frac:fracY`.
  */
-data class DockPos(val edge: Int = 0, val frac: Float = 0.5f) {
-    fun encode() = "$edge:$frac"
+data class DockPos(val edge: Int = 0, val frac: Float = 0.5f, val fracY: Float = 0.5f) {
+    /** Only the side docks are columns. */
+    val vertical get() = edge == -1 || edge == 1
+    fun encode() = if (edge == FLOAT) "$edge:$frac:$fracY" else "$edge:$frac"
 
     companion object {
+        const val TOP = 2
+        const val FLOAT = 3
+
         fun parse(s: String?): DockPos {
             val p = s?.split(':') ?: return DockPos()
-            val e = p.getOrNull(0)?.toIntOrNull()?.coerceIn(-1, 1) ?: return DockPos()
+            val e = p.getOrNull(0)?.toIntOrNull()?.let { if (it in -1..FLOAT) it else it.coerceIn(-1, 1) } ?: return DockPos()
             val f = p.getOrNull(1)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
-            return DockPos(e, f)
+            return if (e == FLOAT) DockPos(e, f, p.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f) else DockPos(e, f)
         }
     }
 }
 
 /** Everything the editor input pipeline and tool dock read ("Viết và vẽ" settings). */
 data class InkSettings(
+    /** Offsets in effect for the grip in use and the screen rotation now, taken from [stylusGrips] / [fingerGrips]. */
     val stylusOffset: PenOffset = PenOffset.Identity,
     val fingerOffset: PenOffset = PenOffset.Identity,
     val drawWithFinger: Boolean = false,
@@ -65,13 +73,26 @@ data class InkSettings(
     val smooth: Boolean = false,
     /** "Giữ bút để nắn hình": snap a stroke to a line or shape when the pen rests at its end. Off by default. */
     val holdToShape: Boolean = false,
-)
+    val stylusGrips: PenGrips = PenGrips(),
+    val fingerGrips: PenGrips = PenGrips(),
+    /** Surface.ROTATION_* the offsets above belong to. */
+    val rotation: Int = 0,
+    /** Favourite pens, order and hidden tools; null until the user changes something. */
+    val dock: DockLayout? = null,
+) {
+    fun grips(stylus: Boolean) = if (stylus) stylusGrips else fingerGrips
+}
 
 class InkPrefs(private val context: Context) {
-    val flow: Flow<InkSettings> = context.inkStore.data.map { p ->
+    val flow: Flow<InkSettings> = combine(context.inkStore.data, DisplayRotation.flow(context)) { p, rotation ->
+        val stylus = PenGrips.parse(p[STYLUS_GRIPS]) ?: PenGrips()
+        val finger = PenGrips.parse(p[FINGER_GRIPS]) ?: PenGrips()
+        val m = context.resources.displayMetrics
         InkSettings(
-            stylusOffset = PenOffset.fromFloats(floats(p[STYLUS]), p[STYLUS_ON] ?: false),
-            fingerOffset = PenOffset.fromFloats(floats(p[FINGER]), p[FINGER_ON] ?: false),
+            stylusOffset = stylus.offsetFor(rotation, m.widthPixels.toFloat(), m.heightPixels.toFloat()),
+            fingerOffset = finger.offsetFor(rotation, m.widthPixels.toFloat(), m.heightPixels.toFloat()),
+            stylusGrips = stylus, fingerGrips = finger, rotation = rotation,
+            dock = DockLayout.parse(p[DOCK]),
             drawWithFinger = p[FINGER_DRAW] ?: false,
             palmRejection = p[PALM] ?: (p[STYLUS_SEEN] ?: false),
             stylusSeen = p[STYLUS_SEEN] ?: false,
@@ -96,10 +117,13 @@ class InkPrefs(private val context: Context) {
 
     suspend fun current() = flow.first()
 
-    suspend fun setOffset(stylus: Boolean, v: PenOffset) = edit {
-        it[if (stylus) STYLUS else FINGER] = v.toFloats().joinToString(",")
-        it[if (stylus) STYLUS_ON else FINGER_ON] = v.enabled
+    /** Saves [v] for the grip in use and the current rotation. */
+    suspend fun setOffset(stylus: Boolean, v: PenOffset) = editGrips(stylus) { it.with(DisplayRotation.now(context), v) }
+    suspend fun editGrips(stylus: Boolean, change: (PenGrips) -> PenGrips) = edit {
+        val key = if (stylus) STYLUS_GRIPS else FINGER_GRIPS
+        it[key] = change(PenGrips.parse(it[key]) ?: PenGrips()).encode()
     }
+    suspend fun setDock(v: DockLayout) = edit { it[DOCK] = v.encode() }
     suspend fun setDrawWithFinger(v: Boolean) = edit { it[FINGER_DRAW] = v }
     suspend fun setPalmRejection(v: Boolean) = edit { it[PALM] = v }
     suspend fun markStylusSeen() = edit { it[STYLUS_SEEN] = true }
@@ -131,15 +155,12 @@ class InkPrefs(private val context: Context) {
         it[RECENT] = recent.joinToString(",") { c -> (c.toLong() and 0xFFFFFFFFL).toString() }
     }
 
-    private fun floats(s: String?) = s?.split(',')?.mapNotNull { it.toFloatOrNull() }?.toFloatArray()
-
     private suspend fun edit(block: (MutablePreferences) -> Unit) { context.inkStore.edit { block(it) } }
 
     private companion object {
-        val STYLUS = stringPreferencesKey("pen_offset_stylus")
-        val FINGER = stringPreferencesKey("pen_offset_finger")
-        val STYLUS_ON = booleanPreferencesKey("pen_offset_stylus_on")
-        val FINGER_ON = booleanPreferencesKey("pen_offset_finger_on")
+        val STYLUS_GRIPS = GripMigration.key(stylus = true)
+        val FINGER_GRIPS = GripMigration.key(stylus = false)
+        val DOCK = stringPreferencesKey("dock_layout")
         val FINGER_DRAW = booleanPreferencesKey("draw_with_finger")
         val PALM = booleanPreferencesKey("palm_rejection")
         val STYLUS_SEEN = booleanPreferencesKey("stylus_seen")

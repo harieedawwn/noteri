@@ -2,6 +2,7 @@ package vn.noteri.feature.editor
 
 import vn.noteri.core.design.isCompactHeight
 import vn.noteri.core.design.horizontalSafeArea
+import vn.noteri.core.model.PenGrips
 import vn.noteri.core.sound.UiSound
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -50,8 +50,7 @@ import vn.noteri.core.design.EditorTokens
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.feature.editor.canvas.InkSurfaceView
 import vn.noteri.feature.editor.input.GestureMap
-import vn.noteri.feature.editor.tools.MindSheet
-import vn.noteri.feature.editor.ui.DockPlacement
+import vn.noteri.feature.editor.ui.EditorDock
 import vn.noteri.core.data.settings.DockPos
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
 import vn.noteri.feature.editor.canvas.SurfaceConfig
@@ -69,13 +68,13 @@ import vn.noteri.feature.editor.tools.ImageSourceSheet
 import vn.noteri.feature.editor.tools.ShapeMode
 import vn.noteri.feature.editor.tools.ShapeSheet
 import vn.noteri.feature.editor.tools.ToolKind
-import vn.noteri.feature.editor.tools.ToolRegistry
 import vn.noteri.feature.editor.tools.ToolSpec
-import vn.noteri.feature.editor.ui.BrushSheet
+import vn.noteri.feature.editor.ui.DockPanel
 import vn.noteri.feature.editor.ui.EditorMenu
 import vn.noteri.feature.editor.ui.EditorTopBar
 import vn.noteri.feature.editor.ui.PageStrip
-import vn.noteri.feature.editor.ui.ToolDock
+import vn.noteri.feature.editor.ui.QuickAim
+import vn.noteri.feature.editor.ui.ToolPanel
 import vn.noteri.feature.library.docBounds
 import vn.noteri.feature.library.isMoving
 import vn.noteri.feature.editor.canvas.SnapshotImage
@@ -140,7 +139,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
             onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor, onEraserWhole = vm::setEraserWhole,
-            onDockPos = vm::setDockPos, onMindEdge = vm::setMindEdge,
+            onDockPos = vm::setDockPos, dock = vm.dock.ops, onMindEdge = vm::setMindEdge,
             options = vn.noteri.feature.editor.select.ObjectOptionOps(
                 onAlpha = vm::selectionAlpha, onOrder = vm::selectionOrder, onTextStep = vm::selectionTextStep,
                 onGroup = vm::selectionGroup, onUngroup = vm::selectionUngroup, onGroupStyle = vm::selectionGroupStyle,
@@ -194,6 +193,11 @@ fun EditorContent(
     val ctx = LocalContext.current
     val debug = remember { ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
+    var panel by remember { mutableStateOf<DockPanel?>(null) }
+    // "Canh nhanh" is waiting for its taps; afterwards what it replaced, for "Hoàn tác".
+    var aiming by remember { mutableStateOf(false) }
+    var aimed by remember { mutableStateOf<Pair<Boolean, PenGrips>?>(null) }
+    androidx.activity.compose.BackHandler(enabled = panel != null || aiming) { panel = null; aiming = false }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val short = isCompactHeight()
     // Phone landscape: the dock sits on the left edge until the user places it (P32, QA §I.5.1).
@@ -203,6 +207,7 @@ fun EditorContent(
     }
     val dockBottom = if (short) EditorTokens.dockBottomCompact else EditorTokens.dockBottom
     val dockTile = if (short) EditorTokens.dockTileCompact else EditorTokens.dockTile
+    val snackTop = if (dockPos.edge == DockPos.TOP) dockTile + Space.xxl else EditorTokens.pageMargin
     val tool = ui.tool
     val brush = ui.brushFor(tool)
     val config = SurfaceConfig(
@@ -233,6 +238,7 @@ fun EditorContent(
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (snap != null) 0f else 1f },
                     update = { v ->
                         v.config = config
+                        v.onTouched = { if (panel != null) panel = null }
                         if (bound !== document) { v.bind(document, ui.paper, ui.page, backdrop); bound = document }
                     },
                 )
@@ -251,7 +257,7 @@ fun EditorContent(
                     stringResource(R.string.editor_view), { onGoTo(n.page); onDismissNote() }, onDismissNote,
                     // The top bar already clears the status bar; only a hidden bar leaves it to us.
                     Modifier.align(Alignment.TopCenter).then(if (ui.chromeHidden) Modifier.statusBarsPadding() else Modifier)
-                        .padding(top = EditorTokens.pageMargin),
+                        .padding(top = snackTop),
                 )
             }
             val info = ui.selection
@@ -263,34 +269,35 @@ fun EditorContent(
                 val place = when (dockPos.edge) {
                     -1 -> Modifier.align(Alignment.BottomStart).padding(start = side, end = EditorTokens.pageMargin, bottom = dockBottom)
                     1 -> Modifier.align(Alignment.BottomEnd).padding(start = EditorTokens.pageMargin, end = side, bottom = dockBottom)
+                    DockPos.TOP, DockPos.FLOAT -> Modifier.align(Alignment.BottomCenter).padding(start = EditorTokens.pageMargin, end = EditorTokens.pageMargin, bottom = dockBottom)
                     else -> Modifier.align(Alignment.BottomCenter)
                         .padding(bottom = dockBottom + EditorTokens.pillHeight + dockTile, start = EditorTokens.pageMargin, end = EditorTokens.pageMargin)
                 }
                 SelectionBar(info, onSel, place.navigationBarsPadding().horizontalSafeArea())
             }
             if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding().horizontalSafeArea()) {
-                DockPlacement(dockPos, { p -> dockPos = p; actions.onDockPos(landscape, p) }, bottomMargin = dockBottom) { move, vertical ->
-                    ToolDock(
-                        tools = ToolRegistry.all, selected = tool, color = if (tool.colors.isEmpty()) null else Color(brush.argb),
-                        compact = ui.dockCompact, flat = ui.ink.smooth, vertical = vertical,
-                        onSelect = { UiSound.Tool.play(); onTool(it.id) },
-                        onOptions = { sheet = when (tool.kind) { ToolKind.LASSO, ToolKind.IMAGE, ToolKind.CURSOR -> Sheet.NONE; ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> Sheet.BRUSH } },
-                        dotFor = { t -> if (t.kind == ToolKind.INK) Color(ui.brushFor(t).argb) else null },
-                        move = move,
-                    )
+                val layout = remember(ui.dockLocal, ui.ink, ui.toolBrushes) { ui.dockLayout }
+                EditorDock(
+                    ui, layout, dockPos, dockBottom, actions.dock, panel, { panel = it }, { p -> dockPos = p; actions.onDockPos(landscape, p) },
+                    onTool = { UiSound.Tool.play(); onTool(it.id) },
+                ) { ToolPanel(ui, layout, { onBrush(tool, it) }, actions, onAim = { panel = null; aiming = true }, onClose = { panel = null }) }
+                if (aiming) QuickAim(ui.ink, onCancel = { aiming = false }, onDone = { stylus, o ->
+                    aiming = false; aimed = stylus to ui.ink.grips(stylus); actions.dock.onOffset(stylus, o)
+                })
+                aimed?.let { (stylus, before) ->
+                    UndoSnack(stringResource(R.string.aim_done), stringResource(R.string.undo), { actions.dock.onGrips(stylus, before); aimed = null }, { aimed = null },
+                        Modifier.align(Alignment.TopCenter).padding(top = snackTop))
                 }
             }
             if (ui.chromeHidden) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onShowChrome)
                 .statusBarsPadding().height(Space.xl))
             LaunchedEffect(ui.colorsTick) {
-                if (ui.colorsTick > 0) sheet = when (tool.kind) { ToolKind.SHAPE -> Sheet.SHAPE; ToolKind.MIND -> Sheet.MIND; else -> if (tool.colors.isEmpty()) Sheet.NONE else Sheet.BRUSH }
+                if (ui.colorsTick > 0) { if (tool.kind == ToolKind.SHAPE) sheet = Sheet.SHAPE else if (tool.colors.isNotEmpty()) panel = DockPanel.TOOL }
             }
         }
     }
     when (sheet) {
-        Sheet.BRUSH -> BrushSheet(tool, brush, ui.ink.recentColors, { onBrush(tool, it) }, { sheet = Sheet.NONE }, ui.ink.savedColors, actions.onToggleSaved,
-            ui.ink.eraserWhole, actions.onEraserWhole)
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE },
             ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None, background = thumbBackground) { sheet = Sheet.NONE }
@@ -306,8 +313,6 @@ fun EditorContent(
             vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
         } ?: run { sheet = Sheet.NONE }
         Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
-        Sheet.MIND -> MindSheet(ui.brushFor(tool), ui.mindEdge, ui.selection?.mindNodes?.let { it > 0 } == true,
-            { onBrush(tool, it) }, actions.onMindEdge, { actions.onSelection(SelAction.TIDY) }) { sheet = Sheet.NONE }
         Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }
         Sheet.OBJECT -> ui.selection?.let { vn.noteri.feature.editor.select.ObjectOptionsSheet(it, actions.options) { sheet = Sheet.NONE } } ?: run { sheet = Sheet.NONE }
         Sheet.RENAME -> vn.noteri.feature.library.NameDialog(
@@ -321,4 +326,4 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, BRUSH, PAGES, MENU, SHAPE, MIND, COLOR, EXPORT, OBJECT, RENAME }
+private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME }

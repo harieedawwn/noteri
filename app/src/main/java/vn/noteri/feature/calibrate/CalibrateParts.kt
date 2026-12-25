@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,8 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.model.PenOffset
+import vn.noteri.core.model.TiltFollower
+import vn.noteri.feature.editor.input.TiltAim
 import kotlin.math.roundToInt
 
 /** One crosshair target; [hits] = raw tap points relative to the target centre (px), shown as red dots. */
@@ -87,11 +90,11 @@ fun GridBackground(modifier: Modifier) {
 
 /** The five-target board: [session] holds the taps, [targets] are window px, [boardPos] the board's window position. */
 @Composable
-fun Board(session: CalibrationSession, targets: List<Pair<Float, Float>>, boardPos: Offset, stylus: Boolean, modifier: Modifier) {
+fun Board(session: CalibrationSession, targets: List<Pair<Float, Float>>, boardPos: Offset, stylus: Boolean, modifier: Modifier, size: Modifier = Modifier.height(EditorTokens.calBoardHeight)) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
     Box(
-        Modifier.fillMaxWidth().height(EditorTokens.calBoardHeight).clip(Shapes.card).background(c.surface).then(modifier),
+        size.fillMaxWidth().clip(Shapes.card).background(c.surface).then(modifier),
     ) {
         GridBackground(Modifier.matchParentSize())
         Text(stringResource(if (stylus) R.string.cal_hint_stylus else R.string.cal_hint_finger), style = type.label,
@@ -146,18 +149,28 @@ private fun RepeatButton(label: String, onStep: () -> Unit, modifier: Modifier, 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TryPad(label: String, offset: PenOffset, origin: () -> Offset, modifier: Modifier = Modifier, onDrawn: () -> Unit = {},
-    onTool: (stylus: Boolean) -> Unit = {}) {
+    onTool: (stylus: Boolean) -> Unit = {}, size: Modifier = Modifier.height(EditorTokens.tryPadHeight)) {
     val c = NoteriTheme.colors
     val trail = remember { Trail() }
+    // Tilt shift of every trail point, same strokes and order, as the editor would apply it.
+    val shifts = remember { Trail() }
+    val follower = remember { TiltFollower() }
+    val now by rememberUpdatedState(offset.activeTilt)
     var rev by remember { mutableIntStateOf(0) }
     val shape = RoundedCornerShape(Space.l)
     Box(
-        modifier.fillMaxWidth().height(EditorTokens.tryPadHeight).clip(shape).background(c.surface)
+        modifier.then(size).fillMaxWidth().clip(shape).background(c.surface)
             .pointerInteropFilter { ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) { trail.startStroke(); onDrawn(); onTool(isStylus(ev)) }
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                    trail.startStroke(); shifts.startStroke(); onDrawn(); onTool(isStylus(ev))
+                    now?.let { follower.begin(it, TiltAim.leanX(ev, 0), TiltAim.leanY(ev, 0), ev.eventTime) }
+                }
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN || ev.actionMasked == MotionEvent.ACTION_MOVE) {
-                    for (h in 0 until ev.historySize) trail.add(Offset(ev.getHistoricalX(h), ev.getHistoricalY(h)))
-                    trail.add(Offset(ev.x, ev.y))
+                    val k = now
+                    if (k != null) follower.step(k, TiltAim.leanX(ev, 0), TiltAim.leanY(ev, 0), ev.eventTime)
+                    val shift = if (k != null) Offset(follower.dx, follower.dy) else Offset.Zero
+                    for (h in 0 until ev.historySize) { trail.add(Offset(ev.getHistoricalX(h), ev.getHistoricalY(h))); shifts.add(shift) }
+                    trail.add(Offset(ev.x, ev.y)); shifts.add(shift)
                     rev++
                 }
                 true
@@ -172,7 +185,8 @@ fun TryPad(label: String, offset: PenOffset, origin: () -> Offset, modifier: Mod
             val w = Sizes.ring.toPx() * 1.3f
             val strokes = trail.strokes
             val rawPath = pathOf(strokes)
-            val fixed = pathOf(strokes) { map(offset, o, it.x, it.y) }
+            val moved = shifts.strokes; val tilted = offset.activeTilt != null
+            val fixed = pathOf(strokes.mapIndexed { s, pts -> pts.mapIndexed { i, p -> map(offset, o, p.x, p.y) + if (tilted) moved[s][i] else Offset.Zero } })
             drawPath(rawPath, c.ink2.copy(alpha = 0.7f), style = Stroke(w, cap = StrokeCap.Round,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, w * 2.4f))))
             drawPath(fixed, c.accent, style = Stroke(w * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))

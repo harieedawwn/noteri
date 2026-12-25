@@ -1,77 +1,159 @@
 package vn.noteri.feature.editor.ui
 
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.flow.drop
 import vn.noteri.core.data.settings.DockPos
 import vn.noteri.core.design.EditorTokens
-
-/** Pure placement maths of the dock (unit-tested): where it sits for a [DockPos], and which [DockPos] a drop means. */
-object DockMath {
-    /** Top-left of a dock of [w]×[h] inside a [boxW]×[boxH] area with [margin] px of room, [bottomMargin] under a bottom dock. */
-    fun place(pos: DockPos, w: Int, h: Int, boxW: Int, boxH: Int, margin: Int, bottomMargin: Int, out: IntArray) {
-        when (pos.edge) {
-            -1 -> { out[0] = margin; out[1] = (pos.frac * boxH - h / 2f).toInt() }
-            1 -> { out[0] = boxW - w - margin; out[1] = (pos.frac * boxH - h / 2f).toInt() }
-            else -> { out[0] = (pos.frac * boxW - w / 2f).toInt(); out[1] = boxH - h - bottomMargin }
-        }
-        out[0] = out[0].coerceIn(margin, (boxW - w - margin).coerceAtLeast(margin))
-        out[1] = out[1].coerceIn(margin, (boxH - h - margin).coerceAtLeast(margin))
-    }
-
-    /** The dock's centre ([cx],[cy]) when dropped: near a side = a vertical dock there, otherwise the bottom. */
-    fun drop(cx: Float, cy: Float, boxW: Int, boxH: Int): DockPos {
-        val fx = (cx / boxW).coerceIn(0f, 1f)
-        val fy = (cy / boxH).coerceIn(0.05f, 0.95f)
-        return when {
-            fx < SIDE_ZONE -> DockPos(-1, fy)
-            fx > 1f - SIDE_ZONE -> DockPos(1, fy)
-            else -> DockPos(0, fx)
-        }
-    }
-
-    const val SIDE_ZONE = 0.22f
-}
+import vn.noteri.core.design.Motion
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Shapes
+import vn.noteri.core.design.Sizes
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.material
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * Puts the dock where [pos] says and lets the cursor button drag it. [content] gets the move handle and whether the
- * dock is vertical; on drop [onDrop] reports the new position.
+ * Puts the dock where [pos] says. While it is dragged ([DockMove]) it shrinks to a capsule under the finger and an
+ * outline shows where it will land. [beside] sits next to the dock (tool popover, "Ẩn" zone); [over] covers the whole
+ * area without taking touches (lifted tile, size bubble).
  */
 @Composable
 fun DockPlacement(
-    pos: DockPos, onDrop: (DockPos) -> Unit, modifier: Modifier = Modifier, bottomMargin: androidx.compose.ui.unit.Dp = EditorTokens.dockBottom, content: @Composable (DockMove, Boolean) -> Unit) {
-    var dx by remember { mutableFloatStateOf(0f) }
-    var dy by remember { mutableFloatStateOf(0f) }
-    val geom = remember { IntArray(8) }   // w, h, boxW, boxH, x, y
-    val margin = with(LocalDensity.current) { EditorTokens.dockSideMargin.roundToPx() }
-    val bottom = with(LocalDensity.current) { bottomMargin.roundToPx() }
-    val drop by rememberUpdatedState(onDrop)
-    val move = remember {
-        DockMove(
-            start = { dx = 0f; dy = 0f },
-            by = { x, y -> dx += x; dy += y },
-            end = {
-                val cx = geom[4] + dx + geom[0] / 2f; val cy = geom[5] + dy + geom[1] / 2f
-                dx = 0f; dy = 0f
-                if (geom[2] > 0 && geom[3] > 0) drop(DockMath.drop(cx, cy, geom[2], geom[3]))
-            },
-        )
+    pos: DockPos, onDrop: (DockPos) -> Unit, modifier: Modifier = Modifier, bottomMargin: Dp = EditorTokens.dockBottom,
+    beside: @Composable () -> Unit = {}, over: @Composable (origin: () -> androidx.compose.ui.geometry.Offset) -> Unit = {},
+    content: @Composable (DockMove, Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val move = remember { DockMove(scope) }
+    val d = LocalDensity.current
+    val reduced = NoteriTheme.reducedMotion
+    SideEffect { move.pos = pos; move.onDrop = onDrop }
+    move.feel = remember(d, reduced) {
+        with(d) { DockFeel(EditorTokens.dockEdgeZone.toPx(), EditorTokens.dockEdgeStick.toPx(), EditorTokens.dockFling.toPx(), EditorTokens.dockStill.toPx(), reduced) }
     }
+    val margin = with(d) { EditorTokens.dockSideMargin.roundToPx() }
+    val bottom = with(d) { bottomMargin.roundToPx() }
+    val gap = with(d) { Space.s.roundToPx() }
+    val panelMax = with(d) { EditorTokens.dockPanelWidth.roundToPx() }
+    // Size of the resting dock, lying down (long × thick): the outline needs it for either direction.
+    var lying by remember { mutableStateOf(IntSize.Zero) }
     val xy = remember { IntArray(2) }
-    Layout(content = { content(move, pos.edge != 0) }, modifier = modifier.fillMaxSize()) { measurables, c ->
-        val p = measurables.first().measure(Constraints(maxWidth = c.maxWidth - 2 * margin, maxHeight = c.maxHeight - 2 * margin))
-        layout(c.maxWidth, c.maxHeight) {
-            DockMath.place(pos, p.width, p.height, c.maxWidth, c.maxHeight, margin, bottom, xy)
-            geom[0] = p.width; geom[1] = p.height; geom[2] = c.maxWidth; geom[3] = c.maxHeight; geom[4] = xy[0]; geom[5] = xy[1]
-            p.place((xy[0] + dx).toInt(), (xy[1] + dy).toInt())
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(Unit) { snapshotFlow { if (move.dragging) move.landing.edge else null }.drop(1).collect { if (it != null) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
+
+    Layout(
+        contents = listOf(
+            { if (move.dragging && lying != IntSize.Zero) Outline(move, lying, margin, bottom) },
+            { Box { content(move, pos.vertical) } },
+            { Box { beside() } },
+            { if (move.lifted) DragCapsule() },
+            { over { move.origin } },
+        ),
+        modifier = modifier.fillMaxSize().onGloballyPositioned { move.origin = it.positionInRoot(); move.box = it.size },
+    ) { (outline, dock, panel, capsule, top), c ->
+        val w = c.maxWidth; val h = c.maxHeight
+        val p = dock.first().measure(Constraints(maxWidth = (w - 2 * margin).coerceAtLeast(0), maxHeight = (h - 2 * margin).coerceAtLeast(0)))
+        val size = if (pos.vertical) IntSize(p.height, p.width) else IntSize(p.width, p.height)
+        if (size != lying) lying = size
+        DockMath.place(pos, p.width, p.height, w, h, margin, bottom, xy)
+        val dx = xy[0]; val dy = xy[1]
+        val roomW = if (pos.vertical) w - p.width - gap - 2 * margin else w - 2 * margin
+        val roomH = when (pos.edge) { -1, 1 -> h - 2 * margin; DockPos.FLOAT -> max(dy, h - dy - p.height) - gap - margin; else -> h - p.height - gap - bottom - margin }
+        val side = panel.first().measure(Constraints(maxWidth = min(panelMax, roomW).coerceAtLeast(0), maxHeight = roomH.coerceAtLeast(0)))
+        val full = Constraints.fixed(w, h)
+        val lines = outline.map { it.measure(full) }; val tops = top.map { it.measure(full) }
+        val cap = capsule.map { it.measure(Constraints()) }
+        layout(w, h) {
+            lines.forEach { it.place(0, 0) }
+            p.placeWithLayer(dx, dy) {
+                val s = move.shrink.value
+                if (s != 0f) {
+                    val k = 1f + (EditorTokens.dockCapsule.toPx() / max(p.width, p.height) - 1f) * s
+                    scaleX = k; scaleY = k; alpha = (1f - s * 1.4f).coerceIn(0f, 1f)
+                    translationX = (move.finger.x - dx - p.width / 2f) * s; translationY = (move.finger.y - dy - p.height / 2f) * s
+                }
+            }
+            if (side.width > 0 && side.height > 0) {
+                DockMath.beside(pos, dx, dy, p.width, p.height, side.width, side.height, w, h, gap, margin, xy)
+                side.place(xy[0], xy[1])
+            }
+            cap.forEach { q ->
+                q.placeWithLayer(0, 0) {
+                    val s = move.shrink.value
+                    alpha = ((s - CAPSULE_FROM) / (1f - CAPSULE_FROM)).coerceIn(0f, 1f)
+                    val fx = move.finger.x; val fy = move.finger.y
+                    translationX = dx + p.width / 2f + (fx - dx - p.width / 2f) * s - q.width / 2f
+                    translationY = dy + p.height / 2f + (fy - dy - p.height / 2f) * s - q.height / 2f
+                }
+            }
+            tops.forEach { it.place(0, 0) }
         }
     }
 }
+
+/** Soft outline of the dock at its landing place. */
+@Composable
+private fun Outline(move: DockMove, lying: IntSize, margin: Int, bottom: Int) {
+    val c = NoteriTheme.colors
+    val land = move.landing
+    val box = move.box
+    val w = min(if (land.vertical) lying.height else lying.width, box.width - 2 * margin)
+    val h = min(if (land.vertical) lying.width else lying.height, box.height - 2 * margin)
+    val out = remember { IntArray(2) }
+    DockMath.place(land, w, h, box.width, box.height, margin, bottom, out)
+    val spec = if (NoteriTheme.reducedMotion) Motion.standard<Int>(0) else Motion.settle()
+    // Slides along an edge; a new edge starts fresh there.
+    androidx.compose.runtime.key(land.edge) {
+        val x by animateIntAsState(out[0], spec, label = "x"); val y by animateIntAsState(out[1], spec, label = "y")
+        val d = LocalDensity.current
+        val shape = RoundedCornerShape(EditorTokens.dockRadius)
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.graphicsLayer { translationX = x.toFloat(); translationY = y.toFloat() }
+                .size(with(d) { w.toDp() }, with(d) { h.toDp() })
+                .background(c.accent.copy(alpha = OUTLINE_FILL), shape).border(Sizes.ring, c.accent.copy(alpha = OUTLINE_LINE), shape)
+                .testTag("dock-landing"))
+        }
+    }
+}
+
+@Composable
+private fun DragCapsule() {
+    Box(Modifier.size(EditorTokens.dockCapsule, EditorTokens.dockCapsuleHeight).material(Shapes.capsule), contentAlignment = Alignment.Center) {
+        Icon(NoteriIcons.Pen, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.iconSmall))
+    }
+}
+
+private const val CAPSULE_FROM = 0.4f
+private const val OUTLINE_FILL = 0.08f
+private const val OUTLINE_LINE = 0.45f

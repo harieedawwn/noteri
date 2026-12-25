@@ -1,5 +1,9 @@
 package vn.noteri.feature.settings
 
+import vn.noteri.core.data.settings.DockLayout
+import vn.noteri.core.data.settings.DockPos
+import vn.noteri.core.data.settings.InkPrefs
+
 /** Settings that travel inside a backup (look, behaviour, reminders). Update/snooze state and device-bound uris stay out. */
 suspend fun AppSettings.backupMap(): Map<String, String> = current().let {
     mapOf(
@@ -34,4 +38,19 @@ suspend fun AppSettings.restoreMap(m: Map<String, String>) {
     m["uiSounds"]?.toBooleanStrictOrNull()?.let { setUiSounds(it) }
     m["muteInSilent"]?.toBooleanStrictOrNull()?.let { setMuteInSilent(it) }
     m["smartReminders"]?.toBooleanStrictOrNull()?.let { setSmartReminders(it) }
+}
+
+/** Dock and favourite pens. Pen offsets stay out: they belong to this device and its pen. */
+suspend fun InkPrefs.backupMap(): Map<String, String> = current().let { s ->
+    buildMap {
+        s.dock?.let { put("ink.dock", it.encode()) }
+        put("ink.dockPortrait", s.dockPortrait.encode())
+        if (s.dockLandscapeSet) put("ink.dockLandscape", s.dockLandscape.encode())
+    }
+}
+
+suspend fun InkPrefs.restoreMap(m: Map<String, String>) {
+    DockLayout.parse(m["ink.dock"])?.let { setDock(it) }
+    m["ink.dockPortrait"]?.let { setDockPos(false, DockPos.parse(it)) }
+    m["ink.dockLandscape"]?.let { setDockPos(true, DockPos.parse(it)) }
 }
