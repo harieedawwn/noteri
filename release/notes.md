@@ -1,5 +1,5 @@
-Thanh công cụ có tay nắm: kéo là đi ngay, đặt ở cả bốn cạnh hoặc giữa trang.
-Tối đa 5 bút yêu thích, mỗi bút một màu và cỡ, chạm một lần là đổi; kéo lên xuống trên bút để đổi cỡ.
-Đổi màu, cỡ nét ngay cạnh thanh công cụ, trang vẫn thấy và viết tiếp được. Nhấn giữ để xếp lại hoặc ẩn công cụ.
-Bút có báo độ nghiêng: hiệu chỉnh thêm 4 lần chạm để nét bám đầu bút cả khi đổi cách cầm.
-Lưu 3 kiểu cầm, màn hình ngang canh riêng, và "Canh nhanh" chỉ với 3 lần chạm.
+Lịch vuốt tới đâu chạy theo tay tới đó, vuốt nhanh hai lần là qua hai tháng.
+Giữ một sự kiện hoặc việc rồi kéo sang ngày, giờ khác; kéo nhầm thì bấm Hoàn tác.
+Chạm một ngày để xem việc, chạm lần nữa để mở cả ngày. Thư mục kéo đổi chỗ được, hoặc thả vào thư mục khác.
+Thanh công cụ kéo được bằng tay nắm, có 5 bút yêu thích, đổi màu và cỡ nét ngay cạnh.
+Hiệu chỉnh bút theo độ nghiêng, lưu 3 kiểu cầm, và "Canh nhanh" chỉ với 3 lần chạm.

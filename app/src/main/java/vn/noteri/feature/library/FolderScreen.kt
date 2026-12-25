@@ -51,25 +51,29 @@ fun FolderScreen(
     val ids = remember(docs) { docs.map { it.id } }
     val title = folder?.name ?: stringResource(R.string.lib_folders)
     val grid = rememberLazyStaggeredGridState()
+    val slots = rememberSlots(grid)
     val shown = drag.order(docs)
+    val shownPockets = drag.orderFolders(pockets)
+    val folderIds = remember(pockets) { pockets.map { it.folder.id } }
     drag.upEnabled = folderId != null
     val parent = data.folder(folder?.parentId)
     Box(Modifier.fillMaxSize()) {
     LargeTitleGridScaffold(
         title = title, columns = columns, onBack = onBack, bottomPadding = bottomPadding, state = grid,
         gridModifier = Modifier.pinchColumns(columns, onColumns)
-            .dragReorder(drag, grid, ids, actions.onReorder, actions.onMoveDoc, onMoveUp = actions.onMoveUp) { id -> docs.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
+            .dragReorder(drag, grid, slots, ids, folderIds, actions.drops(docs, pockets, up = folderId != null)),
     ) {
         if (pockets.isNotEmpty()) {
             if (docs.isNotEmpty()) full("pockets-heading") { SectionHeading(stringResource(R.string.lib_folders), null) }
-            items(pockets, key = { "f-" + it.folder.id }, contentType = { "folder" }) { f ->
+            items(shownPockets, key = { FOLDER_KEY + it.folder.id }, contentType = { "folder" }) { f ->
                 FolderCell(f, { actions.onOpenFolder(f.folder.id) },
-                    Modifier.dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                    Modifier.draggedCell(drag, slots, FOLDER_KEY + f.folder.id).then(if (drag.dragFolder == f.folder.id) Modifier else Modifier.animateItem())
+                        .dropTarget(drag, f.folder.id).folderMenuAction(f, actions))
             }
         }
         if (docs.isNotEmpty()) {
             if (pockets.isNotEmpty()) full("docs-heading") { SectionHeading(stringResource(R.string.lib_recent), null) }
-            docItems(shown, actions, drag, grid)
+            docItems(shown, actions, drag, slots)
         }
         if (data.loaded && docs.isEmpty() && pockets.isEmpty()) {
             full("empty") {
@@ -78,7 +82,7 @@ fun FolderScreen(
             }
         }
     }
-    if (folderId != null && drag.dragId != null) UpHint(parent?.name, drag.overUp, Modifier.align(Alignment.TopCenter))
+    if (folderId != null && drag.heldKey != null) UpHint(parent?.name, drag.overUp, Modifier.align(Alignment.TopCenter))
     }
 }
 

@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.net.Uri
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
@@ -44,14 +45,11 @@ class CalendarRepository(private val context: Context) {
         val rows = ArrayList<InstanceRow>()
         val hidden = CalendarPrefs.of(context).hiddenCalendars.value
         val notHidden = if (hidden.isEmpty()) "" else " AND ${CalendarContract.Instances.CALENDAR_ID} NOT IN (${hidden.joinToString(",")})"
-        fun read(selection: String?) = runCatching {
+        fun read(selection: String?, columns: Array<String>) = runCatching {
             rows.clear()
-            context.contentResolver.query(uri, PROJECTION, selection, null, null)?.use { c ->
-                while (c.moveToNext()) {
-                    rows += InstanceRow(c.getLong(0), c.getString(1), c.getLong(2), c.getLong(3), c.getInt(4) == 1, c.getString(5), c.getInt(6), c.getString(7))
-                }
-            }
+            context.contentResolver.query(uri, columns, selection, null, null)?.use { c -> while (c.moveToNext()) rows += c.instance() }
         }.isSuccess
+        fun read(selection: String?) = read(selection, PROJECTION + EDIT_COLUMNS) || read(selection, PROJECTION)
         // Hidden calendars, holiday calendars, cancelled and declined events never show (P26: the user cannot delete
         // Google's holiday calendar, only hide it). A provider that rejects some columns gets the simpler filter, never "everything".
         if (!read(VISIBLE_NO_HOLIDAYS + ACTIVE + notHidden)) read(VISIBLE_NO_HOLIDAYS + notHidden) || read("${CalendarContract.Instances.VISIBLE} = 1$notHidden")
@@ -113,6 +111,23 @@ class CalendarRepository(private val context: Context) {
             id
         }
 
+    /** Moves or rewrites one non-recurring event. All-day bounds must already be UTC midnights. False = nothing was written. */
+    suspend fun updateEvent(id: Long, begin: Long, end: Long, allDay: Boolean, title: String? = null, zone: ZoneId = ZoneId.systemDefault()): Boolean = withContext(Dispatchers.IO) {
+        if (!canWrite()) return@withContext false
+        val v = ContentValues().apply {
+            put(CalendarContract.Events.DTSTART, begin); put(CalendarContract.Events.DTEND, end)
+            put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
+            if (title != null) put(CalendarContract.Events.TITLE, title)
+            // A plain move keeps the zone the event was made in; only the edit form can switch between timed and all-day.
+            if (title != null || allDay) put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else zone.id)
+        }
+        runCatching { context.contentResolver.update(eventUri(id), v, null, null) }.getOrDefault(0) > 0
+    }
+
+    suspend fun deleteEvent(id: Long): Boolean = withContext(Dispatchers.IO) {
+        canWrite() && runCatching { context.contentResolver.delete(eventUri(id), null, null) }.getOrDefault(0) > 0
+    }
+
     fun eventUri(id: Long): Uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
 
     private companion object {
@@ -126,5 +141,22 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.CALENDAR_COLOR, CalendarContract.Instances.RRULE,
         )
+        /** What decides whether an event may be dragged or edited; read separately because some providers lack them. */
+        val EDIT_COLUMNS = arrayOf(
+            CalendarContract.Instances.CALENDAR_ACCESS_LEVEL, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.RDATE,
+            CalendarContract.Instances.IS_ORGANIZER, CalendarContract.Instances.GUESTS_CAN_MODIFY,
+        )
+
+        fun Cursor.instance(): InstanceRow {
+            fun at(name: String) = getColumnIndex(name).takeIf { it >= 0 && !isNull(it) }
+            val access = at(CalendarContract.Instances.CALENDAR_ACCESS_LEVEL)?.let(::getInt) ?: 0
+            val mine = at(CalendarContract.Instances.IS_ORGANIZER)?.let(::getInt) != 0 || at(CalendarContract.Instances.GUESTS_CAN_MODIFY)?.let(::getInt) == 1
+            val repeats = getString(7) ?: at(CalendarContract.Instances.RDATE)?.let(::getString)
+            return InstanceRow(
+                getLong(0), getString(1), getLong(2), getLong(3), getInt(4) == 1, getString(5), getInt(6), repeats,
+                writable = access >= K.CAL_ACCESS_CONTRIBUTOR && mine,
+                calendar = at(CalendarContract.Instances.CALENDAR_DISPLAY_NAME)?.let(::getString).orEmpty(),
+            )
+        }
     }
 }

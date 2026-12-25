@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.remember
 import androidx.compose.material3.Icon
@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -50,7 +51,17 @@ class LibraryActions(
     val onReorder: (List<String>) -> Unit = {},
     val onMoveDoc: (String, String) -> Unit = { _, _ -> },
     val onMoveUp: (String) -> Unit = {},
-)
+    val onReorderFolders: (List<String>) -> Unit = {},
+    val onMoveFolder: (String, String) -> Unit = { _, _ -> },
+    val onMoveFolderUp: (String) -> Unit = {},
+) {
+    /** The drop meanings for one screen; [up] = there is a level above. */
+    internal fun drops(docs: List<Doc>, folders: List<FolderUi>, up: Boolean) = DropActions(
+        onReorder, onReorderFolders, onMoveDoc, onMoveFolder, onMoveUp.takeIf { up }, onMoveFolderUp.takeIf { up },
+        onDocMenu = { id -> docs.firstOrNull { it.id == id }?.let { onMenu(Target.OfDoc(it)) } },
+        onFolderMenu = { id -> folders.firstOrNull { it.folder.id == id }?.let { onMenu(Target.OfFolder(it.folder)) } },
+    )
+}
 
 /** Thư viện tab: search field, "Thư mục ›" shelf, "Gần đây" chips + staggered grid (DESIGN.md "Screens"). */
 @Composable
@@ -77,12 +88,16 @@ fun LibraryScreen(
         DocFilter.PDF to stringResource(R.string.filter_pdf), DocFilter.NOTE to stringResource(R.string.filter_notes),
     )
     val grid = rememberLazyStaggeredGridState()
+    val shelf = rememberLazyListState()
+    val slots = rememberSlots(grid, shelf)
     val shown = drag.order(recent)
+    val shownPockets = drag.orderFolders(pockets)
+    val folderIds = remember(pockets) { pockets.map { it.folder.id } }
     LargeTitleGridScaffold(
         title = stringResource(R.string.tab_library), columns = columns, onGear = onSettings, bottomPadding = bottomPadding,
         state = grid,
         gridModifier = Modifier.pinchColumns(columns, onColumns)
-            .dragReorder(drag, grid, ids, actions.onReorder, actions.onMoveDoc) { id -> recent.firstOrNull { it.id == id }?.let { actions.onMenu(Target.OfDoc(it)) } },
+            .dragReorder(drag, grid, slots, ids, folderIds, actions.drops(recent, pockets, up = false), shelf),
     ) {
         full("search") {
             Row(
@@ -96,12 +111,13 @@ fun LibraryScreen(
         }
         if (pockets.isNotEmpty()) {
             full("folders-heading") { SectionHeading(stringResource(R.string.lib_folders), onClick = { actions.onOpenFolder(null) }) }
-            full("folders") {
+            full(SHELF_KEY) {
                 LazyRow(Modifier.bleed(Space.screen), horizontalArrangement = Arrangement.spacedBy(Space.gridH),
-                    contentPadding = PaddingValues(horizontal = Space.screen)) {
-                    items(pockets, key = { it.folder.id }) { f ->
+                    contentPadding = PaddingValues(horizontal = Space.screen), state = shelf) {
+                    items(shownPockets, key = { FOLDER_KEY + it.folder.id }) { f ->
                         FolderCell(f, { actions.onOpenFolder(f.folder.id) },
-                            Modifier.width(Sizes.folderPocketWidth).dropTarget(drag, f.folder.id), onLongClick = { actions.onMenu(Target.OfFolder(f.folder)) })
+                            Modifier.draggedCell(drag, slots, FOLDER_KEY + f.folder.id, onShelf = true).then(if (drag.dragFolder == f.folder.id) Modifier else Modifier.animateItem())
+                                .width(Sizes.folderPocketWidth).dropTarget(drag, f.folder.id).folderMenuAction(f, actions))
                     }
                 }
             }
@@ -119,22 +135,26 @@ fun LibraryScreen(
                 Text(stringResource(R.string.library_empty), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(vertical = Space.l))
             }
         }
-        docItems(shown, actions, drag, grid)
+        docItems(shown, actions, drag, slots)
     }
 }
 
 internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () -> Unit) =
     item(key = key, contentType = key, span = StaggeredGridItemSpan.FullLine) { content() }
 
-internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, grid: LazyStaggeredGridState? = null) {
+internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, slots: Slots? = null) {
     items(docs, key = { it.id }, contentType = { "doc" }) { d ->
-        val mod = if (drag != null && grid != null) Modifier.draggedCell(drag, grid, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
+        val mod = if (drag != null && slots != null) Modifier.draggedCell(drag, slots, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
         DocCell(
             d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod,
             onLongPress = if (drag == null) ({ actions.onMenu(Target.OfDoc(d)) }) else null,
         )
     }
 }
+
+/** The grid owns the long-press of a pocket; this keeps its menu reachable for TalkBack. */
+internal fun Modifier.folderMenuAction(f: FolderUi, actions: LibraryActions): Modifier =
+    semantics { onLongClick { actions.onMenu(Target.OfFolder(f.folder)); true } }
 
 /** 21sp bold heading; with [onClick] it gets a chevron ("Thư mục ›"). */
 @Composable

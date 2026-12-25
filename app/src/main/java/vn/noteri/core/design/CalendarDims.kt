@@ -25,6 +25,7 @@ object CalendarDims {
     val dayStripCell = 56.dp
     val dayStripCircle = 36.dp
     val compactMonthRow = 38.dp
+    val compactDay = 30.dp
     val compactDot = 4.dp
     val quickBarHeight = 48.dp
     val eventBarWidth = 4.dp
@@ -32,4 +33,16 @@ object CalendarDims {
     val slotRowHeight = 56.dp
     val swatch = 32.dp
     val importantBanner = 56.dp
+    /** How far a refused event swings while it shakes. */
+    val shake = 6.dp
+    /** Held item: card width, how far it floats above the finger, outline of the landing box. */
+    val dragCard = 172.dp
+    val dragLift = 28.dp
+    val landingStroke = 2.dp
+    /** Holding an item this close to the side turns the page; this close to the top or bottom scrolls the hours. */
+    val sideZone = 20.dp
+    val scrollZone = 48.dp
+    val scrollStep = 8.dp
+    val peekHandle = 36.dp
+    val peekMin = 200.dp
 }

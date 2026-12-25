@@ -108,6 +108,22 @@ class LibraryRepositoryTest {
         assertTrue(repo.moveFolder(b.id, null))
     }
 
+    @Test fun foldersReorderInsideTheirLevelAndCyclesAreRefused() = runBlocking {
+        var repo = open()
+        val a = repo.createFolder("A", null, 0)
+        val inA = repo.createFolder("A1", a.id, 0)
+        val b = repo.createFolder("B", null, 0)
+        val c = repo.createFolder("C", null, 0)
+        val deep = repo.createFolder("A1a", inA.id, 0)
+        repo.reorderFolders(listOf(c.id, a.id, b.id))
+        repo = open()
+        assertEquals(listOf("C", "A1", "A", "B", "A1a"), repo.folders.first().map { it.name })
+        assertFalse("into its own grandchild", repo.moveFolder(a.id, deep.id))
+        assertFalse("into itself", repo.moveFolder(a.id, a.id))
+        assertEquals(null, repo.folders.first().first { it.id == a.id }.parentId)
+        assertTrue(repo.moveFolder(a.id, b.id))
+    }
+
     @Test fun reorderPersists() = runBlocking {
         var repo = open()
         val a = repo.createDoc(DocKind.NOTEBOOK, "a", Paper())

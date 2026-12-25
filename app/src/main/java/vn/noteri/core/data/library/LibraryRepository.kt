@@ -126,6 +126,21 @@ class LibraryRepository(
         db.docs().upsertAll(rows)
     }
 
+    /** Same rule as [reorderDocs] for folders: [ids] (one level) trade the places they already hold. */
+    suspend fun reorderFolders(ids: List<String>) = io {
+        val all = db.folders().live().sortedBy { it.sort }
+        val byId = all.associateBy { it.id }
+        val wanted = ids.mapNotNull { byId[it] }
+        val moving = wanted.mapTo(HashSet()) { it.id }
+        val next = wanted.iterator()
+        db.withTransaction {
+            all.forEachIndexed { i, row ->
+                val here = if (row.id in moving) next.next() else row
+                if (here.sort != i.toLong()) db.folders().upsert(here.copy(sort = i.toLong()))
+            }
+        }
+    }
+
     private suspend fun updateDoc(id: String, touch: Boolean = true, f: (Doc) -> Doc) = io {
         val cur = db.docs().get(id)?.toModel() ?: return@io
         val next = f(cur).let { if (touch) it.copy(updatedAt = clock()) else it }

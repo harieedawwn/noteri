@@ -15,18 +15,16 @@ import vn.noteri.feature.calendar.ChipKind
 import vn.noteri.feature.calendar.NlDateParser
 import vn.noteri.feature.calendar.PreviewPart
 import vn.noteri.feature.calendar.countdownDays
-import vn.noteri.feature.calendar.dateAt
 import vn.noteri.feature.calendar.dayChips
 import vn.noteri.feature.calendar.layoutColumns
 import vn.noteri.feature.calendar.minutesOn
+import vn.noteri.feature.calendar.monthPage
 import vn.noteri.feature.calendar.nextImportant
-import vn.noteri.feature.calendar.periodKey
 import vn.noteri.feature.calendar.periodTitle
 import vn.noteri.feature.calendar.pinchTarget
 import vn.noteri.feature.calendar.previewParts
 import vn.noteri.feature.calendar.shiftPeriod
 import vn.noteri.feature.calendar.visibleChipCount
-import vn.noteri.feature.calendar.visibleRange
 import vn.noteri.feature.calendar.weekNumber
 import java.time.LocalDate
 import java.time.YearMonth
@@ -53,10 +51,13 @@ class CalendarLogicTest {
         assertTrue(g.zipWithNext().all { (a, b) -> b == a.plusDays(1) })
     }
 
-    @Test fun visibleRangeCoversGridWeekAndDay() {
-        assertEquals(LocalDate.of(2026, 11, 30) to LocalDate.of(2027, 1, 3), visibleRange(CalMode.MONTH, today, true))
-        assertEquals(LocalDate.of(2026, 11, 30) to LocalDate.of(2026, 12, 6), visibleRange(CalMode.WEEK, today, true))
-        assertEquals(LocalDate.of(2026, 11, 29) to LocalDate.of(2026, 12, 5), visibleRange(CalMode.DAY, today, false))
+    /** Months of 4, 5 and 6 weeks fill the same 42 cells, so row heights never change from one month to the next. */
+    @Test fun everyMonthPageHasSixRows() {
+        for (monday in listOf(true, false)) for (m in listOf(YearMonth.of(2027, 2), YearMonth.of(2026, 12), YearMonth.of(2026, 8))) {
+            val p = monthPage(m, monday)
+            assertEquals(42, p.size)
+            assertEquals(monthGrid(m, monday), p.take(monthGrid(m, monday).size))
+        }
     }
 
     // --- titles, shifting, pinch ---
@@ -78,20 +79,6 @@ class CalendarLogicTest {
         assertEquals(CalMode.WEEK, pinchTarget(CalMode.MONTH, true)); assertEquals(CalMode.DAY, pinchTarget(CalMode.WEEK, true))
         assertEquals(CalMode.DAY, pinchTarget(CalMode.DAY, true)); assertEquals(CalMode.WEEK, pinchTarget(CalMode.DAY, false))
         assertEquals(CalMode.MONTH, pinchTarget(CalMode.WEEK, false)); assertEquals(CalMode.MONTH, pinchTarget(CalMode.MONTH, false))
-    }
-
-    @Test fun pinchCentreMapsToADay() {
-        val g = monthGrid(YearMonth.of(2026, 12), true)
-        assertEquals(g[0], dateAt(CalMode.MONTH, today, true, 0.01f, 0.01f, 0.1f))
-        assertEquals(g.last(), dateAt(CalMode.MONTH, today, true, 0.99f, 0.99f, 0.1f))
-        assertEquals(LocalDate.of(2026, 11, 30), dateAt(CalMode.WEEK, today, true, 0.11f, 0.5f, 0.1f))
-        assertEquals(LocalDate.of(2026, 12, 6), dateAt(CalMode.WEEK, today, true, 0.99f, 0.5f, 0.1f))
-    }
-
-    @Test fun periodKeyIgnoresSelectionInsideThePeriod() {
-        assertEquals(periodKey(CalMode.MONTH, LocalDate.of(2026, 12, 1), true, false), periodKey(CalMode.MONTH, LocalDate.of(2026, 12, 31), true, false))
-        assertEquals(periodKey(CalMode.WEEK, LocalDate.of(2026, 12, 2), true, false), periodKey(CalMode.WEEK, LocalDate.of(2026, 12, 6), true, false))
-        assertEquals(LocalDate.of(2026, 12, 1), periodKey(CalMode.MONTH, today, true, false).refDate())
     }
 
     // --- chips and important days ---

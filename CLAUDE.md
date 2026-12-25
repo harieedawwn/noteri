@@ -76,13 +76,13 @@ ML Kit handwriting model download (~20 MB, P25).
 | Symptom or wish | Start here |
 |---|---|
 | Slow or blank covers | `feature/library/thumbs/` (`ThumbCache`, `InkThumbnails`), `feature/pdf/PdfThumbnails.kt` |
-| Library order, drag, folders | `feature/library/DragReorder.kt`, `LibraryScreen.kt`, `core/data/library/LibraryRepository.kt` |
+| Library order, drag, folders | `feature/library/DragState.kt`, `DragReorder.kt`, `LibraryScreen.kt`, `core/data/library/LibraryRepository.kt` |
 | Cold start, intro | `MainActivity.kt`, `App.kt`, `feature/intro/` |
 | Dock, colours, sizes | `feature/editor/ui/`, `feature/editor/tools/ToolRegistry.kt`, `core/data/settings/InkPrefs.kt` |
 | Ink lands in the wrong place | `core/model/PenOffset.kt`, `feature/editor/input/InputFeed.kt`, `feature/calibrate/` |
 | Lag while writing or zooming | `feature/editor/canvas/` (`TileLayers`, `RenderCache`, `StrokeMeshCache`) |
 | Page opens/closes badly, lost ink | `EditorViewModel.save`, `SaveQueue.kt`, `feature/library/DocTransition.kt` |
-| Calendar views, gestures, events | `feature/calendar/`, `core/data/today/CalendarRepository.kt` |
+| Calendar views, gestures, events | `feature/calendar/` (`PeriodPager`, `HoursView`, `drag/`), `core/data/today/CalendarRepository.kt` |
 | Widgets stale or wrong | `widget/WidgetUpdater.kt` (waits while the app is visible), `WidgetRegistry.kt` |
 
 ## Hard rules

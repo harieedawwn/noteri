@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import vn.noteri.R
+import vn.noteri.core.data.today.AgendaItem
 import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.design.DayColors
 import vn.noteri.core.design.NoteriIcons
@@ -50,7 +51,7 @@ private const val DEFAULT_TIME = 9 * 60
 /** Long-press on a day: colour, "Ngày quan trọng", note, the day's events and tasks, quick add and "Thêm sự kiện". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DaySheet(day: LocalDate, ctx: CalCtx, vm: CalendarViewModel, mark: DayMark?, onOpenEvent: (Long) -> Unit, onAddEvent: () -> Unit, onClose: () -> Unit) {
+fun DaySheet(day: LocalDate, ctx: CalCtx, vm: CalendarViewModel, mark: DayMark?, onOpenEvent: (AgendaItem) -> Unit, onAddEvent: () -> Unit, onClose: () -> Unit) {
     val c = NoteriTheme.colors
     var color by remember(day) { mutableStateOf(mark?.color) }
     var important by remember(day) { mutableStateOf(mark?.important == true) }
@@ -88,7 +89,7 @@ fun DaySheet(day: LocalDate, ctx: CalCtx, vm: CalendarViewModel, mark: DayMark?,
             TodayField(note, { note = it }, stringResource(R.string.today_day_note_hint), Modifier.padding(vertical = Space.s), singleLine = false)
             Text(stringResource(R.string.cal_sheet_events), style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(top = Space.s))
             if (events.isEmpty()) Text(stringResource(R.string.cal_sheet_no_events), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(vertical = Space.xs))
-            events.forEach { EventRow(it, ctx.zone, { onOpenEvent(it.eventId) }) }
+            events.forEach { EventRow(it, ctx.zone, { onOpenEvent(it) }) }
             TextAction(stringResource(R.string.today_add_event), onAddEvent)
             Text(stringResource(R.string.cal_sheet_tasks), style = NoteriTheme.type.label, color = c.ink2, modifier = Modifier.padding(top = Space.s))
             tasks.forEach { t ->

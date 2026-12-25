@@ -11,6 +11,9 @@ class TodayRepository(private val db: AppDatabase, private val onTodosChanged: (
     val cards: Flow<List<TodayCard>> = db.todayCards().observeAll()
     fun marks(from: LocalDate, to: LocalDate): Flow<List<DayMark>> = db.dayMarks().observeRange(from.toString(), to.toString())
 
+    /** Every mark: rows are user-made and few, and the calendar can be swiped to any year. */
+    val allMarks: Flow<List<DayMark>> = db.dayMarks().observeRange("0000-01-01", "9999-12-31")
+
     val timetable: Flow<List<TimetableSlot>> = db.timetable().observeAll()
 
     suspend fun setMark(date: LocalDate, color: Int?, note: String?, important: Boolean) {

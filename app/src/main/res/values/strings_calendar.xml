@@ -57,4 +57,17 @@
     <string name="cal_accounts_button">Tài khoản và lịch</string>
     <string name="cal_accounts_none">Chưa có lịch nào trên máy. Thêm tài khoản Google trong Cài đặt của điện thoại.</string>
     <string name="cal_accounts_grant">Cho phép truy cập Lịch để chọn tài khoản</string>
+    <string name="cal_peek_add">Thêm</string>
+    <string name="cal_edit_event">Sửa sự kiện</string>
+    <string name="cal_edit_todo">Sửa việc</string>
+    <string name="cal_edit">Sửa</string>
+    <string name="cal_open_in_calendar">Mở trong Lịch</string>
+    <string name="cal_mark_done">Đánh dấu đã xong</string>
+    <string name="cal_mark_open">Đánh dấu chưa xong</string>
+    <string name="cal_duration_min">%1$d phút</string>
+    <string name="cal_no_date">Chưa có ngày</string>
+    <string name="cal_moved">Đã chuyển sang %1$s</string>
+    <string name="cal_event_deleted">Đã xoá “%1$s”</string>
+    <string name="cal_refuse_recurring">Sự kiện lặp lại phải sửa trong Lịch của máy.</string>
+    <string name="cal_refuse_read_only">Lịch này chỉ xem, không sửa được.</string>
 </resources>

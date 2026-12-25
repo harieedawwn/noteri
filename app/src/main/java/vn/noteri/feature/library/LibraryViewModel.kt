@@ -84,6 +84,9 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     fun opened(docId: String) = viewModelScope.launch { repo.markOpened(docId, 0) }
     /** A manual drag switches the sort option to "Tự sắp xếp" so the order sticks. */
     fun reorder(ids: List<String>) = viewModelScope.launch { repo.reorderDocs(ids); prefs.setSort(SortMode.MANUAL) }
+    /** Folders always show in their manual order, so there is no sort option to switch. */
+    fun reorderFolders(ids: List<String>) = viewModelScope.launch { repo.reorderFolders(ids) }
+    fun moveFolder(id: String, into: String) = viewModelScope.launch { repo.moveFolder(id, into) }
     fun moveDoc(docId: String, folderId: String) = viewModelScope.launch { repo.moveDoc(docId, folderId) }
 
     fun delete(doc: Doc, name: String) = viewModelScope.launch { undo.value = UndoItem(repo.trashDoc(doc.id), name, false) }

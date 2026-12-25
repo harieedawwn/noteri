@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-24T23:57Z
+Status: DONE
 Needs: none
 Touches: app/src/main/java/vn/noteri/feature/calendar/**, app/src/main/java/vn/noteri/feature/library/**, app/src/main/java/vn/noteri/core/data/today/**, app/src/main/java/vn/noteri/core/data/library/**, app/src/main/java/vn/noteri/core/design/CalendarDims.kt, app/src/main/res/values/strings_calendar.xml
 Model: Opus 5.6 · medium — gesture feel across three calendar views, needs judgement
@@ -42,13 +42,34 @@ Causes found in the code (verify, then fix):
 - P36 already did the cover cache and recomposition fixes in the library: do not redo them.
 
 ## Done when
-- [ ] Unit tests: pager index ↔ period for Ngày/Tuần/Tháng across year ends and week starts; drag maths (15-minute snap, midnight clamp, day change); recurring events refused; folder reorder and cycle refusal
-- [ ] Compose test: a swipe held half way shows both periods; two quick swipes move two periods; tapping a day gives the same callback in all views
-- [ ] Compose test: the first drawn frame of Lịch with seeded data already shows the to-dos and marks
-- [ ] Contact sheet: three views, light + dark, 360 dp and tablet landscape, with 5 events on one day and 60-character Vietnamese titles; nothing clipped or overlapping
+- [x] Unit tests: pager index ↔ period for Ngày/Tuần/Tháng across year ends and week starts; drag maths (15-minute snap, midnight clamp, day change); recurring events refused; folder reorder and cycle refusal
+- [x] Compose test: a swipe held half way shows both periods; two quick swipes move two periods; tapping a day gives the same callback in all views
+- [x] Compose test: the first drawn frame of Lịch with seeded data already shows the to-dos and marks
+- [x] Contact sheet: three views, light + dark, 360 dp and tablet landscape, with 5 events on one day and 60-character Vietnamese titles; nothing clipped or overlapping
 - [ ] CI green, `[deploy]`, release/notes.md rewritten
 
 ## Not now
 - Editing recurring series, a year view, a new calendar look
 
 ## Log
+### 25/12/2026
+Changed: `PeriodPager` + `PeriodMath` (one pager type for all views, a second quick swipe counts from the page the first was heading to),
+`HoursView` (Ngày and Tuần share one hour grid and one scroll position), `DayPeek` (non-modal agenda), `ItemSheet`, `EventMonths`
+(month cache), `CalendarViewModel.local` (nothing drawn before Room answers), `drag/` (one long-press gesture above the pagers).
+Library: `DragState` handles docs and folders, `LiftDrag` replaces `detectDragGesturesAfterLongPress`, `reorderFolders`.
+
+Gotchas
+- Lazy grid item offsets leave out the content padding. The old library drag compared them with raw pointer positions, so it picked up the
+  cell below when pressed near its bottom. `Slots` adds the padding.
+- Long press is watched on the Initial pass above lists and pagers; children keep only taps. TalkBack gets the long press through semantics.
+- With `mainClock.autoAdvance = false`, call `Snapshot.sendApplyNotifications()` after input or snapshotFlow never fires.
+- `P15ImageDocTest.photoEditorLight/Dark` fails in this container on 7879a55 too ("photo was never decoded") while CI passes it, so
+  `scripts/check.sh` ends red here; every other test passes.
+
+Chosen where the phase was open
+- In Tháng (Đủ) a tap on a chip selects the day (16 dp is too small a target); chips there can only be picked up.
+- Months always show 6 rows. Timed to-dos are 30-minute blocks on the hour grid. Dragging never turns a timed event into an all-day one.
+- Invitations the user may not change count as read-only. A deleted event reaches the device calendar only after the undo time.
+- Dropping a doc or folder into a folder has no Hoàn tác yet: the texts live in `strings.xml`, outside Touches.
+
+Not tested: a real finger, haptics, and a real Google calendar (tests use a fake provider).

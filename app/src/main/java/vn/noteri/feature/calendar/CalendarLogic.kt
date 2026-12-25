@@ -6,8 +6,7 @@ import vn.noteri.core.data.today.TimetableSlot
 import vn.noteri.core.data.today.Todo
 import vn.noteri.core.data.today.firstDate
 import vn.noteri.core.data.today.lastDate
-import vn.noteri.core.data.today.monthGrid
-import vn.noteri.core.data.today.weekOf
+import vn.noteri.core.data.today.weekOffset
 import vn.noteri.feature.today.VI
 import java.time.DayOfWeek
 import java.time.Instant
@@ -22,17 +21,17 @@ enum class CalMode { DAY, WEEK, MONTH }
 enum class ChipKind { EVENT, TASK, NOTE }
 
 /** One line in a month cell / compact agenda. [argb] is the calendar colour for events (null = theme ink). */
-data class DayChip(val kind: ChipKind, val text: String, val argb: Int?, val done: Boolean, val time: Int?)
+data class DayChip(val kind: ChipKind, val text: String, val argb: Int?, val done: Boolean, val time: Int?, val event: AgendaItem? = null, val todo: Todo? = null)
 
 /** Chips of one day in reading order: events (all-day first, then by start), open tasks, done tasks, the day note. */
 fun dayChips(events: List<AgendaItem>, tasks: List<Todo>, mark: DayMark?, zone: ZoneId): List<DayChip> {
     val out = ArrayList<DayChip>()
     events.forEach { e ->
         val t = if (e.allDay) null else Instant.ofEpochMilli(e.begin).atZone(zone).let { it.hour * 60 + it.minute }
-        out += DayChip(ChipKind.EVENT, e.title.ifBlank { "—" }, e.color, false, t)
+        out += DayChip(ChipKind.EVENT, e.title.ifBlank { "—" }, e.color, false, t, event = e)
     }
     tasks.sortedWith(compareBy<Todo> { it.done }.thenBy { it.time ?: Int.MAX_VALUE }.thenBy { it.sort })
-        .forEach { out += DayChip(ChipKind.TASK, it.text.lineSequence().first(), null, it.done, it.time) }
+        .forEach { out += DayChip(ChipKind.TASK, it.text.lineSequence().first(), null, it.done, it.time, todo = it) }
     mark?.note?.let { out += DayChip(ChipKind.NOTE, it.lineSequence().first(), null, false, null) }
     return out
 }
@@ -50,11 +49,12 @@ fun nextImportant(marks: Collection<DayMark>, today: LocalDate): Pair<LocalDate,
 fun weekNumber(day: LocalDate, monday: Boolean): Int =
     day.get(WeekFields.of(if (monday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY, 4).weekOfWeekBasedYear())
 
-/** First and last day shown for [mode] around [anchor] (month = whole grid including spill-over days). */
-fun visibleRange(mode: CalMode, anchor: LocalDate, monday: Boolean): Pair<LocalDate, LocalDate> = when (mode) {
-    CalMode.DAY -> weekOf(anchor, monday).let { it.first() to it.last() }
-    CalMode.WEEK -> weekOf(anchor, monday).let { it.first() to it.last() }
-    CalMode.MONTH -> monthGrid(YearMonth.from(anchor), monday).let { it.first() to it.last() }
+const val MONTH_ROWS = 6
+
+/** The 42 days of one month page. Always six weeks, so every month has the same row height while pages slide past each other. */
+fun monthPage(month: YearMonth, monday: Boolean): List<LocalDate> {
+    val first = month.atDay(1).let { it.minusDays(weekOffset(it, monday)) }
+    return List(MONTH_ROWS * DAYS_IN_WEEK) { first.plusDays(it.toLong()) }
 }
 
 /** Moves [anchor] one period: a day, a week or a month (day-of-month clamped). */

@@ -1,16 +1,18 @@
 package vn.noteri.feature.calendar
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import vn.noteri.core.data.today.AgendaItem
 import vn.noteri.core.data.today.DayMark
 import vn.noteri.core.data.today.TimetableSlot
 import vn.noteri.core.data.today.Todo
 import vn.noteri.core.design.DayColors
+import vn.noteri.feature.calendar.drag.CalendarDrag
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Everything the four views read, bundled so each view takes one parameter. */
+/** Everything the views read, bundled so each view takes one parameter. */
 @Immutable
 class CalCtx(
     val today: LocalDate,
@@ -32,10 +34,18 @@ class CalCtx(
 /** Colour of a day mark (null when the day has none). */
 fun DayMark?.fill(): Color? = this?.color?.let { DayColors.all.getOrNull(it) }
 
-/** Actions the views raise; the screen decides what they do. */
+/** Actions the views raise; the screen decides what they do, so one gesture means one thing in every view. */
 class CalActions(
-    val onSelect: (LocalDate) -> Unit,
+    /** Tap on a day, in any view. */
+    val onTapDay: (LocalDate) -> Unit,
+    /** Opens the day sheet: the long-press of a day, also offered to TalkBack. */
     val onOpenDay: (LocalDate) -> Unit,
-    val onOpenEvent: (Long) -> Unit,
+    /** A swipe brought another day in. */
+    val onAnchor: (LocalDate) -> Unit,
+    val onOpenEvent: (AgendaItem) -> Unit,
+    val onOpenTodo: (Todo) -> Unit,
     val onToggleTask: (Todo) -> Unit,
 )
+
+/** The long-press gesture shared by every view of the tab (absent in previews and in other screens that reuse the rows). */
+val LocalCalendarDrag = staticCompositionLocalOf<CalendarDrag?> { null }

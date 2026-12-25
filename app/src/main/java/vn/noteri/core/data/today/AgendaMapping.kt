@@ -15,15 +15,19 @@ data class AgendaItem(
     val location: String?,
     val color: Int,
     val recurring: Boolean,
+    /** False for subscribed calendars and invitations the user may not change. */
+    val writable: Boolean = false,
+    val calendar: String = "",
 )
 
 /** A raw CalendarContract.Instances row (only the columns we read). */
 data class InstanceRow(
     val eventId: Long, val title: String?, val begin: Long, val end: Long, val allDay: Boolean,
     val location: String?, val color: Int, val rrule: String?,
+    val writable: Boolean = false, val calendar: String = "",
 )
 
-fun InstanceRow.toItem() = AgendaItem(eventId, title.orEmpty(), begin, end, allDay, location?.takeIf { it.isNotBlank() }, color, !rrule.isNullOrBlank())
+fun InstanceRow.toItem() = AgendaItem(eventId, title.orEmpty(), begin, end, allDay, location?.takeIf { it.isNotBlank() }, color, !rrule.isNullOrBlank(), writable, calendar)
 
 /** First/last (inclusive) local date of an item. All-day events are stored as UTC midnights with an exclusive end. */
 fun AgendaItem.firstDate(zone: ZoneId): LocalDate =
