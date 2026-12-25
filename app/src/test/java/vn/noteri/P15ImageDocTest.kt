@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -113,6 +114,8 @@ class P15ImageDocTest {
                 EditorContent(ui, doc, noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, backdrop)
             }
         }
+        // The photo is decoded by the first draw; without -Proborazzi.test.record nothing else would draw the page.
+        rule.onRoot().captureToImage()
         var tries = 0
         while (!decoded.get() && tries++ < 100) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()

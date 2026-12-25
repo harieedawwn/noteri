@@ -32,15 +32,40 @@ opens a sheet over the page.
 - Pen offset: implement docs/spec/v5/pen-offset.md. Pure maths in `core/model`, one call site in `InputFeed`.
 
 ## Done when
-- [ ] Unit tests: drop target by finger position and fling for 360 dp and tablet widths; old `DockPos` strings parse; favourites round-trip through backup
-- [ ] Unit tests: synthetic pen with known `ka, kb` and 0.3 mm noise: after calibration the mean error over tilts 0–55° and all azimuths is under 0.35 mm (v1 on the same data is reported next to it); no tilt spread → identical to v1; switch off → identical matrices to v1
-- [ ] Unit test: within one stroke the correction changes by less than 0.1 mm between consecutive events for a tilt change of 20° in 200 ms
-- [ ] Existing P19b, P28, P29 pen and gesture tests pass unchanged
-- [ ] Compose test: grip drag starts without long-press; reorder and hide survive recreation; first stroke outside the popover is kept
-- [ ] Contact sheet: dock at all four edges and floating, popover, reorder state, light + dark, 360 dp and landscape
-- [ ] CI green, `[deploy]`, release/notes.md rewritten
+- [x] Unit tests: drop target by finger position and fling for 360 dp and tablet widths; old `DockPos` strings parse; favourites round-trip through backup
+- [x] Unit tests: synthetic pen with known `ka, kb` and 0.3 mm noise: after calibration the mean error over tilts 0–55° and all azimuths is under 0.35 mm (v1 on the same data is reported next to it); no tilt spread → identical to v1; switch off → identical matrices to v1
+- [x] Unit test: within one stroke the correction changes by less than 0.1 mm between consecutive events for a tilt change of 20° in 200 ms
+- [x] Existing P19b, P28, P29 pen and gesture tests pass unchanged
+- [x] Compose test: grip drag starts without long-press; reorder and hide survive recreation; first stroke outside the popover is kept
+- [x] Contact sheet: dock at all four edges and floating, popover, reorder state, light + dark, 360 dp and landscape
+- [x] CI green, `[deploy]`, release/notes.md rewritten
 
 ## Not now
 - Stroke smoothing or shape correction, new brush types
 
 ## Log
+
+### 2026-12-25
+**Changed**
+- Offset maths: `core/model/TiltOffset.kt` (lean, ridge fit, follower), `PenGrips.kt` (3 grips × 4 rotations). Runtime: `input/TiltAim.kt`,
+  called by `InputFeed`; the eraser, object tools and hover ring use the same class from `InkSurfaceView`.
+- `InkSettings.stylusOffset/fingerOffset` are already resolved for the grip and rotation in use (`InkPrefs.flow` combines `DisplayRotation`).
+  Old values migrate once (`GripMigration`); the old keys stay.
+- Dock: `DockMath` (drop/fling), `DockMove` (drag state), `TileLift` (reorder/hide), `TileGestures`, `EditorDock` (popover, "Ẩn" zone, bubble),
+  `DockController` (session state first, disk behind). `BrushSheet`/`MindSheet` became popover panels.
+- Calibration: tilt step (`LeanSession`, `LeanBoard`), grips, rename, two columns in phone landscape.
+
+**Measured** (synthetic pen, 0.3 mm noise per axis, 200 calibrations): mean error v1 1.642 mm → v2 0.333 mm.
+
+**Chosen where the spec was open**
+- Tilt spread = largest angle between pen directions, so leaning left and right at the same tilt counts.
+- On top of the 120 ms low-pass the shift moves at most 0.09 mm per event; that is what guarantees the 0.1 mm rule at 60 Hz.
+- The edge a dock is leaving keeps it 44 dp longer: the grip sits in a corner, and sliding along the bottom must not flip it sideways.
+- An empty grip starts from the calibrated one of that rotation. Pen offsets are not in the backup (they belong to the device).
+- Outside `Touches`: 2 lines in `AppContainer.kt` (dock in the backup), P18/P32 tests now render the panels.
+
+**Gotchas**
+- Do not pass a local function reference (`::use`) to a composable: it compares equal across recompositions and goes stale. Use a lambda.
+- `P15ImageDocTest.photoEditor*` failed in `scripts/check.sh` before this phase too: only a recording run draws the page. The test now draws it itself.
+
+**Not tested**: a real pen. The popover stroke test uses the eraser, because Ink's native library does not load under Robolectric.
