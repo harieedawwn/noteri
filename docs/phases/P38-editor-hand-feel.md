@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-24T23:58Z
+Status: DONE
 Needs: none
 Touches: app/src/main/java/vn/noteri/feature/editor/**, app/src/main/java/vn/noteri/feature/calibrate/**, app/src/main/java/vn/noteri/core/model/PenOffset.kt, app/src/main/java/vn/noteri/core/data/settings/InkPrefs.kt, app/src/main/java/vn/noteri/core/design/EditorTokens.kt, app/src/main/java/vn/noteri/feature/settings/SettingsBackup.kt, app/src/main/res/values/strings.xml
 Model: Opus 5.6 · medium — toolbar feel plus a careful change in the pen path
@@ -69,3 +69,9 @@ opens a sheet over the page.
 - `P15ImageDocTest.photoEditor*` failed in `scripts/check.sh` before this phase too: only a recording run draws the page. The test now draws it itself.
 
 **Not tested**: a real pen. The popover stroke test uses the eraser, because Ink's native library does not load under Robolectric.
+
+### Báo cáo
+Đã làm: thanh công cụ có tay nắm, bút yêu thích, bảng chỉnh cạnh thanh; offset bút theo độ nghiêng, kiểu cầm và hướng màn hình; "Canh nhanh".
+Đã kiểm tra: unit và compose test, sheet ảnh, CI xanh ở 34048f0 (gồm P37 và P38), APK phát hành 2026-12-25 00:32 UTC.
+Chưa thử được: bút thật trên máy thật. Cậu cần làm: cập nhật app, hiệu chỉnh lại bút, thử thanh công cụ.
+Tiếp theo: P39 · Học bằng chữ và băng che · Opus 5.6 · low.
