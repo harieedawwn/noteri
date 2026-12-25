@@ -46,7 +46,7 @@ Causes found in the code (verify, then fix):
 - [x] Compose test: a swipe held half way shows both periods; two quick swipes move two periods; tapping a day gives the same callback in all views
 - [x] Compose test: the first drawn frame of Lịch with seeded data already shows the to-dos and marks
 - [x] Contact sheet: three views, light + dark, 360 dp and tablet landscape, with 5 events on one day and 60-character Vietnamese titles; nothing clipped or overlapping
-- [ ] CI green, `[deploy]`, release/notes.md rewritten
+- [x] CI green, `[deploy]`, release/notes.md rewritten
 
 ## Not now
 - Editing recurring series, a year view, a new calendar look
@@ -63,8 +63,8 @@ Gotchas
   cell below when pressed near its bottom. `Slots` adds the padding.
 - Long press is watched on the Initial pass above lists and pagers; children keep only taps. TalkBack gets the long press through semantics.
 - With `mainClock.autoAdvance = false`, call `Snapshot.sendApplyNotifications()` after input or snapshotFlow never fires.
-- `P15ImageDocTest.photoEditorLight/Dark` fails in this container on 7879a55 too ("photo was never decoded") while CI passes it, so
-  `scripts/check.sh` ends red here; every other test passes.
+- Without `-record`, Roborazzi captures nothing and Robolectric never draws. `P15ImageDocTest.photoEditor*` waited for a load that starts on
+  the first draw, so it failed in `scripts/check.sh` (already on 7879a55) and passed in CI. P38 fixed it: the test draws the page itself.
 
 Chosen where the phase was open
 - In Tháng (Đủ) a tap on a chip selects the day (16 dp is too small a target); chips there can only be picked up.
@@ -73,3 +73,9 @@ Chosen where the phase was open
 - Dropping a doc or folder into a folder has no Hoàn tác yet: the texts live in `strings.xml`, outside Touches.
 
 Not tested: a real finger, haptics, and a real Google calendar (tests use a fake provider).
+
+### Báo cáo
+- Đã làm: Lịch vuốt theo tay ở cả ba kiểu xem; kéo thả sự kiện, việc và thư mục; khung việc của ngày; bảng sự kiện; tạo sự kiện bằng cách giữ giờ trống.
+- Đã kiểm tra: test P37 (logic, cử chỉ Lịch, kéo thả Thư viện), `scripts/check.sh`, ảnh 360 dp và máy tính bảng ngang, CI 51693684625 xanh, bản 2.0.93.
+- Chưa thử được: ngón tay thật, rung, Google Lịch thật.
+- Tiếp theo: P39 · Học bằng chữ và băng che · Opus 5.6 · low.
