@@ -22,6 +22,8 @@ class PageStore(private val files: DocFiles) {
         lock(docId).withLock { readUnlocked(docId, page) }
     }
 
+    /** Typed documents (texts and quick notes) keep their words in `text.md`, not in ink. */
+    fun typed(docId: String) = File(files.dir(docId), vn.noteri.feature.text.TextStore.NAME).exists()
     fun objectsFile(docId: String, page: Int) = File(files.dir(docId), "pages/$page.json")
 
     /** Raw `pages/<n>.json` per page (null = none); decoded by the editor's ObjectCodec. */

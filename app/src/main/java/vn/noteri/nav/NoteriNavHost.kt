@@ -40,8 +40,13 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
     // One instance for the whole graph: undo state and filters are shared by the library, folder and search screens.
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val openDoc: (String) -> Unit = { if (container.library.kindNow(it) == vn.noteri.core.model.DocKind.NOTE && container.notes.isTyped(it)) vn.noteri.feature.capture.QuickCapture.openFromApp(ctx, it)
-        else if (nav.openOnce(Route.Editor(it))) UiSound.Open.play() }
+    // A typed note opens as a card over this screen; everything else is a screen of its own.
+    val asCard: (String) -> Boolean = { id ->
+        val card = container.library.kindNow(id) == vn.noteri.core.model.DocKind.NOTE && container.notes.isTyped(id)
+        if (card) vn.noteri.feature.capture.QuickCapture.openFromApp(ctx, id)
+        card
+    }
+    val openDoc: (String) -> Unit = { if (!asCard(it) && nav.openOnce(Route.Editor(it))) UiSound.Open.play() }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
     val back = rememberSystemBack()
     CloseSoundOnPop(nav)
@@ -71,7 +76,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
                 Scoped(this@SharedTransitionLayout, this) { FolderHost(vm, args.folderId, back, openDoc, openFolder) }
             }
             composable<Route.Search> {
-                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder, { id, page -> if (nav.openOnce(Route.Editor(id, page))) UiSound.Open.play() }) }
+                Scoped(this@SharedTransitionLayout, this) { SearchHost(vm, back, openDoc, openFolder, { id, page -> if (!asCard(id) && nav.openOnce(Route.Editor(id, page))) UiSound.Open.play() }) }
             }
             composable<Route.Editor> { e ->
                 val args = e.toRoute<Route.Editor>()
@@ -82,12 +87,12 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
                     }
                     when (kind) {
                         null -> Unit
-                        vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) }, onOpenDoc = { nav.openLinked(args, it) })
+                        vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) }, onOpenDoc = { if (!asCard(it)) nav.openLinked(args, it) })
                         // Search, links and older shortcuts still come through here: show the card and drop this screen.
                         vn.noteri.core.model.DocKind.NOTE if container.notes.isTyped(args.docId) -> androidx.compose.runtime.LaunchedEffect(e) {
                             nav.popOwn(e); vn.noteri.feature.capture.QuickCapture.openFromApp(ctx, args.docId)
                         }
-                        else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) }, onOpenDoc = { nav.openLinked(args, it) })
+                        else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) }, onOpenDoc = { if (!asCard(it)) nav.openLinked(args, it) })
                     }
                 }
             }

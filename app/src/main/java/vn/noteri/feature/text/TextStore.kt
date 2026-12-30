@@ -92,7 +92,7 @@ class TextStore(private val db: AppDatabase, private val files: DocFiles, privat
     suspend fun search(query: String, limit: Int = 40): List<TextHit> {
         val match = PageTextQuery.match(query) ?: return emptyList()
         runCatching { syncIndex() }
-        return runCatching { db.pageText().searchKind(match, DocKind.TEXT.name, limit) }.getOrDefault(emptyList())
+        return runCatching { db.pageText().search(match, limit * 3).filter { file(it.doc).exists() }.take(limit) }.getOrDefault(emptyList())
             .distinctBy { it.doc }.map { TextHit(it.doc, it.pageIndex, PageTextQuery.snippet(it.text, query)) }
     }
 

@@ -36,6 +36,12 @@ UI language: Vietnamese. Code, comments, docs for AIs: English.
 3. If the network is blocked: push, then `gh run list -L 3` / `gh run view <id> --log-failed` and
    `gh run download <id> -n screenshots`. Never leave main red: fix or revert before finishing.
 
+## Look loop (when Google hosts are blocked, as in claude.ai sessions)
+Push HEAD to branch `look` (or `look-<name>` for several at once): `.github/workflows/look.yml` compiles, runs the tests in `ci/look.txt`
+with screenshots and pushes `result.txt` + `shots/` to `ci-look` (`ci-look-<name>`). Read: `git fetch -q origin ci-look; git show FETCH_HEAD:result.txt`
+(first line = commit it belongs to), `git archive FETCH_HEAD | tar x -C /tmp/l`, then one sheet with `tools/contact_sheet.py`. Takes 2–4 minutes.
+Empty `ci/look.txt` = all unit tests.
+
 ## HTTP 429 (rate limit) in Claude Code sessions
 - Cause: the session's network proxy limits requests per repo/host. Many dependency downloads at once, several sessions
   in parallel, or retry loops trigger it. It is not a bug in the code.
@@ -66,6 +72,7 @@ ML Kit handwriting model download (~20 MB, P25).
 - `feature/editor/` `canvas/` render (RenderNode layers), `input/` pointer pipeline, pen offset, smoothing, `MultiTapDetector`, `tools/`, `objects/` (mind map), `select/`
 - `feature/pdf/` PDF render, tiles, cache · `feature/calibrate/` pen offset screen
 - `feature/audio/` · `feature/backup/` (+ `legacy/` importer for old .noteri, `auto/` weekly SAF backup)
+- `feature/notes/` quick typed notes (`text.md` in a NOTE doc) · `feature/links/` links between notes · `core/design/icons/` generated glyphs, never read
 - `feature/recognize/` ML Kit handwriting → FTS4 `page_text` · `feature/capture/` quick-capture popup + QS tile
 - `feature/export/` pages → PDF/PNG · `feature/text/` text documents (`DocKind.TEXT`): Markdown parser + live editor, "Học", DOCX/PDF writers
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
@@ -85,7 +92,10 @@ ML Kit handwriting model download (~20 MB, P25).
 | Typing lag or wrong styling in text documents | `feature/text/` (`MdBuffer`, `MdStyler`, `MdEditText`), `TextPatch.kt` for list and format rules |
 | Tape: where it lands, what a tap does | `feature/editor/tools/TapeTool.kt`, `objects/TapeObject.kt`, `input/InputRouter.kt` (`tapTape`) |
 | Calendar views, gestures, events | `feature/calendar/` (`PeriodPager`, `HoursView`, `drag/`), `core/data/today/CalendarRepository.kt` |
-| Widgets stale or wrong | `widget/WidgetUpdater.kt` (waits while the app is visible), `WidgetRegistry.kt` |
+| Widgets stale or wrong | `widget/NoteriWidget.kt` (`WidgetRefresh`), `WidgetUpdater.kt` (waits while the app is visible); look at the real drawing in `P41WidgetTest` |
+| Covers, kinds, quick notes | `feature/library/DocCover.kt`, `feature/notes/` |
+| Papers, forms | `core/design/paper/`, `feature/library/PaperStylePicker.kt` |
+| Icons | `tools/icons/*.tsv` + `gen.py` |
 
 ## Hard rules
 - Files ≤ ~300 lines, one purpose each. New card/tool/object type = 1 file + 1 registry line.
@@ -100,7 +110,7 @@ ML Kit handwriting model download (~20 MB, P25).
   No gradients except those in docs/DESIGN.md, no emoji in UI, no ALL-CAPS section labels.
 
 ## Docs
-- Purpose and UI principles: `docs/spec/v5/principles.md`. Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
+- **Current look and features: `docs/spec/v6/`** (newer than v3–v5 where they differ). Purpose and UI principles: `docs/spec/v5/principles.md`. Phases: `docs/phases/P*.md` (status + spec + log). Bugs/wishes from the user: `docs/INBOX.md`.
 - v4 fixes (QA report): `docs/spec/v4/README.md`. v3 overhaul specs: `docs/spec/v3/` (start at README.md). Look and motion: `docs/DESIGN.md` (locked; v5 phases may change dock and calendar behaviour). Old app behaviour: `docs/spec/legacy-behaviour.md`. Specs: `docs/spec/*.md`. Research findings: `docs/spec/notes.md`.
 - Design preview (v2, Apple-Music-like): https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy — compare your screenshots with it.
 

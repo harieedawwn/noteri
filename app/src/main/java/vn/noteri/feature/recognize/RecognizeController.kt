@@ -72,9 +72,12 @@ class RecognizeController(
         if (now) wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RecognizeWorker>().build())
     }
 
+    private val pages = vn.noteri.core.data.files.PageStore(vn.noteri.core.data.files.DocFiles(context.filesDir))
+    private fun typed(id: String) = pages.typed(id)
+
     suspend fun search(query: String, limit: Int = 40): List<TextHit> {
         val match = PageTextQuery.match(query) ?: return emptyList()
-        return runCatching { db.pageText().searchOther(match, vn.noteri.core.model.DocKind.TEXT.name, limit) }.getOrDefault(emptyList())
+        return runCatching { db.pageText().search(match, limit * 3).filterNot { typed(it.doc) }.take(limit) }.getOrDefault(emptyList())
             .map { TextHit(it.doc, it.pageIndex, PageTextQuery.snippet(it.text, query)) }
             .sortedWith(compareBy({ it.docId }, { it.pageIndex }))
     }

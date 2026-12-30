@@ -27,7 +27,7 @@ class RecognitionIndexer(
     suspend fun pending(): List<PendingPage> = withContext(Dispatchers.IO) {
         val all = db.docs().live()
         // Text documents keep their typed text in the same table (TextStore); they have no ink to read.
-        val typed = all.filter { it.kind == DocKind.TEXT.name }.mapTo(HashSet()) { it.id }
+        val typed = all.filter { it.kind == DocKind.TEXT.name || it.kind == DocKind.NOTE.name && pages.typed(it.id) }.mapTo(HashSet()) { it.id }
         val docs = all.filter { it.id !in typed }
         val known = db.pageText().stamps().filter { it.docId !in typed }.associate { (it.docId to it.pageIndex) to it.stamp }
         val live = docs.associateBy { it.id }
