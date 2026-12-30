@@ -46,7 +46,8 @@ import vn.noteri.core.model.PaperStyle
 fun PaperBook(paper: Paper, maxW: Dp, maxH: Dp, modifier: Modifier = Modifier, title: String = "", ink: Boolean = true) {
     val long = paper.size == PaperSize.INFINITE
     val aspect = if (long) Paper().aspect else paper.aspect
-    val w = minOf(maxW, maxH * aspect); val h = w / aspect
+    // The spine stands beside the page, so the left edge of a printed form stays readable.
+    val w = minOf(maxW - CoverDims.spine, maxH * aspect) + CoverDims.spine; val h = (w - CoverDims.spine) / aspect
     if (long) Box(modifier.size(w, h).clip(OpenBottom), Alignment.TopCenter) {
         Box(Modifier.layoutTall(PaperDims.LONG_RUN)) { Face(paper, title, ink) }
     } else Box(modifier.size(w, h)) { Face(paper, title, ink) }
@@ -54,9 +55,9 @@ fun PaperBook(paper: Paper, maxW: Dp, maxH: Dp, modifier: Modifier = Modifier, t
 
 @Composable
 private fun Face(paper: Paper, title: String, ink: Boolean) {
-    Box(Modifier.fillMaxSize().lift(Book).clip(Book).spine().paperFace(paper, ink)) {
+    Box(Modifier.fillMaxSize().lift(Book).clip(Book).spine().padding(start = CoverDims.spine).paperFace(paper, ink)) {
         if (title.isNotBlank()) Text(title, style = NoteriTheme.type.label.copy(fontWeight = FontWeight.SemiBold), color = inkOn(paper), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(start = CoverDims.spine + Space.s, end = Space.s, top = Space.s))
+            modifier = Modifier.fillMaxWidth().padding(start = Space.s, end = Space.s, top = Space.s))
     }
 }
 
@@ -75,8 +76,8 @@ internal fun Modifier.paperFace(paper: Paper, ink: Boolean, zoom: Float = 1f): M
     val fill = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)]
     onDrawBehind {
         drawRect(fill)
-        // Dots are the faintest print there is: at strip size they need a second and third coat to be seen at all.
-        drawIntoCanvas { for (n in 0 until if (zoom > 1f && paper.style == PaperStyle.DOTS) 4 else 1) PaperArt.draw(it.nativeCanvas, paper, w, h, hair = hair) }
+        // Dots are the faintest print there is: this small they need more than one coat to be seen at all.
+        drawIntoCanvas { for (n in 0 until if (paper.style == PaperStyle.DOTS) DOT_COATS else 1) PaperArt.draw(it.nativeCanvas, paper, w, h, hair = hair) }
         if (sample != null) scale(mm, mm, Offset.Zero) { drawPath(sample, color, style = pen) }
         for (n in notes) scale(mm, mm, Offset.Zero) {
             drawOval(color, Offset(n.x - 1.7f, n.y - 1.2f), Size(3.4f, 2.4f)); drawLine(color, Offset(n.x + 1.6f, n.y), Offset(n.x + 1.6f, n.y - 7f), 0.4f)
@@ -96,3 +97,4 @@ private fun Modifier.layoutTall(times: Float) = layout { m, c ->
 
 private const val SAMPLE_MM = 0.62f
 private const val HAIR_PX = 0.8f
+private const val DOT_COATS = 4

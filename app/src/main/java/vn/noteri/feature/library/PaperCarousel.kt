@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.abs
+import vn.noteri.core.design.CoverDims
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.PaperDims
@@ -52,7 +53,7 @@ internal fun PaperCarousel(styles: List<PaperStyle>, paper: Paper, title: String
     LaunchedEffect(pager, styles) { snapshotFlow { if (turning) -1 else pager.currentPage }.collect { styles.getOrNull(it)?.let { s -> pick(s) } } }
     BoxWithConstraints(modifier, Alignment.Center) {
         val bookH = maxHeight - PaperDims.bookPad * 2
-        val bookW = minOf(bookH * Paper().aspect, maxWidth * MAX_SHARE)
+        val bookW = minOf(bookH * Paper().aspect + CoverDims.spine, maxWidth * MAX_SHARE)
         val slot = bookW + PaperDims.bookGap
         HorizontalPager(pager, Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = (maxWidth - slot) / 2), pageSize = PageSize.Fixed(slot),
             beyondViewportPageCount = 1, key = { styles[it].name }) { i ->

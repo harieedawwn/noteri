@@ -1,10 +1,1 @@
-vn.noteri.P42Create*
-vn.noteri.P32*
-vn.noteri.P26ScreenshotTest
-vn.noteri.P40*
-vn.noteri.P11ScreenshotTest
-vn.noteri.P03ScreenshotTest
-vn.noteri.P30LeaveSaveTest
-vn.noteri.InkEngineTest
-vn.noteri.ObjectsTest
-vn.noteri.DesignRulesTest
+vn.noteri.*

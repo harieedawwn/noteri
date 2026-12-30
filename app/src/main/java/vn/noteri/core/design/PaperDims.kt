@@ -30,7 +30,7 @@ object PaperDims {
     val glyphWidth = 18.dp
     val glyphHeight = 16.dp
     val modeIcon = 18.dp
-    val modePicture = 84.dp
+    val modePicture = 70.dp
     val button = 52.dp
     /** The controls beside the book, and the button beside the name on a phone held sideways. */
     val controls = 360.dp
