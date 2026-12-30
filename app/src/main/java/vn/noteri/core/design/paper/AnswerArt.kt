@@ -26,8 +26,10 @@ internal object AnswerArt {
         val r = a.headRight
         s.text(L, 14f, "Phiếu trả lời trắc nghiệm", 5.4f, bold = true, p = Print.HEAD)
         s.text(L, 19.2f, a.spec.note, 3.1f, p = Print.SOFT)
-        s.field(L, 30f, "Họ và tên", r); s.field(L, 38.5f, "Lớp", L + (r - L) * 0.42f); s.field(L + (r - L) * 0.46f, 38.5f, "Ngày", r); s.field(L, 47f, "Môn", r)
         val y = a.headBottom - 14f
+        // The three lines to write on share the room above the "cách tô" box.
+        val step = (y - 19.2f - 4f) / 3
+        s.field(L, 19.2f + step, "Họ và tên", r); s.field(L, 19.2f + step * 2, "Lớp", L + (r - L) * 0.42f); s.field(L + (r - L) * 0.46f, 19.2f + step * 2, "Ngày", r); s.field(L, 19.2f + step * 3, "Môn", r)
         s.panel(L, y, r - L, 14f)
         s.text(L + 2.4f, y + 5.4f, "Cách tô", 3.2f, bold = true, p = Print.HEAD)
         s.disc(L + 19f, y + 4.3f, 1.9f); s.text(L + 22.2f, y + 5.4f, "Đúng", 3f)

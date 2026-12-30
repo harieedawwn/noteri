@@ -39,6 +39,8 @@ import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.objects.Answers
 import vn.noteri.feature.editor.objects.PagePaper
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.ui.AddPaperSheet
+import vn.noteri.feature.editor.ui.EditorMenu
 import vn.noteri.feature.editor.ui.PageStrip
 
 /** Answer sheets: every format empty and partly filled, on light, coloured and dark paper, in the editor and at phone zoom. */
@@ -107,6 +109,11 @@ class P42SheetsScreenshotTest {
     @Test fun phoneDark() = editor("9_editor_dark", true, null)
     @Test fun phoneZoom() = editor("10_editor_zoom", false, ViewState(2.2f, 30f, 215f))
     @Test fun ownPaper() = editor("11_own_paper", false, null, Paper(PaperStyle.LINED), listOf(PagePaper.of(1, Paper(PaperStyle.ANSWERS_THPT)), filled(PaperStyle.ANSWERS_THPT)))
+
+    @Test @Config(qualifiers = "w360dp-h900dp-xxhdpi") fun addPaper() = shot("13_add_paper") { AddPaperSheet(Paper(PaperStyle.ANSWERS_18), 2, {}) {} }
+    @Test @Config(qualifiers = "w360dp-h900dp-xxhdpi") fun menu() = shot("14_menu", true) {
+        EditorMenu(false, true, single = false, onNewPage = {}, onDeletePage = {}, onCalibrate = {}, onFinger = {}, onPalm = {}, onExport = {}, onMark = {}, onLink = {}, onAddPaper = {}) {}
+    }
 
     @Test fun strip() {
         val doc = InkDocument(List(3) { PageInk(emptyList()) }, initialObjects = listOf(emptyList(), listOf(PagePaper.of(1, Paper(PaperStyle.ANSWERS_50)), filled(PaperStyle.ANSWERS_50))))

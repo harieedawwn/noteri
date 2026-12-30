@@ -39,7 +39,7 @@ internal class AnswerSheetBuilder(private val spec: AnswerSpec) {
     /** Part 1 down the left side, parts 2 and 3 in two bands each beside it. */
     private fun side(top: Float) {
         val blocks = 4; val per = spec.one / blocks; val split = LEFT + 37f; val x = split + 4f
-        val left = (BOTTOM - top - TITLE - blocks * PAD * 2 - (blocks - 1) * GAP) / spec.one
+        val left = (BOTTOM - top - TITLE - blocks * PAD * 2 - (blocks - 1) * GAP - blocks * fives(per)) / spec.one
         val right = (BOTTOM - top - TITLE * 2 - GAP * 1.5f - 2 * (PAD * 2 + HEAD_TWO) - 2 * (PAD * 2 + HEAD_THREE) - 2 * GAP) / 32
         val r = minOf(left, right, threeCp(RIGHT - x, spec.three / 2)) * FILL
         var y = title(1, LEFT, split, top, note = false)
@@ -91,7 +91,7 @@ internal class AnswerSheetBuilder(private val spec: AnswerSpec) {
         for (i in 0 until n) {
             val x = x0 + i * (w + SLIM); val q = from + i; val bx = x + lead + LETTER
             boxes += SheetBox(x, y, w, h)
-            texts += SheetText(x + w / 2, y + PAD + 3f, "Câu ${q + 1}", 3.1f, align = 0, bold = true)
+            texts += SheetText(bx + cp, y + PAD + 3f, "Câu ${q + 1}", 3.1f, align = 0, bold = true)
             texts += SheetText(bx + cp / 2, y + PAD + 6.8f, "Đúng", 2.4f, align = 0, soft = true)
             texts += SheetText(bx + cp * 1.5f, y + PAD + 6.8f, "Sai", 2.4f, align = 0, soft = true)
             for (k in 0..3) {

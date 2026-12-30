@@ -12,7 +12,7 @@ import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperStyle
 
 /** How strong a printed line or word is: ruling stays far behind the ink, forms read like a real form. */
-enum class Print { FAINT, RULE, STRONG, FORM, TEXT, RED, SOFT, HEAD, BUBBLE, TINT }
+enum class Print { FAINT, RULE, STRONG, FORM, TEXT, RED, SOFT, HEAD, BUBBLE, TINT, DOT }
 
 /**
  * One sheet being printed. Everything is measured in millimetres of an A4 page (210 wide); the canvas is in page points.
@@ -34,10 +34,11 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
         Print.FORM -> (if (dark) Color.White else INK).copy(alpha = 0.42f)
         Print.TEXT -> (if (dark) Color.White else INK).copy(alpha = 0.62f)
         Print.RED -> RED.copy(alpha = if (dark) 0.7f else 0.45f)
-        Print.SOFT -> (if (dark) Color.White else INK).copy(alpha = 0.5f)
+        Print.SOFT -> (if (dark) Color.White else INK).copy(alpha = 0.6f)
         Print.HEAD -> (if (dark) Color.White else INK).copy(alpha = 0.9f)
         // Answer sheets are printed in rose, so that filled bubbles and ink stand out.
         Print.BUBBLE -> (if (dark) ROSE_DARK else ROSE).copy(alpha = 0.8f)
+        Print.DOT -> (if (dark) ROSE_DARK else ROSE).copy(alpha = 0.32f)
         Print.TINT -> (if (dark) ROSE_DARK else ROSE).copy(alpha = if (dark) 0.1f else 0.07f)
     }.toArgb()
 
@@ -97,10 +98,10 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
     fun disc(x: Float, y: Float, r: Float, p: Print = Print.HEAD) { fill.color = argb(p); canvas.drawCircle(x * mm, y * mm, r * mm, fill) }
     /** Whether this part of the page (mm) has to be drawn at all. */
     fun shows(x0: Float, y0: Float, x1: Float, y1: Float) = clip == null || y1 * mm >= clip.top - PAD && y0 * mm <= clip.bottom + PAD && x1 * mm >= clip.left - PAD && x0 * mm <= clip.right + PAD
-    /** A circle to fill in, with its letter; tiny previews show the circle alone. */
+    /** A circle to fill in, with its letter; tiny previews show a soft dot. */
     fun bubble(x: Float, y: Float, s: String, r: Float) {
+        if (r * mm < MIN_LETTER) { disc(x, y, r * 0.85f, Print.DOT); return }
         pen(Print.BUBBLE, 0.26f); canvas.drawCircle(x * mm, y * mm, r * mm, stroke)
-        if (r * mm < MIN_LETTER) return
         // A comma sits low and small in its line: larger and higher, it reads as one.
         if (s == ",") text(x, y + r * 0.3f, s, r * 2.2f, align = 0) else text(x, y + r * 0.44f, s, r * 1.24f, align = 0)
     }
