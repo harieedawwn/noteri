@@ -1,5 +1,6 @@
 package vn.noteri.feature.library
 
+import vn.noteri.feature.library.thumbs.LocalThumbnails
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
