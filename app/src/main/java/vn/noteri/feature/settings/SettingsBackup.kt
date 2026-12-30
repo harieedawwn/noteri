@@ -8,7 +8,7 @@ import vn.noteri.core.data.settings.InkPrefs
 suspend fun AppSettings.backupMap(): Map<String, String> = current().let {
     mapOf(
         "theme" to it.theme.name, "dim" to it.dim.toString(), "palette" to it.palette.toString(),
-        "hue" to it.hue.toString(), "strength" to it.strength.toString(),
+        "hue" to it.hue.toString(), "strength" to it.strength.toString(), "desk" to it.desk.toString(),
         "accent" to it.accentIndex.toString(), "customAccent" to it.customAccent.toString(),
         "reduceEffects" to it.reduceEffects.toString(), "keepScreenOn" to it.keepScreenOn.toString(),
         "noteTypingFirst" to it.noteTypingFirst.toString(), "showRecent" to it.showRecent.toString(),
@@ -29,6 +29,7 @@ suspend fun AppSettings.restoreMap(m: Map<String, String>) {
     val palette = m["palette"]?.toIntOrNull()
     val hue = m["hue"]?.toFloatOrNull(); val strength = m["strength"]?.toFloatOrNull()
     if (palette == 12 && hue != null && strength != null) setHue(hue, strength) else palette?.let { setPalette(it) }
+    m["desk"]?.toIntOrNull()?.let { setDesk(it) }
     m["accent"]?.toIntOrNull()?.let { setAccent(it.coerceIn(0, 6), m["customAccent"]?.toIntOrNull() ?: 0) }
     m["reduceEffects"]?.toBooleanStrictOrNull()?.let { setReduceEffects(it) }
     m["keepScreenOn"]?.toBooleanStrictOrNull()?.let { setKeepScreenOn(it) }

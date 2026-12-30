@@ -43,7 +43,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.launch
 import vn.noteri.App
 import vn.noteri.R
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.deskFill
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -93,7 +95,7 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
     }
     fun finish() { scope.launch { if (firstRun) settings.setOnboardingDone(); onDone() } }
 
-    Box {
+    Desk {
         LargeTitleScaffold(
             title = stringResource(R.string.perm_title),
             onBack = if (firstRun) null else ({ onDone() }),
@@ -111,7 +113,7 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
         @Suppress("UNUSED_EXPRESSION") tick
         val allGranted = PermissionItem.entries.all { it.granted(ctx) }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.bg).navigationBarsPadding()
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().deskFill().navigationBarsPadding()
                 .padding(horizontal = Space.screen, vertical = Space.m),
         ) {
             if (allGranted && !firstRun) {

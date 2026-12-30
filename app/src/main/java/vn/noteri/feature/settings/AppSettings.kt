@@ -47,6 +47,8 @@ data class AppPrefs(
     val palette: Int = 0,
     val hue: Float = 220f,
     val strength: Float = 0.5f,
+    /** Nền: [vn.noteri.core.design.DeskLevel] (0 plain, 1 soft, 2 strong ink wash). */
+    val desk: Int = 1,
     /** Handwriting recognition (P25): [RecognizeChoice] stored as 0 = not asked yet, 1 = on, 2 = off. */
     val recognize: Int = 0,
     /** Weekly backup to a folder the user picked (SAF tree uri, permission persisted). */
@@ -100,6 +102,7 @@ class AppSettings(private val context: Context) {
             palette = (p[PALETTE] ?: 0).coerceIn(0, 12),
             hue = (p[HUE] ?: 220f).coerceIn(0f, 360f),
             strength = (p[STRENGTH] ?: 0.5f).coerceIn(0f, 1f),
+            desk = (p[DESK] ?: 1).coerceIn(0, 2),
             recognize = (p[RECOGNIZE] ?: 0).coerceIn(0, 2),
             autoBackupUri = p[AUTO_URI] ?: "",
             autoBackupLast = p[AUTO_LAST] ?: 0,
@@ -118,6 +121,7 @@ class AppSettings(private val context: Context) {
     }
     suspend fun setPalette(index: Int) = edit { it[PALETTE] = index.coerceIn(0, 12) }
     suspend fun setHue(h: Float, strength: Float) = edit { it[PALETTE] = 12; it[HUE] = h; it[STRENGTH] = strength }
+    suspend fun setDesk(v: Int) = edit { it[DESK] = v.coerceIn(0, 2) }
     suspend fun setReduceEffects(v: Boolean) = edit { it[REDUCE] = v }
     suspend fun setOnboardingDone() = edit { it[ONBOARDED] = true }
     suspend fun snooze(code: Int, until: Long) = edit { it[SNOOZE_CODE] = code; it[SNOOZE_UNTIL] = until }
@@ -153,6 +157,7 @@ class AppSettings(private val context: Context) {
         val HAPTICS = booleanPreferencesKey("haptics")
         val FOLDER_PAGES = booleanPreferencesKey("folder_pages")
         val DOCK_SIZE = intPreferencesKey("dock_size")
+        val DESK = intPreferencesKey("desk")
         val DIM = booleanPreferencesKey("theme_dim")
         val PALETTE = intPreferencesKey("palette")
         val HUE = androidx.datastore.preferences.core.floatPreferencesKey("palette_hue")

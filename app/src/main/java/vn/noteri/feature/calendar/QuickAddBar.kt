@@ -71,7 +71,7 @@ fun QuickAddBar(today: LocalDate, fallbackDay: LocalDate, monday: Boolean, canWr
     val parts = remember(parsed, fallbackDay, canWriteEvents) { previewParts(parsed, fallbackDay, canWriteEvents) }
     val ready = parsed.title.isNotBlank()
     fun submit() { if (ready) { onAdd(parsed); text = "" } }
-    Column(modifier.fillMaxWidth().background(c.bg).padding(horizontal = Space.screen, vertical = Space.xs)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.xs)) {
         if (text.isNotBlank() && parts.isNotEmpty()) Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) { parts.forEach { PreviewChip(it) } }

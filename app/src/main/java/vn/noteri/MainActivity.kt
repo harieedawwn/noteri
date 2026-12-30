@@ -51,7 +51,12 @@ class MainActivity : ComponentActivity() {
         val settings = (application as App).container.settings
         splash.setKeepOnScreenCondition { loaded.value == null }
         val container = (application as App).container
-        lifecycleScope.launch { container.libraryPrefs.warm(); loaded.value = settings.current() }
+        lifecycleScope.launch {
+            container.libraryPrefs.warm()
+            val p = settings.current()
+            vn.noteri.core.design.DeskArt.warm(resources, vn.noteri.core.data.settings.ThemeRepository.look(p, vn.noteri.core.data.settings.ThemeRepository.systemDark(this@MainActivity)))
+            loaded.value = p
+        }
         // Edge-to-edge from the first frame, so the intro's centre is the splash icon's centre (no jump at handoff).
         enableEdgeToEdge()
         requestHighestRefreshRate()

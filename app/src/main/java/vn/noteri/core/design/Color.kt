@@ -28,6 +28,9 @@ data class NoteriColors(
 
 private val Ink = Color(0xFF16181D)
 
+/** Noteri blue: ink still wet in the bottle, OKLCH 0.42 0.19 268. Deeper than a link blue, not yet violet. */
+val SignatureBlue = Color(0xFF243BB2)
+
 val LightColors = NoteriColors(
     bg = Color(0xFFF7F5F0),
     surface = Color(0xFFFFFFFF),
@@ -35,7 +38,7 @@ val LightColors = NoteriColors(
     ink = Ink,
     ink2 = Color(0xFF60646D),
     line = Ink.copy(alpha = 0.08f),
-    accent = Color(0xFF2F4FD0),
+    accent = SignatureBlue,
     onAccent = Color(0xFFFFFFFF),
     material = Color.White.copy(alpha = 0.74f),
     materialOpaque = Color(0xFFF1EEE8),
@@ -51,7 +54,7 @@ val DarkColors = NoteriColors(
     ink = Color(0xFFF2F0EC),
     ink2 = Color(0xFF9A9DA6),
     line = Color.White.copy(alpha = 0.08f),
-    accent = Color(0xFF8EA4FF),
+    accent = Color(0xFF93B0FE),
     onAccent = Color(0xFF0E1430),
     material = Color(0xFF1E2026).copy(alpha = 0.72f),
     materialOpaque = Color(0xFF1E2026),

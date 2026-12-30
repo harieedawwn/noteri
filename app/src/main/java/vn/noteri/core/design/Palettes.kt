@@ -1,24 +1,18 @@
 package vn.noteri.core.design
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-
-/** Light "bonus" drawn on the desk (screen background) behind cards, never behind text blocks (docs/spec/v3/settings-themes.md). */
-enum class DeskBonus { None, Dots, Grid, Linen, Hatch, Waves, Light }
 
 /** Light, Dịu (soft grey) or dark surface family; "Theo máy" resolves to Light or Dark before reaching here. */
 enum class Tone { Light, Dim, Dark }
 
-/** One palette: accent hue, how strongly the desk is tinted by it (0..1) and the bonus pattern. */
+/** One palette: accent hue and how strongly the desk is tinted by it (0..1). Its ink wash follows from the accent ([DeskInk.of]). */
 @Immutable
-data class PaletteSpec(val hue: Float, val tint: Float, val bonus: DeskBonus)
+data class PaletteSpec(val hue: Float, val tint: Float)
 
-/** What the app shell needs: the colours plus the desk pattern. */
+/** What the app shell needs: the colours plus the ink on the desk (null = plain). */
 @Immutable
-data class ThemeLook(val colors: NoteriColors, val bonus: DeskBonus, val tone: Tone)
-
-val LocalDeskBonus = staticCompositionLocalOf { DeskBonus.None }
+data class ThemeLook(val colors: NoteriColors, val ink: DeskInk?, val tone: Tone)
 
 /**
  * 12 palettes (+ the pure-hue "Màu thuần" slot) × 3 tones. Every colour pair used for text is generated to read at
@@ -26,26 +20,30 @@ val LocalDeskBonus = staticCompositionLocalOf { DeskBonus.None }
  */
 object Palettes {
     const val COUNT = 12
-    /** Index of the pure-hue slot (hue + strength sliders, no bonus). */
+    /** Index of the pure-hue slot (hue + strength sliders). */
     const val PURE = 12
     /** Strongest desk tint a pure hue can reach at strength 1. */
     private const val PURE_TINT_MAX = 0.32f
-    const val BONUS_ALPHA = 0.07f
+    /** Dịu with the default palette: the signature blue, light enough for grey surfaces. */
+    private val dimBlue = Color(0xFFB9CDFF)
 
     val all: List<PaletteSpec> = listOf(
-        PaletteSpec(229f, 0.00f, DeskBonus.Light), PaletteSpec(175f, 0.30f, DeskBonus.Dots), PaletteSpec(135f, 0.28f, DeskBonus.Grid),
-        PaletteSpec(22f, 0.32f, DeskBonus.Linen), PaletteSpec(345f, 0.32f, DeskBonus.Hatch), PaletteSpec(265f, 0.30f, DeskBonus.Waves),
-        PaletteSpec(42f, 0.34f, DeskBonus.Dots), PaletteSpec(200f, 0.30f, DeskBonus.Grid), PaletteSpec(8f, 0.30f, DeskBonus.Light),
-        PaletteSpec(78f, 0.28f, DeskBonus.Linen), PaletteSpec(215f, 0.12f, DeskBonus.Hatch), PaletteSpec(300f, 0.26f, DeskBonus.Waves),
+        PaletteSpec(229f, 0.00f), PaletteSpec(175f, 0.30f), PaletteSpec(135f, 0.28f),
+        PaletteSpec(22f, 0.32f), PaletteSpec(345f, 0.32f), PaletteSpec(265f, 0.30f),
+        PaletteSpec(42f, 0.34f), PaletteSpec(200f, 0.30f), PaletteSpec(8f, 0.30f),
+        PaletteSpec(78f, 0.28f), PaletteSpec(215f, 0.12f), PaletteSpec(300f, 0.26f),
     )
 
     fun spec(palette: Int, hue: Float, strength: Float): PaletteSpec =
-        if (palette == PURE) PaletteSpec(hue, strength.coerceIn(0f, 1f) * PURE_TINT_MAX, DeskBonus.None) else all[palette.coerceIn(0, COUNT - 1)]
+        if (palette == PURE) PaletteSpec(hue, strength.coerceIn(0f, 1f) * PURE_TINT_MAX) else all[palette.coerceIn(0, COUNT - 1)]
 
-    fun look(tone: Tone, palette: Int, hue: Float = 220f, strength: Float = 0.5f): ThemeLook =
-        ThemeLook(colors(tone, spec(palette, hue, strength), plainDefault = palette == 0), spec(palette, hue, strength).bonus, tone)
+    fun look(tone: Tone, palette: Int, hue: Float = 220f, strength: Float = 0.5f, desk: DeskLevel = DeskLevel.Flat): ThemeLook {
+        val plain = colors(tone, spec(palette, hue, strength), plainDefault = palette == 0)
+        val ink = DeskInk.of(plain.accent, tone, desk)
+        return ThemeLook(plain.on(ink), ink, tone)
+    }
 
-    /** The default palette keeps the original Sáng / Tối colours exactly; Dịu and every other palette are generated. */
+    /** The default palette keeps the hand-tuned Sáng / Tối colours exactly; Dịu and every other palette are generated. */
     fun colors(tone: Tone, s: PaletteSpec, plainDefault: Boolean = false): NoteriColors {
         if (plainDefault && tone == Tone.Light) return LightColors
         if (plainDefault && tone == Tone.Dark) return DarkColors
@@ -71,7 +69,7 @@ object Palettes {
         // Hue-dependent luminance (yellow is bright at the same HSL lightness): nudge text colours until they read everywhere.
         val ink2Fit = AccentPalette.fit(ink2, against + opaque, dark)
         val inkFit = AccentPalette.fit(ink, against, dark)
-        val accent = AccentPalette.fit(hsl(h, if (dark) 0.85f else 0.62f, if (dark) 0.74f else 0.46f), against, dark)
+        val accent = AccentPalette.fit(if (plainDefault) dimBlue else hsl(h, if (dark) 0.85f else 0.62f, if (dark) 0.74f else 0.46f), against, dark)
         val danger = AccentPalette.fit(hsl(8f, if (dark) 0.95f else 0.62f, if (dark) 0.72f else 0.48f), against, dark)
         return NoteriColors(
             bg = bg, surface = surface, surface2 = surface2, ink = inkFit, ink2 = ink2Fit, line = inkFit.copy(alpha = 0.08f),

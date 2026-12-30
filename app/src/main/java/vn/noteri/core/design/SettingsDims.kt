@@ -22,6 +22,7 @@ object SettingsBento {
     val tallPreviewHeight = 150.dp
     val headerHeight = 156.dp
     val swatchHeight = 92.dp
+    val deskHeight = 132.dp
     val pureHeight = 44.dp
     val sliderHeight = 36.dp
     val trackHeight = 14.dp

@@ -16,7 +16,7 @@ object AccentPalette {
 
     /** Index 0 = the theme's own blue (no override); 1..5 are derived from these seeds. */
     val presets: List<Color> = listOf(
-        Color(0xFF2F4FD0), Color(0xFF1E7A74), Color(0xFF3F7F3A), Color(0xFFB4561F), Color(0xFFB8365F), Color(0xFF7448C2),
+        SignatureBlue, Color(0xFF1E7A74), Color(0xFF3F7F3A), Color(0xFFB4561F), Color(0xFFB8365F), Color(0xFF7448C2),
     )
     const val CUSTOM_INDEX = 6
 
@@ -26,11 +26,11 @@ object AccentPalette {
         return base.copy(accent = accent, onAccent = onColor(accent))
     }
 
-    /** Moves [seed]'s lightness (lighter when [dark], else darker) until it reads at [MIN_CONTRAST] on every colour of [against]. */
-    fun fit(seed: Color, against: List<Color>, dark: Boolean): Color {
+    /** Moves [seed]'s lightness (lighter when [dark], else darker) until it reads at [min] on every colour of [against]. */
+    fun fit(seed: Color, against: List<Color>, dark: Boolean, min: Float = MIN_CONTRAST): Color {
         var c = seed
         var steps = 0
-        while (against.any { contrast(c, it) < MIN_CONTRAST } && steps++ < 60) c = shift(c, if (dark) 0.02f else -0.02f)
+        while (against.any { contrast(c, it) < min } && steps++ < 60) c = shift(c, if (dark) 0.02f else -0.02f)
         return c
     }
 

@@ -6,7 +6,7 @@ import java.text.Normalizer
 
 /** Row ids: the search jumps to a page and flashes the row with this id. */
 object SettingsId {
-    const val THEME = "theme"; const val PALETTE = "palette"; const val REDUCE = "reduce"; const val SORT = "sort"
+    const val THEME = "theme"; const val PALETTE = "palette"; const val DESK = "desk"; const val REDUCE = "reduce"; const val SORT = "sort"
     const val COLUMNS = "columns"; const val RECENT = "recent"; const val SMOOTH = "smooth"; const val CALIBRATE = "calibrate"
     const val SMOOTH_MODE = "smooth_mode"; const val HOLD_SHAPE = "hold_shape"; const val PALM = "palm"; const val FINGER = "finger"; const val KEEP_ON = "keep_on"; const val NOTE_TYPING = "note_typing"
     const val SNAP = "snap"; const val GESTURES = "gestures"; const val GCAL = "gcal"; const val REMIND = "remind"
@@ -28,6 +28,7 @@ object SettingsIndex {
     val all: List<SettingsEntry> = listOf(
         SettingsEntry(SettingsId.THEME, SettingsPage.Look, R.string.settings_theme, "nen toi,ban dem,dark mode,sang toi,doi giao dien,choi mat,diu mat"),
         SettingsEntry(SettingsId.PALETTE, SettingsPage.Look, R.string.settings_palette, "doi mau,mau nen,mau sac,theme,chu de"),
+        SettingsEntry(SettingsId.DESK, SettingsPage.Look, R.string.settings_desk, "hinh nen,vet muc,muc loang,nen phang,nen tron,background,wallpaper,phong nen"),
         SettingsEntry(SettingsId.REDUCE, SettingsPage.Look, R.string.settings_reduce_effects, "chuyen dong,hoat anh,animation,chong mat,lag,giat", more = true),
         SettingsEntry(SettingsId.VIEW, SettingsPage.Library, R.string.settings_view, "luoi,danh sach,thu gon,compact,kieu xem"),
         SettingsEntry(SettingsId.COLUMNS, SettingsPage.Library, R.string.settings_columns, "luoi,to nho,co bia"),

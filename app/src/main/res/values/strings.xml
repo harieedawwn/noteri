@@ -422,6 +422,10 @@
     <string name="palette_hue">Sắc</string>
     <string name="palette_strength">Độ đậm của sắc trên nền</string>
     <string name="palette_pure">Màu thuần</string>
+    <string name="settings_desk">Nền</string>
+    <string name="desk_flat">Phẳng</string>
+    <string name="desk_soft">Nhẹ</string>
+    <string name="desk_strong">Rõ</string>
     <string name="palette_n">Bảng màu %1$d</string>
     <string name="sum_widgets_set">%1$d đang đặt</string>
     <string name="sum_backup_short">Xuất và khôi phục</string>

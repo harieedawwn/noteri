@@ -43,6 +43,7 @@ import vn.noteri.AppContainer
 import vn.noteri.R
 import vn.noteri.core.data.library.SortMode
 import vn.noteri.core.data.settings.InkSettings
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
@@ -92,6 +93,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val actions = remember(container) {
         SettingsActions(
             setMode = { scope.launch { s.setMode(it) } }, setPalette = { scope.launch { s.setPalette(it) } }, setHue = { h, st -> scope.launch { s.setHue(h, st) } },
+            setDesk = { scope.launch { s.setDesk(it) } },
             setReduce = { scope.launch { s.setReduceEffects(it) } },
             setSort = { scope.launch { lp.setSort(it) } }, setColumns = { scope.launch { lp.setColumns(it) } }, setShowRecent = { scope.launch { s.setShowRecent(it) } },
             setList = { scope.launch { lp.setList(it) } }, setPaper = { scope.launch { lp.setPaper(it) } }, setFolderPages = { scope.launch { s.setFolderPages(it) } },
@@ -139,7 +141,7 @@ fun SettingsContent(
     })
     val jump: (SettingsEntry) -> Unit = { e -> highlight = e.id; searching = false; query = ""; page = e.page }
     BackHandler(page != SettingsPage.Root || searching) { if (searching && page == SettingsPage.Root) { searching = false; query = "" } else page = SettingsPage.Root }
-    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+    Desk(Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture { lastDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position }
     }) {
         SharedTransitionLayout {

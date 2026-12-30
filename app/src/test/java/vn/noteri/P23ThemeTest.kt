@@ -1,6 +1,5 @@
 package vn.noteri
 
-import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,9 +15,6 @@ import vn.noteri.feature.settings.ThemeMode
 
 /** P23: every palette in every tone keeps readable text, the hue slider never breaks that, and mode / search plumbing is right. */
 class P23ThemeTest {
-    private fun over(top: Color, bg: Color) = Color(top.red * top.alpha + bg.red * (1 - top.alpha), top.green * top.alpha + bg.green * (1 - top.alpha),
-        top.blue * top.alpha + bg.blue * (1 - top.alpha))
-
     private fun check(label: String, c: NoteriColors) {
         val grounds = listOf("bg" to c.bg, "surface" to c.surface, "surface2" to c.surface2)
         for ((n, g) in grounds) {
@@ -29,10 +25,6 @@ class P23ThemeTest {
         }
         val r = AccentPalette.contrast(c.onAccent, c.accent)
         assertTrue("$label: onAccent = $r", r >= AccentPalette.MIN_CONTRAST)
-        // Text sitting on the desk bonus (worst case: the pattern drawn in full ink colour at its maximum alpha).
-        val patterned = over(c.ink.copy(alpha = Palettes.BONUS_ALPHA), c.bg)
-        val rb = AccentPalette.contrast(c.ink2, patterned)
-        assertTrue("$label: ink2 on bonus = $rb", rb >= AccentPalette.MIN_CONTRAST)
     }
 
     @Test fun everyPaletteInEveryTonePassesContrast() {
@@ -42,10 +34,6 @@ class P23ThemeTest {
     @Test fun pureHueSliderExtremesPassContrast() {
         for (tone in Tone.entries) for (h in 0..360 step 15) for (s in listOf(0f, 0.25f, 0.5f, 0.75f, 1f))
             check("hue $h strength $s $tone", Palettes.look(tone, Palettes.PURE, h.toFloat(), s).colors)
-    }
-
-    @Test fun bonusStaysFaint() {
-        assertTrue(Palettes.BONUS_ALPHA <= 0.08f)
     }
 
     @Test fun dimIsBetweenLightAndDark() {
