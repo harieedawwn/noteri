@@ -3,7 +3,15 @@ package vn.noteri.core.model
 import androidx.compose.runtime.Immutable
 
 enum class DocKind { NOTEBOOK, PDF, NOTE, IMAGE, AUDIO, TEXT }
-enum class PaperStyle { BLANK, LINED, GRID, DOTS }
+enum class PaperGroup { BASIC, SCHOOL, EXAM, IELTS }
+
+/** Stored by name; append only. [form] = a printed form that only makes sense on A4 at its own spacing. */
+enum class PaperStyle(val group: PaperGroup, val form: Boolean = false) {
+    BLANK(PaperGroup.BASIC), LINED(PaperGroup.BASIC), GRID(PaperGroup.BASIC), DOTS(PaperGroup.BASIC),
+    MARGIN(PaperGroup.SCHOOL), OLY(PaperGroup.SCHOOL), CORNELL(PaperGroup.SCHOOL), MILLI(PaperGroup.SCHOOL), MUSIC(PaperGroup.SCHOOL),
+    EXAM_THPT(PaperGroup.EXAM, true), EXAM_CLASS(PaperGroup.EXAM, true), ANSWERS_THPT(PaperGroup.EXAM, true),
+    IELTS_TASK1(PaperGroup.IELTS, true), IELTS_TASK2(PaperGroup.IELTS, true), IELTS_ANSWERS(PaperGroup.IELTS, true),
+}
 enum class PaperSize { A4, A5, LETTER, SQUARE, INFINITE }
 /** Spacing of lines, grid and dots (legacy "Thưa / Vừa / Sát"). [factor] scales the base spacing. */
 enum class PaperDensity(val factor: Float) { LOOSE(1.4f), NORMAL(1f), TIGHT(0.7f) }
@@ -16,6 +24,9 @@ data class Paper(
     val colorIndex: Int = 0,
     val density: PaperDensity = PaperDensity.NORMAL,
 ) {
+    /** This paper with another pattern; a form brings its own size and spacing. */
+    fun with(s: PaperStyle): Paper = if (s.form) copy(style = s, size = PaperSize.A4, density = PaperDensity.NORMAL) else copy(style = s)
+
     /** Width / height of one page. */
     val aspect: Float
         get() = when (size) {

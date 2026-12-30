@@ -124,7 +124,7 @@ class TileLayers(
         canvas.concat(f.toScreen)
         val src = f.source
         vector.draw(canvas, src.paper, f.w, f.h, src.strokes(f.page), f.toScreen, !f.pdf, src.objects(f.page), src.mainContext,
-            f.light, clip, highlights = !f.pdf, tapes = false)
+            f.light, clip, highlights = !f.pdf, tapes = false, page = f.page)
         canvas.restore()
     }
 
@@ -176,11 +176,11 @@ class TileLayers(
         val g = t.gen; t.want = e.version
         val strokes = e.snapStrokes; val objects = e.snapObjects
         val paper = f.source.paper; val ctx = f.source.workerContext
-        val s = e.s; val w = f.w; val h = f.h; val withPaper = !f.pdf; val light = f.light
+        val s = e.s; val w = f.w; val h = f.h; val withPaper = !f.pdf; val light = f.light; val page = f.page
         renders++
         largestPixels = maxOf(largestPixels, t.w * t.h)
         t.job = scope.launch {
-            val bmp = withContext(render) { renderTile(renderer(), paper, w, h, s, t, strokes, objects, ctx, withPaper, light) }
+            val bmp = withContext(render) { renderTile(renderer(), paper, w, h, s, t, strokes, objects, ctx, withPaper, light, page) }
             if (t.gen != g) return@launch
             setBitmap(t, bmp); t.ver = t.want; t.pending.clear()
             onReady()
@@ -314,14 +314,14 @@ class TileLayers(
         /** One tile of a page at [s] px per point: the same pixels as that part of a whole-page bitmap at [s]. */
         fun renderTile(
             r: PageRenderer, paper: Paper, w: Float, h: Float, s: Float, t: Tile, strokes: List<InkStroke>,
-            objects: List<PageObject>, ctx: ObjectContext, withPaper: Boolean, light: Boolean,
+            objects: List<PageObject>, ctx: ObjectContext, withPaper: Boolean, light: Boolean, page: Int = 0,
         ): Bitmap {
             val bmp = Bitmap.createBitmap(t.w, t.h, Bitmap.Config.ARGB_8888)
             val m = tileMatrix(s, t)
             val c = Canvas(bmp)
             c.concat(m)
             val clip = RectF(t.x / s, t.y / s, (t.x + t.w) / s, (t.y + t.h) / s)
-            r.draw(c, paper, w, h, strokes, m, withPaper, objects, ctx, light, clip, highlights = withPaper, tapes = false)
+            r.draw(c, paper, w, h, strokes, m, withPaper, objects, ctx, light, clip, highlights = withPaper, tapes = false, page = page)
             return bmp
         }
 

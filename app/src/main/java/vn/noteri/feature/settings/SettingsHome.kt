@@ -39,7 +39,7 @@ import vn.noteri.feature.editor.input.GestureMap
 /** "Bàn điều khiển sống": a 2-column bento of live tiles, ordered by use. Tapping a tile opens its page. */
 @Composable
 fun SettingsHome(m: SettingsModel, a: SettingsActions, open: (SettingsPage) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+    Column(Modifier.fillMaxWidth().padding(top = Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Tile(SettingsPage.Look, m, Modifier.weight(1f).fillMaxHeight(), open, tall = true, sub = lookSub(m.prefs)) { LookSegments(m.prefs, a.setMode) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
@@ -47,7 +47,10 @@ fun SettingsHome(m: SettingsModel, a: SettingsActions, open: (SettingsPage) -> U
                 Tile(SettingsPage.Gestures, m, Modifier.fillMaxWidth(), open, sub = gestureSub(m))
             }
         }
-        Tile(SettingsPage.Today, m, Modifier.fillMaxWidth(), open, sub = todaySub(m))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            Tile(SettingsPage.Library, m, Modifier.weight(1f).fillMaxHeight(), open, sub = stringResource(if (m.list) R.string.settings_view_list else R.string.settings_view_grid))
+            Tile(SettingsPage.Today, m, Modifier.weight(1f).fillMaxHeight(), open, sub = todaySub(m))
+        }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Tile(SettingsPage.Sound, m, Modifier.weight(1f).fillMaxHeight(), open, sub = stringResource(if (m.prefs.uiSounds) R.string.sum_sound_on else R.string.sum_sound_off)) {
                 Switch(m.prefs.uiSounds, a.setUiSounds, colors = androidx.compose.material3.SwitchDefaults.colors(

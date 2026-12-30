@@ -106,7 +106,7 @@ private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int, ctx: Objec
         value = withContext(Dispatchers.Default) {
             val bg = background?.let { runCatching { it(page, THUMB_PX) }.getOrNull() }
             // With a PDF/photo underneath the page itself is transparent, like the editor's own ink layer.
-            val ink = PageRenderer().renderBitmap(paper, w, h, strokes, THUMB_PX, withPaper = bg == null, objects = objects, ctx = ctx)
+            val ink = PageRenderer().renderBitmap(paper, w, h, strokes, THUMB_PX, withPaper = bg == null, objects = objects, ctx = ctx, page = page)
             if (bg == null) ink else {
                 val out = Bitmap.createBitmap(ink.width, ink.height, Bitmap.Config.ARGB_8888)
                 val c = Canvas(out)

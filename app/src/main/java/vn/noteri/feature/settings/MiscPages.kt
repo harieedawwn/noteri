@@ -46,6 +46,7 @@ fun SoundPage(m: SettingsModel, a: SettingsActions) {
         ToggleRow(stringResource(R.string.settings_ui_sounds), m.prefs.uiSounds, a.setUiSounds, last = false, id = SettingsId.UI_SOUNDS)
         ToggleRow(stringResource(R.string.settings_mute_silent), m.prefs.muteInSilent, a.setMuteInSilent, last = true, id = SettingsId.MUTE)
     }
+    SettingsGroup { ToggleRow(stringResource(R.string.settings_haptics), m.prefs.haptics, a.setHaptics, last = true, description = stringResource(R.string.settings_haptics_desc), id = SettingsId.HAPTICS) }
 }
 
 @Composable

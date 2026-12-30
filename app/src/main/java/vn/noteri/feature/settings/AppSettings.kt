@@ -56,6 +56,15 @@ data class AppPrefs(
     val autoBackupResult: String = "",
     /** Time-only to-dos with no reminder get [defaultReminderMin]; important days notify at 7:00. */
     val smartReminders: Boolean = true,
+    /** What a cold start opens: 0 = Thư viện, 1 = Lịch, 2 = the note opened last. */
+    val startOn: Int = 0,
+    /** The logo animation on a cold start. */
+    val intro: Boolean = true,
+    val haptics: Boolean = true,
+    /** Page covers peeking out of folders. */
+    val folderPages: Boolean = true,
+    /** Tool dock: 0 small, 1 normal, 2 large. */
+    val dockSize: Int = 1,
 ) {
     val mode: AppMode get() = when (theme) {
         ThemeMode.System -> AppMode.System; ThemeMode.Light -> AppMode.Light; ThemeMode.Dark -> if (dim) AppMode.Dim else AppMode.Dark
@@ -96,6 +105,8 @@ class AppSettings(private val context: Context) {
             autoBackupLast = p[AUTO_LAST] ?: 0,
             autoBackupResult = p[AUTO_RESULT] ?: "",
             smartReminders = p[SMART_REMIND] ?: true,
+            startOn = (p[START_ON] ?: 0).coerceIn(0, 2), intro = p[INTRO] ?: true, haptics = p[HAPTICS] ?: true,
+            folderPages = p[FOLDER_PAGES] ?: true, dockSize = (p[DOCK_SIZE] ?: 1).coerceIn(0, 2),
         ).also { last = it }
     }
 
@@ -124,6 +135,11 @@ class AppSettings(private val context: Context) {
     suspend fun setAutoBackupResult(at: Long, result: String) = edit { it[AUTO_LAST] = at; it[AUTO_RESULT] = result }
     suspend fun setSmartReminders(v: Boolean) = edit { it[SMART_REMIND] = v }
 
+    suspend fun setStartOn(v: Int) = edit { it[START_ON] = v.coerceIn(0, 2) }
+    suspend fun setIntro(v: Boolean) = edit { it[INTRO] = v }
+    suspend fun setHaptics(v: Boolean) = edit { it[HAPTICS] = v }
+    suspend fun setFolderPages(v: Boolean) = edit { it[FOLDER_PAGES] = v }
+    suspend fun setDockSize(v: Int) = edit { it[DOCK_SIZE] = v.coerceIn(0, 2) }
     suspend fun setUiSounds(v: Boolean) = edit { it[UI_SOUNDS] = v }
     suspend fun setMuteInSilent(v: Boolean) = edit { it[MUTE_IN_SILENT] = v }
 
@@ -132,6 +148,11 @@ class AppSettings(private val context: Context) {
     }
 
     private companion object {
+        val START_ON = intPreferencesKey("start_on")
+        val INTRO = booleanPreferencesKey("intro")
+        val HAPTICS = booleanPreferencesKey("haptics")
+        val FOLDER_PAGES = booleanPreferencesKey("folder_pages")
+        val DOCK_SIZE = intPreferencesKey("dock_size")
         val DIM = booleanPreferencesKey("theme_dim")
         val PALETTE = intPreferencesKey("palette")
         val HUE = androidx.datastore.preferences.core.floatPreferencesKey("palette_hue")

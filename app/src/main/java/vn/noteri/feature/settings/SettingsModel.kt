@@ -7,7 +7,7 @@ import vn.noteri.core.data.settings.InkSettings
 
 /** The pages of settings: [Root] is the live bento, the rest open from its tiles (docs/spec/v3/settings-themes.md). */
 enum class SettingsPage(@StringRes val title: Int) {
-    Root(R.string.settings), Look(R.string.settings_appearance), Write(R.string.settings_write), Gestures(R.string.settings_gestures),
+    Root(R.string.settings), Look(R.string.settings_appearance), Library(R.string.settings_library), Write(R.string.settings_write), Gestures(R.string.settings_gestures),
     Today(R.string.settings_today), Sound(R.string.settings_sound), Widget(R.string.settings_widget),
     Backup(R.string.settings_backup), App(R.string.settings_app),
 }
@@ -18,6 +18,8 @@ data class SettingsModel(
     val ink: InkSettings = InkSettings(),
     val sort: SortMode = SortMode.RECENT_EDIT,
     val columns: Int = 2,
+    val list: Boolean = false,
+    val paper: vn.noteri.core.model.Paper = vn.noteri.core.model.Paper(),
     val widgets: Int = 0,
     /** [vn.noteri.core.design.DayColors] index of each day of this week (Monday first), null = uncoloured. */
     val weekColors: List<Int?> = List(7) { null },
@@ -39,6 +41,8 @@ data class SettingsActions(
     val setMode: (AppMode) -> Unit = {}, val setPalette: (Int) -> Unit = {}, val setHue: (Float, Float) -> Unit = { _, _ -> },
     val setReduce: (Boolean) -> Unit = {},
     val setSort: (SortMode) -> Unit = {}, val setColumns: (Int) -> Unit = {}, val setShowRecent: (Boolean) -> Unit = {},
+    val setList: (Boolean) -> Unit = {}, val setPaper: (vn.noteri.core.model.Paper) -> Unit = {}, val setFolderPages: (Boolean) -> Unit = {},
+    val setStartOn: (Int) -> Unit = {}, val setIntro: (Boolean) -> Unit = {}, val setHaptics: (Boolean) -> Unit = {}, val setDockSize: (Int) -> Unit = {},
     val setPalm: (Boolean) -> Unit = {}, val setFinger: (Boolean) -> Unit = {}, val setSmoothing: (Float) -> Unit = {},
     val setSmoothMode: (Boolean) -> Unit = {}, val setHoldShape: (Boolean) -> Unit = {}, val setKeepOn: (Boolean) -> Unit = {}, val setNoteTyping: (Boolean) -> Unit = {}, val setSnap: (Int) -> Unit = {},
     val setGestureMap: (String) -> Unit = {},

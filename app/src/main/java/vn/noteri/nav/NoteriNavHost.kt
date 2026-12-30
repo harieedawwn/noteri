@@ -1,5 +1,7 @@
 package vn.noteri.nav
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.setValue
 import vn.noteri.core.sound.UiSound
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -31,7 +33,7 @@ import vn.noteri.feature.settings.SettingsScreen
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun NoteriNavHost(onboardingDone: Boolean = true) {
+fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
     val nav = rememberNavController()
     val r = NoteriTheme.reducedMotion
     val container = (LocalContext.current.applicationContext as App).container
@@ -96,6 +98,7 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             }
         }
     }
+    if (onboardingDone) StartOn(startOn, container) { nav.openSingleTop(it) }
     vn.noteri.feature.pdf.PdfImportSheets(pdfImport)
     vn.noteri.feature.text.IncomingTexts(container) { id -> if (onboardingDone) nav.openSingleTop(Route.Editor(id)) }
     WidgetLinks(container, onboardingDone) { target -> if (target != null) nav.openSingleTop(target) }
@@ -109,6 +112,19 @@ private fun Scoped(
     anim: androidx.compose.animation.AnimatedVisibilityScope,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(LocalSharedScope provides shared, LocalAnimatedScope provides anim, content = content)
+
+/** "Mở app vào": once per cold start, and never over something the user asked for (a widget, a shared file). */
+@Composable
+private fun StartOn(where: Int, c: vn.noteri.AppContainer, go: (Route) -> Unit) {
+    var done by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (done) return@LaunchedEffect
+        done = true
+        if (where == 0 || c.incomingLink.value != null || c.incomingPdf.value != null || c.incomingText.value != null) return@LaunchedEffect
+        if (where == 1) c.pendingAction.value = "today"
+        else c.library.docs.first().filter { it.openedAt > it.createdAt && it.kind != vn.noteri.core.model.DocKind.AUDIO }.maxByOrNull { it.openedAt }?.let { go(Route.Editor(it.id)) }
+    }
+}
 
 /** Turns a widget's `noteri://` link into a route once (docs and folders need the library, so onboarding goes first). */
 @Composable

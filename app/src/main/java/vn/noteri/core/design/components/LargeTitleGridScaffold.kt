@@ -57,11 +57,11 @@ fun LargeTitleGridScaffold(
             columns = vn.noteri.core.design.AdaptiveCells(columns),
             state = state,
             modifier = gridModifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + Sizes.topBar, bottom = bottomPadding),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + if (onBack == null) Space.s else Sizes.topBar, bottom = bottomPadding),
             horizontalArrangement = Arrangement.spacedBy(Space.gridH),
             verticalItemSpacing = Space.gridV,
         ) {
-            item(key = "large-title", span = StaggeredGridItemSpan.FullLine) { LargeTitleText(title, subtitle) { collapse } }
+            item(key = "large-title", span = StaggeredGridItemSpan.FullLine) { LargeTitleText(title, subtitle, beside = onBack == null) { collapse } }
             content()
         }
         LargeTitleChrome(title, { collapse }, onBack, onGear)

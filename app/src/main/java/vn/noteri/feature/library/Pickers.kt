@@ -101,23 +101,8 @@ fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modi
             }
         }
         SectionLabel(stringResource(R.string.paper_pattern))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            PaperStyle.entries.forEach { style ->
-                val on = style == paper.style
-                Column(
-                    Modifier.weight(1f).clickable { onChange(paper.copy(style = style)) }.semantics { role = Role.RadioButton; selected = on },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    PaperPreview(
-                        paper.copy(style = style, size = PaperSize.SQUARE),
-                        Modifier.fillMaxWidth().border(if (on) Sizes.ring else Sizes.hairline, if (on) c.accent else c.line, Shapes.pageThumb),
-                    )
-                    Text(stringResource(styleLabel(style)), style = NoteriTheme.type.caption, color = c.ink,
-                        modifier = Modifier.padding(top = Space.xs))
-                }
-            }
-        }
-        if (paper.style != PaperStyle.BLANK) {
+        PaperStylePicker(paper, onChange)
+        if (paper.style != PaperStyle.BLANK && !paper.style.form) {
             SectionLabel(stringResource(R.string.paper_density))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 PaperDensity.entries.forEach { d ->
@@ -131,7 +116,7 @@ fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modi
                 }
             }
         }
-        if (showSize) {
+        if (showSize && !paper.style.form) {
             SectionLabel(stringResource(R.string.paper_size))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 PaperSize.entries.forEach { size ->
@@ -217,13 +202,6 @@ private fun densityLabel(d: PaperDensity) = when (d) {
     PaperDensity.LOOSE -> R.string.density_loose
     PaperDensity.NORMAL -> R.string.density_normal
     PaperDensity.TIGHT -> R.string.density_tight
-}
-
-private fun styleLabel(s: PaperStyle) = when (s) {
-    PaperStyle.BLANK -> R.string.pattern_blank
-    PaperStyle.LINED -> R.string.pattern_lined
-    PaperStyle.GRID -> R.string.pattern_grid
-    PaperStyle.DOTS -> R.string.pattern_dots
 }
 
 private fun sizeLabel(s: PaperSize) = when (s) {

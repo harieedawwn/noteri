@@ -29,7 +29,7 @@ jobs:
             else ./gradlew --no-configuration-cache -q testDebugUnitTest -PunitOnly >> build.log 2>&1; C=$?; fi
           fi
           mkdir -p /tmp/o/shots; cp app/build/outputs/roborazzi/*.png /tmp/o/shots/ 2>/dev/null
-          { echo "commit $GITHUB_SHA exit $C"; grep -vE '^w: |^$' build.log | cut -c1-400 | tail -n 160; } > /tmp/o/result.txt
+          { echo "commit $GITHUB_SHA exit $C"; python3 ci/failed.py; grep -vE '^w: |^$' build.log | cut -c1-400 | tail -n 120; } > /tmp/o/result.txt
       - name: Publish result branch
         run: |
           cd /tmp/o && git init -q -b ci-look && git add -A

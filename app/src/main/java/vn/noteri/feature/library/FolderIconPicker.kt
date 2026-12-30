@@ -1,5 +1,6 @@
 package vn.noteri.feature.library
 
+import vn.noteri.core.design.components.bleed
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,7 @@ fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modi
     }
     val shown = if (group == null) hints else remember(group) { FolderIcons.choices.filter { it.group == group } }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        FilterChips(tabs, group, { tab = it to true })
+        FilterChips(tabs, group, { tab = it to true }, Modifier.bleed(Space.screen))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             PickChip(selected == 0, onPick = { onPick(0) }, fill = if (selected == 0) fill else c.surface2, ring = fill, gap = c.bg, label = stringResource(R.string.icon_none)) {
                 val tint = if (selected == 0) Color.White else c.ink2

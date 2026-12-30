@@ -63,6 +63,8 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val ink by container.inkPrefs.flow.collectAsState(InkSettings())
     val sort by container.libraryPrefs.sort.collectAsState(SortMode.RECENT_EDIT)
     val columns by container.libraryPrefs.columns.collectAsState(2)
+    val list by container.libraryPrefs.list.collectAsState(container.libraryPrefs.listNow)
+    val paper by container.libraryPrefs.paper.collectAsState(vn.noteri.core.model.Paper())
     val widgets = remember { WidgetCount.placed(ctx) }
     val version = remember { (if (Build.VERSION.SDK_INT >= 33) ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0)) else @Suppress("DEPRECATION") ctx.packageManager.getPackageInfo(ctx.packageName, 0)).versionName ?: "" }
     val week = remember { weekOf(LocalDate.now()) }
@@ -81,7 +83,7 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
     val calendars by androidx.compose.runtime.produceState(emptyList<vn.noteri.core.data.today.CalendarInfo>(), resumes) { value = container.calendar.allCalendars() }
     val model = SettingsModel(
         calendars = calendars, hiddenCalendars = hidden, targetCalendar = target,
-        prefs = prefs, ink = ink, sort = sort, columns = columns, widgets = widgets, version = version,
+        prefs = prefs, ink = ink, sort = sort, columns = columns, list = list, paper = paper, widgets = widgets, version = version,
         weekColors = week.map { d -> marks.firstOrNull { it.date == d.toString() }?.color }, todayIndex = LocalDate.now().dayOfWeek.value - 1,
         calendarLinked = container.calendar.canRead(), recognizeState = recognizeState,
         autoBackupFolder = vn.noteri.feature.backup.auto.AutoBackup.folderName(prefs.autoBackupUri), updateAvailable = capsule != vn.noteri.feature.update.UpdateCapsule.None,
@@ -92,6 +94,9 @@ fun SettingsScreen(onBack: () -> Unit, onPermissions: () -> Unit, onCalibrate: (
             setMode = { scope.launch { s.setMode(it) } }, setPalette = { scope.launch { s.setPalette(it) } }, setHue = { h, st -> scope.launch { s.setHue(h, st) } },
             setReduce = { scope.launch { s.setReduceEffects(it) } },
             setSort = { scope.launch { lp.setSort(it) } }, setColumns = { scope.launch { lp.setColumns(it) } }, setShowRecent = { scope.launch { s.setShowRecent(it) } },
+            setList = { scope.launch { lp.setList(it) } }, setPaper = { scope.launch { lp.setPaper(it) } }, setFolderPages = { scope.launch { s.setFolderPages(it) } },
+            setStartOn = { scope.launch { s.setStartOn(it) } }, setIntro = { scope.launch { s.setIntro(it) } }, setHaptics = { scope.launch { s.setHaptics(it) } },
+            setDockSize = { scope.launch { s.setDockSize(it) } },
             setPalm = { scope.launch { ip.setPalmRejection(it) } }, setFinger = { scope.launch { ip.setDrawWithFinger(it) } },
             setSmoothing = { scope.launch { ip.setSmoothing(it) } }, setSmoothMode = { scope.launch { ip.setSmoothMode(it) } }, setHoldShape = { scope.launch { ip.setHoldToShape(it) } }, setKeepOn = { scope.launch { s.setKeepScreenOn(it) } },
             setNoteTyping = { scope.launch { s.setNoteTypingFirst(it) } }, setSnap = { scope.launch { ip.setSnap(it) } },
@@ -132,6 +137,7 @@ fun SettingsContent(
         if (!reduced && mode != m.prefs.mode) reveal = Reveal(lastDown, c.bg, ++revealId)
         a.setMode(mode)
     })
+    val jump: (SettingsEntry) -> Unit = { e -> highlight = e.id; searching = false; query = ""; page = e.page }
     BackHandler(page != SettingsPage.Root || searching) { if (searching && page == SettingsPage.Root) { searching = false; query = "" } else page = SettingsPage.Root }
     Box(Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture { lastDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position }
@@ -149,19 +155,18 @@ fun SettingsContent(
                     val leave = { if (p == SettingsPage.Root) onBack() else { page = SettingsPage.Root; highlight = null } }
                     LargeTitleScaffold(
                         title = stringResource(p.title), onBack = leave,
-                        onGear = if (p == SettingsPage.Root && !searching) ({ searching = true }) else null,
-                        endIcon = NoteriIcons.Search, endDescription = stringResource(R.string.settings_search),
                     ) {
                         item(key = "page-${p.name}") {
                             Column(Modifier.fillMaxWidth()) {
                                 if (p == SettingsPage.Root) {
-                                    if (searching) SettingsSearch(query, { query = it }) { e -> highlight = e.id; searching = false; query = ""; page = e.page }
-                                    else SettingsHome(m, actions) { page = it; highlight = null }
+                                    if (searching) SettingsSearch(query, { query = it }, onPick = jump)
+                                    else { SettingsSearchField { searching = true }; SettingsHome(m, actions) { page = it; highlight = null } }
                                 } else {
                                     if (p != SettingsPage.Gestures) PageHeader(p, m)
                                     val more = highlight?.let { id -> SettingsIndex.all.any { it.id == id && it.more } } == true
                                     when (p) {
                                         SettingsPage.Look -> LookPage(m, actions, more)
+                                        SettingsPage.Library -> LibraryPage(m, actions)
                                         SettingsPage.Write -> WritePage(m, actions, more)
                                         SettingsPage.Gestures -> GesturesPage(m, actions)
                                         SettingsPage.Today -> TodayPage(m, actions)
@@ -171,6 +176,7 @@ fun SettingsContent(
                                         SettingsPage.App -> app()
                                         SettingsPage.Root -> Unit
                                     }
+                                    LookingFor(SettingsIndex.related(p), jump)
                                 }
                             }
                         }

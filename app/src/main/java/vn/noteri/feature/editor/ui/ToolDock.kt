@@ -199,4 +199,4 @@ fun Modifier.surface(shape: androidx.compose.ui.graphics.Shape, flat: Boolean): 
 private const val HANDLE_TINT = 0.2f
 private const val SELECT_FILL = 0.3f
 private const val REST_ALPHA = 0.72f
-private const val BAR_EDGE = 0.25f
+private const val BAR_EDGE = 0.45f

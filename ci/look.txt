@@ -1,5 +1,7 @@
 vn.noteri.P40*
-vn.noteri.P38ScreenshotTest
 vn.noteri.P38DockTest
+vn.noteri.P38ScreenshotTest
 vn.noteri.LibraryLogicTest
 vn.noteri.P29InputTest
+vn.noteri.P23*
+vn.noteri.P28RenderTest

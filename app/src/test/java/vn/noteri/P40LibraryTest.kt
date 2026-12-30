@@ -36,4 +36,33 @@ class P40LibraryTest {
         assertEquals("the first new icon stays at 25", 25, FolderIcons.choices.first().index)
         assertEquals("folders made before v6 keep their star", "star", FolderIcons.of(2)!!.name)
     }
+
+    private val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+    private fun ids(q: String) = vn.noteri.feature.settings.SettingsIndex.search(q, { ctx.getString(it.title) }, { ctx.getString(it.title) }).map { it.id }
+
+    @Test fun settingsAreFoundByEverydayWords() {
+        assertEquals("calibrate", ids("lệch bút").first())
+        assertEquals("theme", ids("nền tối").first())
+        assertEquals("dock_size", ids("toolbar").first())
+        assertTrue("smooth_mode" in ids("lag"))
+        assertEquals("a typo still lands", "gestures", ids("hoan tca").first())
+        assertTrue(ids("xyzxyz").isEmpty())
+        val near = vn.noteri.feature.settings.SettingsIndex.nearest("rung bàn cờ", { ctx.getString(it.title) }, { ctx.getString(it.title) })
+        assertEquals("haptics", near.first().id)
+    }
+
+    @Test fun everySettingsPageSuggestsRowsFromElsewhere() {
+        for (p in vn.noteri.feature.settings.SettingsPage.entries) if (p != vn.noteri.feature.settings.SettingsPage.Root) {
+            val r = vn.noteri.feature.settings.SettingsIndex.related(p)
+            assertTrue(p.name, r.size == 3 && r.none { it.page == p })
+        }
+    }
+
+    @Test fun formsBringTheirOwnSizeAndRowsStayOnOneRhythm() {
+        val small = vn.noteri.core.model.Paper(size = vn.noteri.core.model.PaperSize.A5, density = vn.noteri.core.model.PaperDensity.TIGHT)
+        val exam = small.with(vn.noteri.core.model.PaperStyle.EXAM_THPT)
+        assertEquals(vn.noteri.core.model.PaperSize.A4, exam.size); assertEquals(vn.noteri.core.model.PaperDensity.NORMAL, exam.density)
+        assertEquals("a plain pattern keeps the page", vn.noteri.core.model.PaperSize.A5, small.with(vn.noteri.core.model.PaperStyle.OLY).size)
+        assertEquals("stored names never move", listOf("BLANK", "LINED", "GRID", "DOTS"), vn.noteri.core.model.PaperStyle.entries.take(4).map { it.name })
+    }
 }

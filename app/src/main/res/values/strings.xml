@@ -360,7 +360,7 @@
     <string name="settings_library">Thư viện</string>
     <string name="settings_sort">Sắp xếp</string>
     <string name="settings_columns">Số cột</string>
-    <string name="settings_show_recent">Hiện “Gần đây”</string>
+    <string name="settings_show_recent">Hiện hàng “Mở lại”</string>
     <string name="settings_palm">Chống chạm nhầm bằng tay</string>
     <string name="settings_finger">Vẽ bằng ngón tay</string>
     <string name="settings_smoothing">Độ mượt nét</string>
@@ -611,4 +611,41 @@
     <string name="icons_exam">Thi cử</string>
     <string name="icons_life">Đời sống</string>
     <string name="icons_mark">Dấu hiệu</string>
+    <!-- Settings v6 -->
+    <string name="settings_library">Thư viện và khởi động</string>
+    <string name="settings_view">Kiểu xem ghi chú</string>
+    <string name="settings_view_grid">Lưới trang</string>
+    <string name="settings_view_list">Danh sách</string>
+    <string name="settings_show_recent_desc">Hàng ghi chú mở gần nhất, nằm trên đầu thư viện</string>
+    <string name="settings_folder_pages">Trang ló ra khỏi thư mục</string>
+    <string name="settings_paper">Giấy cho trang mới</string>
+    <string name="settings_start">Mở app vào</string>
+    <string name="settings_start_last">Trang viết dở</string>
+    <string name="settings_intro">Hoạt ảnh logo khi mở app</string>
+    <string name="settings_intro_desc">Tắt để vào thẳng thư viện</string>
+    <string name="settings_dock_size">Cỡ thanh công cụ</string>
+    <string name="settings_dock_size_desc">Muốn đổi chỗ thanh thì kéo nút con trỏ</string>
+    <string name="size_small">Nhỏ</string>
+    <string name="size_normal">Vừa</string>
+    <string name="size_large">Lớn</string>
+    <string name="settings_haptics">Rung khi chạm</string>
+    <string name="settings_haptics_desc">Rung nhẹ khi nhấc, kéo thả và đổi công cụ</string>
+    <string name="settings_looking_for">Bạn đang tìm?</string>
+    <string name="search_clear">Xoá chữ đang tìm</string>
+    <!-- Papers v6 -->
+    <string name="paper_basic">Cơ bản</string>
+    <string name="paper_school">Vở học sinh</string>
+    <string name="paper_exam">Giấy thi</string>
+    <string name="paper_ielts">IELTS</string>
+    <string name="pattern_margin">Kẻ ngang có lề</string>
+    <string name="pattern_oly">Ô ly</string>
+    <string name="pattern_cornell">Cornell</string>
+    <string name="pattern_milli">Kẻ milimét</string>
+    <string name="pattern_music">Khuông nhạc</string>
+    <string name="pattern_exam_thpt">Thi THPT, tự luận</string>
+    <string name="pattern_answers_thpt">Thi THPT, trắc nghiệm</string>
+    <string name="pattern_exam_class">Kiểm tra trên lớp</string>
+    <string name="pattern_ielts_1">Writing Task 1</string>
+    <string name="pattern_ielts_2">Writing Task 2</string>
+    <string name="pattern_ielts_answers">Listening, Reading</string>
 </resources>

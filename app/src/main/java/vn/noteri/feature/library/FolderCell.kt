@@ -12,7 +12,7 @@ fun FolderCell(f: FolderUi, onClick: () -> Unit, modifier: Modifier = Modifier, 
     val thumbs = LocalThumbnails.current
     FolderPocket(
         name = f.folder.name, colorIndex = f.folder.colorIndex, subColors = f.subColors,
-        peekCount = f.peekDocs.size, onClick = onClick, modifier = modifier, onLongClick = onLongClick,
+        peekCount = if (vn.noteri.core.design.LocalUiPrefs.current.folderPages) f.peekDocs.size else 0, onClick = onClick, modifier = modifier, onLongClick = onLongClick,
         icon = FolderIcons.of(f.folder.icon),
     ) { i, m -> thumbs.Thumbnail(f.peekDocs[i], m) }
 }

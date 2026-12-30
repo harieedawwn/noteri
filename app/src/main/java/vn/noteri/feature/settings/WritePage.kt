@@ -52,6 +52,9 @@ fun WritePage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
         }
     }
     CalibrateCard(ink, a.onCalibrate)
+    ChoiceCard(stringResource(R.string.settings_dock_size), description = stringResource(R.string.settings_dock_size_desc), id = SettingsId.DOCK_SIZE) {
+        Segmented(listOf(0 to stringResource(R.string.size_small), 1 to stringResource(R.string.size_normal), 2 to stringResource(R.string.size_large)), m.prefs.dockSize, a.setDockSize)
+    }
     SettingsGroup {
         ToggleRow(stringResource(R.string.settings_palm), ink.palmRejection, a.setPalm, last = false, description = stringResource(R.string.settings_palm_desc), id = SettingsId.PALM)
         ToggleRow(stringResource(R.string.settings_finger), ink.drawWithFinger, a.setFinger, last = true, id = SettingsId.FINGER)

@@ -95,7 +95,7 @@ class PageExporter(private val renderer: PageRenderer = PageRenderer()) {
                 c.drawBitmap(b, null, android.graphics.RectF(0f, 0f, p.worldW, p.worldH), bmpPaint)
                 b.recycle()
             }
-        } else renderer.drawPaper(c, src.paper, p.worldW, p.worldH)
+        } else renderer.drawPaper(c, src.paper, p.worldW, p.worldH, page = p.index)
         val m = Matrix().apply { setScale(p.scale, p.scale) }
         renderer.draw(c, src.paper, p.worldW, p.worldH, src.strokes(p.index), m, withPaper = false, objects = src.objects(p.index), ctx = src.ctx)
     }

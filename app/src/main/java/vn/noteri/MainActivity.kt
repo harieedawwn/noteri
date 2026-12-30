@@ -75,23 +75,28 @@ class MainActivity : ComponentActivity() {
                 }
                 SideEffect { UiSoundPlayer.setEnabled(p.uiSounds); UiSoundPlayer.setMuteInSilent(p.muteInSilent) }
                 // Cold start only: the intro plays once per process, never on return from background or rotation.
-                var intro by remember { mutableStateOf(!IntroGate.played) }
+                var intro by remember { mutableStateOf(!IntroGate.played && first.intro) }
                 val reveal = remember { mutableFloatStateOf(if (intro) 0f else 1f) }
                 LaunchedEffect(intro) { if (!intro) UiSoundPlayer.load(applicationContext) }
+                val ui = remember(p.folderPages, p.dockSize) { vn.noteri.core.design.UiPrefs(p.folderPages, p.dockSize) }
+                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 NoteriTheme(dark = dark, reducedMotion = reduced || p.reduceEffects, look = look) {
-                    Box(Modifier.fillMaxSize()) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        vn.noteri.core.design.LocalUiPrefs provides ui,
+                        androidx.compose.ui.platform.LocalHapticFeedback provides if (p.haptics) haptic else vn.noteri.core.design.NoHaptics,
+                    ) { Box(Modifier.fillMaxSize()) {
                         // The app scales 0.96 → 1 and fades in behind the contracting intro (read in the layer only).
                         Box(Modifier.fillMaxSize().graphicsLayer {
                             val r = reveal.floatValue
                             if (r < 1f) { alpha = r; val s = INTRO_FROM_SCALE + (1f - INTRO_FROM_SCALE) * r; scaleX = s; scaleY = s }
                         }) {
-                            NoteriNavHost(onboardingDone = first.onboardingDone)
+                            NoteriNavHost(onboardingDone = first.onboardingDone, startOn = first.startOn)
                             UpdateHost()
                         }
                         if (intro) IntroScreen(onDone = { intro = false }, reveal = reveal, ready = {
                             withTimeoutOrNull(INTRO_WAIT_MS) { container.library.docs.first(); container.library.folders.first() }
                         })
-                    }
+                    } }
                 }
             }
         }

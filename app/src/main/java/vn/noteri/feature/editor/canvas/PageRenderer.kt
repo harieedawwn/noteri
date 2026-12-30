@@ -10,7 +10,6 @@ import vn.noteri.core.design.PaperColors
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.Paper
-import vn.noteri.core.model.PaperStyle
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.editor.objects.ObjectRegistry
 import vn.noteri.feature.editor.objects.PageObject
@@ -22,8 +21,6 @@ import vn.noteri.feature.editor.objects.PageObject
  */
 class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     private val fill = Paint()
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lightBlend = HighlightBlend.paint(light = true)
     private val darkBlend = HighlightBlend.paint(light = false)
     private val tmp = Matrix()
@@ -40,9 +37,9 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
         canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
         light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
-        clip: RectF? = null, highlights: Boolean = true, tapes: Boolean = true,
+        clip: RectF? = null, highlights: Boolean = true, tapes: Boolean = true, page: Int = 0,
     ) {
-        if (withPaper) drawPaper(canvas, paper, w, h, clip)
+        if (withPaper) drawPaper(canvas, paper, w, h, clip, page)
         ObjectRegistry.drawAll(canvas, objects, ctx, clip)
         if (highlights) drawHighlights(canvas, w, h, strokes, toScreen, light, clip)
         drawPens(canvas, strokes, toScreen, clip)
@@ -53,43 +50,11 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
 
     fun paperArgb(paper: Paper) = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
 
-    /** Paper colour and pattern; with a [clip] only the lines and dots inside it are issued (positions unchanged). */
-    fun drawPaper(canvas: Canvas, paper: Paper, w: Float, h: Float, clip: RectF? = null) {
+    /** Paper colour and pattern; with a [clip] only the ruling inside it is issued (positions unchanged). [page] 0 carries a form's header. */
+    fun drawPaper(canvas: Canvas, paper: Paper, w: Float, h: Float, clip: RectF? = null, page: Int = 0) {
         fill.color = paperArgb(paper)
         canvas.drawRect(0f, 0f, w, h, fill)
-        val x0 = (clip?.left ?: 0f) - PAD; val x1 = (clip?.right ?: w) + PAD
-        val y0 = (clip?.top ?: 0f) - PAD; val y1 = (clip?.bottom ?: h) + PAD
-        val mm = PageLayout.PAGE_W / A4_WIDTH_MM
-        line.strokeWidth = 0.6f
-        when (paper.style) {
-            PaperStyle.BLANK -> Unit
-            PaperStyle.LINED -> {
-                line.color = PaperColors.line(paper.colorIndex).toArgb()
-                val step = LINE_MM * mm * paper.density.factor
-                var y = step * 2
-                while (y < h) { if (y in y0..y1) canvas.drawLine(0f, y, w, y, line); y += step }
-            }
-            PaperStyle.GRID -> {
-                line.color = PaperColors.grid(paper.colorIndex).toArgb()
-                val step = GRID_MM * mm * paper.density.factor
-                var y = step
-                while (y < h) { if (y in y0..y1) canvas.drawLine(0f, y, w, y, line); y += step }
-                var x = step
-                while (x < w) { if (x in x0..x1) canvas.drawLine(x, 0f, x, h, line); x += step }
-            }
-            PaperStyle.DOTS -> {
-                dot.color = PaperColors.grid(paper.colorIndex).toArgb()
-                val step = GRID_MM * mm * paper.density.factor
-                var y = step
-                while (y < h) {
-                    if (y in y0..y1) {
-                        var x = step
-                        while (x < w) { if (x in x0..x1) canvas.drawCircle(x, y, 0.8f, dot); x += step }
-                    }
-                    y += step
-                }
-            }
-        }
+        vn.noteri.core.design.paper.PaperArt.draw(canvas, paper, w, h, page, clip, HAIR)
     }
 
     /**
@@ -139,30 +104,26 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     fun renderBitmap(
         paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
-        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)), tapes: Boolean = true,
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)), tapes: Boolean = true, page: Int = 0,
     ): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         tmp.setScale(s, s)
         c.concat(tmp)
-        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx, light, tapes = tapes)
+        draw(c, paper, w, h, strokes, tmp, withPaper, objects, ctx, light, tapes = tapes, page = page)
         return bmp
     }
 
     companion object {
         const val A4_WIDTH_MM = 210f
-        const val LINE_MM = 8f
-        const val GRID_MM = 5f
+        /** Thinnest printed line, in page points. */
+        const val HAIR = 0.5f
         /** Points of slack around clip tests (anti-aliasing, brush tips slightly outside the stored bounds). */
         const val PAD = 2f
 
-        /** Distance between the rows of ruled, grid or dotted paper; 0 = blank. */
-        fun rowStep(paper: Paper): Float = PageLayout.PAGE_W / A4_WIDTH_MM * paper.density.factor * when (paper.style) {
-            PaperStyle.BLANK -> 0f
-            PaperStyle.LINED -> LINE_MM
-            PaperStyle.GRID, PaperStyle.DOTS -> GRID_MM
-        }
+        /** Distance between the written rows of a paper in points; 0 = it has none. */
+        fun rowStep(paper: Paper): Float = PageLayout.PAGE_W / A4_WIDTH_MM * vn.noteri.core.design.paper.PaperArt.rowMm(paper)
 
         /** Whether [s] can touch [clip] (null = everything is visible). */
         fun visible(s: InkStroke, clip: RectF?): Boolean {

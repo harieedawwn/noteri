@@ -40,6 +40,7 @@ fun SettingsPreview(page: SettingsPage, m: SettingsModel, modifier: Modifier = M
     val c = NoteriTheme.colors
     when (page) {
         SettingsPage.Look -> MiniApp(ThemeRepository.look(m.prefs, androidx.compose.foundation.isSystemInDarkTheme()), modifier.fillMaxWidth().height(height))
+        SettingsPage.Library -> MiniLibrary(m.list, m.columns, modifier.fillMaxWidth().height(height))
         SettingsPage.Write -> SmoothingCanvas(m.ink.smoothing, modifier, height)
         SettingsPage.Gestures -> Box(modifier.fillMaxWidth().height(height), Alignment.Center) { FingerDots(2, c.accent) }
         SettingsPage.Today -> WeekStrip(m, modifier.fillMaxWidth().height(height))
@@ -48,6 +49,24 @@ fun SettingsPreview(page: SettingsPage, m: SettingsModel, modifier: Modifier = M
         SettingsPage.Backup -> Box(modifier.fillMaxWidth().height(height), Alignment.Center) { Ring(0.72f) }
         SettingsPage.App -> AppBadge(m.updateAvailable, modifier.fillMaxWidth().height(height))
         SettingsPage.Root -> Unit
+    }
+}
+
+/** Two folders over notes, as a grid or a list, like the first screen looks now. */
+@Composable
+private fun MiniLibrary(list: Boolean, columns: Int, modifier: Modifier) {
+    val c = NoteriTheme.colors
+    Canvas(modifier) {
+        val gap = SettingsBento.fingerGap.toPx(); val r = androidx.compose.ui.geometry.CornerRadius(gap * 0.6f)
+        val w = minOf(size.width, size.height * 2.6f); val x0 = 0f
+        val fw = (w - gap) / 2; val fh = size.height * 0.38f
+        listOf(1, 0).forEachIndexed { i, f -> drawRoundRect(vn.noteri.core.design.FolderColors.of(f).front, Offset(x0 + i * (fw + gap), 0f), androidx.compose.ui.geometry.Size(fw, fh), r) }
+        val top = fh + gap; val rest = size.height - top
+        if (list) for (i in 0 until 3) {
+            val y = top + i * (rest + gap * 0.5f) / 3; val h = (rest - gap) / 3
+            drawRoundRect(c.surface2, Offset(x0, y), androidx.compose.ui.geometry.Size(h, h), r)
+            drawLine(c.ink2, Offset(x0 + h + gap, y + h / 2), Offset(x0 + w * (0.9f - i * 0.12f), y + h / 2), gap * 0.4f, StrokeCap.Round)
+        } else { val cw = (w - gap * (columns - 1)) / columns; for (i in 0 until columns) drawRoundRect(c.surface2, Offset(x0 + i * (cw + gap), top), androidx.compose.ui.geometry.Size(cw, rest), r) }
     }
 }
 

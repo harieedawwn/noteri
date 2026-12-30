@@ -14,7 +14,8 @@ suspend fun AppSettings.backupMap(): Map<String, String> = current().let {
         "noteTypingFirst" to it.noteTypingFirst.toString(), "showRecent" to it.showRecent.toString(),
         "weekStartsMonday" to it.weekStartsMonday.toString(), "defaultReminderMin" to it.defaultReminderMin.toString(),
         "uiSounds" to it.uiSounds.toString(), "muteInSilent" to it.muteInSilent.toString(),
-        "smartReminders" to it.smartReminders.toString(),
+        "smartReminders" to it.smartReminders.toString(), "startOn" to it.startOn.toString(), "intro" to it.intro.toString(),
+        "haptics" to it.haptics.toString(), "folderPages" to it.folderPages.toString(), "dockSize" to it.dockSize.toString(),
     )
 }
 
@@ -38,6 +39,11 @@ suspend fun AppSettings.restoreMap(m: Map<String, String>) {
     m["uiSounds"]?.toBooleanStrictOrNull()?.let { setUiSounds(it) }
     m["muteInSilent"]?.toBooleanStrictOrNull()?.let { setMuteInSilent(it) }
     m["smartReminders"]?.toBooleanStrictOrNull()?.let { setSmartReminders(it) }
+    m["startOn"]?.toIntOrNull()?.let { setStartOn(it) }
+    m["intro"]?.toBooleanStrictOrNull()?.let { setIntro(it) }
+    m["haptics"]?.toBooleanStrictOrNull()?.let { setHaptics(it) }
+    m["folderPages"]?.toBooleanStrictOrNull()?.let { setFolderPages(it) }
+    m["dockSize"]?.toIntOrNull()?.let { setDockSize(it) }
 }
 
 /** Dock and favourite pens. Pen offsets stay out: they belong to this device and its pen. */

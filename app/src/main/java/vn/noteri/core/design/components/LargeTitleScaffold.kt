@@ -82,9 +82,9 @@ fun LargeTitleScaffold(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + barHeight, bottom = bottomPadding + inset),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + if (onBack == null) Space.s else barHeight, bottom = bottomPadding + inset),
         ) {
-            item(key = "large-title") { LargeTitleText(title, subtitle) { collapse } }
+            item(key = "large-title") { LargeTitleText(title, subtitle, beside = onBack == null) { collapse } }
             content()
         }
         LargeTitleChrome(title, { collapse }, onBack, onGear, endIcon, endDescription)
@@ -137,10 +137,11 @@ internal fun LargeTitleChrome(
 }
 
 @Composable
-internal fun LargeTitleText(title: String, subtitle: String?, collapse: () -> Float) {
+/** [beside] = a tab root: the title stands in the same row as the gear, so the content starts one row higher. */
+internal fun LargeTitleText(title: String, subtitle: String?, beside: Boolean = false, collapse: () -> Float) {
     val c = NoteriTheme.colors
     val type = NoteriTheme.type
-    Column(Modifier.fillMaxWidth().padding(bottom = Space.s)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = Space.s, end = if (beside) Sizes.touch else Space.none)) {
         Text(title, style = type.largeTitle, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = (1f - collapse() / LARGE_GONE).coerceIn(0f, 1f) })
         if (subtitle != null) Text(subtitle, style = type.body, color = c.ink2, modifier = Modifier.padding(top = Space.xs))

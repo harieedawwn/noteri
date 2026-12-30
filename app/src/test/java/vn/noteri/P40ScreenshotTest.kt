@@ -57,6 +57,39 @@ class P40ScreenshotTest {
     @Test fun libraryDark() = shot("2_library_dark", true) { Library(LibraryLook()) }
     @Test fun list() = shot("3_list_dark", true) { Library(LibraryLook(list = true)) }
     @Test fun folded() = shot("4_folded", false) { Library(LibraryLook(folded = setOf("folders"), list = true)) }
+    private fun papers(name: String, g: vn.noteri.core.model.PaperGroup) {
+        rule.setContent { NoteriTheme(dark = false) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().background(NoteriTheme.colors.bg).padding(12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                for (st in PaperStyle.entries.filter { it.group == g }) vn.noteri.core.design.components.PaperPreview(Paper(st), Modifier.weight(1f))
+            }
+        } }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/p40_$name.png")
+    }
+    @Test @Config(qualifiers = "w1500dp-h460dp-xhdpi") fun papersSchool() = papers("6_papers_school", vn.noteri.core.model.PaperGroup.SCHOOL)
+    @Test @Config(qualifiers = "w1500dp-h740dp-xhdpi") fun papersExam() = papers("7_papers_exam", vn.noteri.core.model.PaperGroup.EXAM)
+    @Test @Config(qualifiers = "w1500dp-h740dp-xhdpi") fun papersIelts() = papers("8_papers_ielts", vn.noteri.core.model.PaperGroup.IELTS)
+    @Test fun paperPicker() = shot("9_paper_picker", false) {
+        Box(Modifier.fillMaxSize().background(NoteriTheme.colors.surface).padding(20.dp)) { vn.noteri.feature.library.PaperPicker(Paper(PaperStyle.CORNELL), {}, showSize = true) }
+    }
+
+    /** The user's own look: Dịu with an olive palette. */
+    private fun settings(name: String, page: vn.noteri.feature.settings.SettingsPage) {
+        val prefs = vn.noteri.feature.settings.AppPrefs(theme = vn.noteri.feature.settings.ThemeMode.Dark, dim = true, palette = 6)
+        rule.setContent { NoteriTheme(look = vn.noteri.core.data.settings.ThemeRepository.look(prefs, true), dark = true) {
+            vn.noteri.feature.settings.SettingsContent(vn.noteri.feature.settings.SettingsModel(prefs = prefs), vn.noteri.feature.settings.SettingsActions(), {}, page)
+        } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/p40_$name.png")
+    }
+    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi") fun settingsHome() = settings("10_settings", vn.noteri.feature.settings.SettingsPage.Root)
+    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi") fun settingsLibrary() = settings("11_settings_library", vn.noteri.feature.settings.SettingsPage.Library)
+    @Test @Config(qualifiers = "w360dp-h700dp-xhdpi") fun settingsSearch() {
+        rule.setContent { NoteriTheme(dark = false) { androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(NoteriTheme.colors.bg).padding(20.dp)) {
+            vn.noteri.feature.settings.SettingsSearch("lệch bút", {}, autoFocus = false) {}
+        } } }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/p40_12_settings_search.png")
+    }
+
     @Test fun newFolder() = shot("5_new_folder", false) {
         Box(Modifier.fillMaxSize().background(NoteriTheme.colors.surface).padding(20.dp)) { NewFolderBody(2, { _, _, _ -> }, initialName = "Sinh học 12") }
     }
