@@ -1,9 +1,1 @@
-vn.noteri.P40*
-vn.noteri.P41*
-vn.noteri.P34WidgetTest
-vn.noteri.P42*
-vn.noteri.WidgetScreenshotTest
-vn.noteri.WidgetV2Test
-vn.noteri.WidgetLogicTest
-vn.noteri.P38ScreenshotTest
-vn.noteri.DesignRulesTest
+vn.noteri.*
