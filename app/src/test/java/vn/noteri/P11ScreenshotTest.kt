@@ -114,8 +114,8 @@ class P11ScreenshotTest {
             PaperPicker(Paper(PaperStyle.GRID, PaperSize.A4, board, PaperDensity.TIGHT), {}, showSize = false)
             FolderIconPicker(2, 1, {})
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FolderPocket("Giải tích 1 — Đạo hàm và tích phân", "12 trang", 1, emptyList(), 1, {}, Modifier.width(150.dp), icon = FolderIcons.of(2)) { _, m -> PaperPreview(Paper(PaperStyle.LINED, colorIndex = 1), m) }
-                FolderPocket("Đồ án", "3 trang", 3, emptyList(), 0, {}, Modifier.width(150.dp), icon = FolderIcons.of(1)) { _, _ -> }
+                FolderPocket("Giải tích 1 — Đạo hàm và tích phân", 1, emptyList(), 1, {}, Modifier.width(150.dp), icon = FolderIcons.of(2)) { _, m -> PaperPreview(Paper(PaperStyle.LINED, colorIndex = 1), m) }
+                FolderPocket("Đồ án", 3, emptyList(), 0, {}, Modifier.width(150.dp), icon = FolderIcons.of(1)) { _, _ -> }
             }
         }
     }

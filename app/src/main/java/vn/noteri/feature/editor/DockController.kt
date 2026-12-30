@@ -29,7 +29,7 @@ class DockController(private val ui: MutableStateFlow<EditorUi>, private val pre
         val p = layout.pen(key) ?: return
         val tool = ToolRegistry.forInk(p.tool)
         freeze()
-        ui.update { it.copy(toolId = tool.id, lastInk = tool.id, penKey = key, dockCompact = false, toolBrushes = it.toolBrushes + (tool.id to BrushPref(p.argb, p.size))) }
+        ui.update { it.copy(toolId = tool.id, lastInk = tool.id, penKey = key, toolBrushes = it.toolBrushes + (tool.id to BrushPref(p.argb, p.size))) }
         store(tool, BrushPref(p.argb, p.size))
     }
 

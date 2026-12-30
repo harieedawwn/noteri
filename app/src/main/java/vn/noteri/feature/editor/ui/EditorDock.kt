@@ -112,7 +112,7 @@ fun EditorDock(
     ) { move, vertical ->
         LaunchedEffect(move) { snapshotFlow { move.dragging || lift.key != null }.collect { if (it) onPanel(null) } }
         ToolDock(
-            items = items.filter { it.key !in layout.hidden }, activeKey = active, compact = ui.dockCompact, flat = ui.ink.smooth, vertical = vertical,
+            items = items.filter { it.key !in layout.hidden }, activeKey = active, flat = ui.ink.smooth, vertical = vertical,
             hasHidden = layout.hidden.isNotEmpty(), lift = lift, move = remember(move) { RootDrag(move::start, move::by, move::end) },
             onTap = { use(it) }, onMore = { onPanel(if (panel == DockPanel.MORE) null else DockPanel.MORE) }, onPlace = onPos,
             resize = { t ->
@@ -153,7 +153,7 @@ private fun MorePanel(hidden: List<DockItem>, active: String, onUse: (DockItem) 
     for (t in hidden) Row(Modifier.fillMaxWidth().heightIn(min = Sizes.touch), verticalAlignment = Alignment.CenterVertically) {
         val label = t.label()
         Row(Modifier.weight(1f).pressScale({ onUse(t) }, role = Role.Button), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Box(Modifier.size(EditorTokens.dockTile), contentAlignment = Alignment.Center) { TileFace(t, if (t.key == active) c.accent else c.ink) }
+            Box(Modifier.size(EditorTokens.dockTile), contentAlignment = Alignment.Center) { TileFace(t, t.key == active) }
             Text(label, style = NoteriTheme.type.body, color = if (t.key == active) c.accent else c.ink)
         }
         PanelAction(stringResource(R.string.dock_show)) { onShow(t) }
@@ -182,7 +182,7 @@ private fun LiftedTile(t: DockItem, at: () -> Offset) {
             Modifier.graphicsLayer { val p = at(); translationX = p.x - size.width / 2; translationY = p.y - size.height / 2; scaleX = LIFTED; scaleY = LIFTED }
                 .size(EditorTokens.dockTile, EditorTokens.dockTileHeight).surface(Shapes.button, flat = false),
             contentAlignment = Alignment.Center,
-        ) { TileFace(t, NoteriTheme.colors.accent) }
+        ) { TileFace(t, true) }
     }
 }
 

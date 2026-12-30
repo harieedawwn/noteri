@@ -1,7 +1,7 @@
 package vn.noteri.feature.editor.tools
 
 import vn.noteri.R
-import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.ToolIcons
 
 /** Pastel papers of the sticky-note tool and the mind-map nodes (content colours, same set the legacy app offered). */
 object PastelColors {
@@ -13,6 +13,6 @@ object PastelColors {
 
 /** "Giấy note": tap to put a sticky paper there and type on it. Size = text size in points. */
 val StickyTool = ToolSpec(
-    id = "sticky", label = R.string.tool_sticky, icon = NoteriIcons.Sticky, kind = ToolKind.STICKY,
+    id = "sticky", label = R.string.tool_sticky, icon = ToolIcons.Sticky, kind = ToolKind.STICKY,
     sizes = listOf(12f, 14f, 16f, 20f, 26f), defaultSize = 2, colors = PastelColors.all, minSize = 8f, maxSize = 48f,
 )

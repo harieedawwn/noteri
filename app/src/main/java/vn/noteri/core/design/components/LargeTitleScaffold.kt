@@ -71,10 +71,11 @@ fun LargeTitleScaffold(
     // Lists end above the navigation bar and the keyboard (QA §II.16).
     val inset = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
     // 0 → large title visible, 1 → fully collapsed. Read only in graphicsLayer/alpha lambdas (no recomposition per frame).
-    val collapse by remember {
+    val leave = with(androidx.compose.ui.platform.LocalDensity.current) { vn.noteri.core.design.Sizes.titleCollapse.toPx() }
+    val collapse by remember(leave) {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) 1f
-            else (listState.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
+            else (listState.firstVisibleItemScrollOffset / leave).coerceIn(0f, 1f)
         }
     }
     Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {
@@ -108,10 +109,11 @@ internal fun LargeTitleChrome(
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = collapse() }.background(c.bg))
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight)
-                    .padding(horizontal = Sizes.touch + Space.l).graphicsLayer { alpha = collapse() },
+                    .padding(horizontal = Sizes.touch + Space.l).graphicsLayer { alpha = ((collapse() - SMALL_FROM) / (1f - SMALL_FROM)).coerceIn(0f, 1f) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(title, style = type.headline, color = c.ink, maxLines = 1,
+                // A tab root is already named by the tab bar.
+                if (onBack != null) Text(title, style = type.headline, color = c.ink, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             Box(
@@ -140,7 +142,7 @@ internal fun LargeTitleText(title: String, subtitle: String?, collapse: () -> Fl
     val type = NoteriTheme.type
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s)) {
         Text(title, style = type.largeTitle, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - collapse() })
+            modifier = Modifier.semantics { heading() }.graphicsLayer { alpha = (1f - collapse() / LARGE_GONE).coerceIn(0f, 1f) })
         if (subtitle != null) Text(subtitle, style = type.body, color = c.ink2, modifier = Modifier.padding(top = Space.xs))
     }
 }
@@ -161,8 +163,9 @@ internal fun IconTap(
     }
 }
 
-/** Scroll distance (px) over which the large title fades into the collapsed one. */
-internal const val TITLE_COLLAPSE_PX = 90f
+/** The large title is gone at this share of the way; the small one only starts after that, so the name never shows twice. */
+private const val LARGE_GONE = 0.6f
+private const val SMALL_FROM = 0.7f
 
 /** Standalone back button (editor stub, full-bleed screens). */
 @Composable

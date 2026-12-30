@@ -1,0 +1,95 @@
+math	Phép tính	math-operations	toan,math,so hoc,dai so
+math	Hàm số	function	ham so,giai tich
+math	Số pi	pi	pi
+math	Máy tính	calculator	tinh toan,ke toan
+math	Thước	ruler	thuoc,ve ky thuat
+math	Tam giác	triangle	hinh hoc,tam giac
+math	Compa	compass-tool	compa
+math	Đồ thị	chart-line-up	do thi,thong ke,xac suat,kinh te
+math	Biểu đồ	chart-pie-slice	bieu do
+science	Nguyên tử	atom	vat ly,vat li,ly,physics,hat nhan
+science	Điện	lightning	dien
+science	Nam châm	magnet	tu truong,nam cham
+science	Sóng	waves	song,dao dong
+science	Bình tam giác	flask	hoa hoc,hoa,chemistry,chem
+science	Ống nghiệm	test-tube	thi nghiem,ong nghiem
+science	Giọt	drop	dung dich
+science	ADN	dna	sinh hoc,sinh,di truyen,biology
+science	Lá	leaf	thuc vat,moi truong,sinh thai
+science	Kính hiển vi	microscope	kinh hien vi,te bao,vi sinh,nghien cuu
+science	Nhịp tim	heartbeat	y hoc,y khoa,suc khoe
+language	Sách mở	book-open-text	ngu van,van,van hoc,literature
+language	Lông vũ	feather	tho,sang tac
+language	Ngoặc kép	quotes	trich dan,nghi luan
+language	Dịch	translate	tieng anh,anh,english,ngoai ngu,ielts,toeic,tu vung
+language	Hội thoại	chat-circle-text	noi,speaking,giao tiep,hoi thoai
+language	Chữ	text-aa	ngu phap,grammar,tieng viet
+language	Tai nghe	headphones	nghe,listening
+social	Thành cổ	castle-turret	lich su,su,history
+social	Cuộn giấy	scroll	su lieu,co dai
+social	Đồng hồ cát	hourglass	nien dai,thoi gian
+social	Địa cầu	globe-hemisphere-east	dia ly,dia li,dia,geography
+social	Bản đồ	map-trifold	ban do
+social	Núi	mountains	tu nhien,du lich
+social	Cán cân	scales	giao duc cong dan,gdcd,phap luat,luat,gdkt
+social	Mọi người	users-three	xa hoi,nhom,hoat dong
+social	Quốc phòng	shield	quoc phong,gdqp,an ninh
+tech	Mã	code	tin hoc,tin,lap trinh,code,it
+tech	Máy tính xách tay	laptop	may tinh
+tech	Vi mạch	cpu	phan cung,vi mach,ky thuat so
+tech	Rô bốt	robot	ai,robot
+tech	Cờ lê	wrench	cong nghe,co khi,sua chua
+tech	Khối	cube	3d,thiet ke,khong gian
+art	Nốt nhạc	music-notes	am nhac,nhac,music
+art	Phím đàn	piano-keys	piano,dan
+art	Bảng màu	palette	my thuat,ve,art
+art	Cọ	paint-brush	hoi hoa,co ve
+art	Bóng đá	soccer-ball	the duc,the thao,bong da
+art	Chạy	person-simple-run	chay,dien kinh
+art	Tạ	barbell	gym,tap luyen
+paper	Vở	notebook	vo,notebook
+paper	Sách	book	sach,giao trinh
+paper	Chồng sách	books	thu vien,tai lieu
+paper	Sổ tay	notepad	so tay,nhap,nhat ky
+paper	Ghi chú	note-pencil	ghi chu,note
+paper	Tờ giấy	file-text	van ban,tai lieu in
+paper	Bảng kẹp	clipboard-text	bao cao,bien ban
+paper	Đánh dấu	bookmark-simple	danh dau,luu
+exam	Bài thi	exam	thi,kiem tra,de thi,de
+exam	Mũ tốt nghiệp	graduation-cap	tot nghiep,dai hoc,truong
+exam	Bảng giảng	chalkboard-teacher	bai giang,lop,hoc them
+exam	Mục tiêu	target	muc tieu,ke hoach on
+exam	Cúp	trophy	hoc sinh gioi,hsg,giai
+exam	Huy chương	medal	thanh tich
+exam	Danh sách việc	list-checks	viec,todo,bai tap
+exam	Lịch	calendar-check	lich,ke hoach,thoi khoa bieu
+exam	Đồng hồ	clock	gio
+exam	Ý tưởng	lightbulb	y tuong,meo,cong thuc
+life	Nhà	house	nha,gia dinh
+life	Tim	heart	yeu thich,tinh cam
+life	Sao	star	quan trong
+life	Mặt cười	smiley	vui,ban be
+life	Cà phê	coffee	cafe
+life	Máy bay	airplane-tilt	du lich,di choi
+life	Máy ảnh	camera	anh,chup
+life	Phim	film-strip	phim,video
+life	Trò chơi	game-controller	game,tro choi
+life	Quà	gift	qua,sinh nhat
+life	Mèo	cat	meo,thu cung
+life	Chó	dog	cun
+life	Cây	plant	cay
+life	Ví	wallet	tien,chi tieu
+life	Cặp	briefcase	cong viec,lam viec
+life	Đồ ăn	bowl-food	nau an,mon an
+mark	Lá cờ	flag	co
+mark	Ngọn lửa	fire	gap
+mark	Tên lửa	rocket	du an
+mark	Hành tinh	planet	vu tru,thien van
+mark	Vương miện	crown	vip
+mark	Kim cương	diamond	quy
+mark	Hoa	flower	hoa la
+mark	Mặt trời	sun	ngay
+mark	Trăng	moon	dem
+mark	Đám mây	cloud	may
+mark	Khoá	lock-simple	rieng tu,bi mat
+mark	Chìa khoá	key	mat khau

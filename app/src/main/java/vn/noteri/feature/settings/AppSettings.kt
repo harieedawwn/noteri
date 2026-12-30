@@ -34,7 +34,8 @@ data class AppPrefs(
     val customAccent: Int = 0xFF2F4FD0.toInt(),
     val keepScreenOn: Boolean = false,
     val noteTypingFirst: Boolean = true,
-    val showRecent: Boolean = true,
+    /** "Mở lại" row at the top of the library; off keeps the library to folders and notes. */
+    val showRecent: Boolean = false,
     val weekStartsMonday: Boolean = true,
     /** Minutes before an event/task that a new reminder fires; 0 = at the time. */
     val defaultReminderMin: Int = 10,
@@ -81,7 +82,7 @@ class AppSettings(private val context: Context) {
             customAccent = p[ACCENT_CUSTOM] ?: 0xFF2F4FD0.toInt(),
             keepScreenOn = p[KEEP_ON] ?: false,
             noteTypingFirst = p[NOTE_TYPING] ?: true,
-            showRecent = p[SHOW_RECENT] ?: true,
+            showRecent = p[SHOW_RECENT] ?: false,
             weekStartsMonday = p[WEEK_MON] ?: true,
             defaultReminderMin = p[REMIND_MIN] ?: 10,
             uiSounds = p[UI_SOUNDS] ?: true,
@@ -147,7 +148,7 @@ class AppSettings(private val context: Context) {
         val ACCENT_CUSTOM = intPreferencesKey("accent_custom")
         val KEEP_ON = booleanPreferencesKey("keep_screen_on")
         val NOTE_TYPING = booleanPreferencesKey("note_typing_first")
-        val SHOW_RECENT = booleanPreferencesKey("show_recent")
+        val SHOW_RECENT = booleanPreferencesKey("show_reopen")
         val WEEK_MON = booleanPreferencesKey("week_monday")
         val UI_SOUNDS = booleanPreferencesKey("ui_sounds")
         val MUTE_IN_SILENT = booleanPreferencesKey("mute_in_silent")

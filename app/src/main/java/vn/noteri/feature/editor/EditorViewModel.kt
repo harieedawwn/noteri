@@ -63,7 +63,6 @@ data class EditorUi(
     /** The last pen or highlighter, so "Đổi bút ↔ tẩy" can go back. */
     val lastInk: String = "pen",
     /** Cursor tool tapped again: the dock shows only the cursor button (legacy `compact`). */
-    val dockCompact: Boolean = true,
     /** "Ẩn thanh công cụ" gesture: dock and top bar hidden. */
     val chromeHidden: Boolean = false,
     /** Counts "Mở bảng màu" gestures; the screen opens the colour sheet when it grows. */
@@ -178,7 +177,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             val typing = note && c.settings.current().noteTypingFirst
             _ui.update { it.copy(loading = false, title = d.title, paper = d.paper, pageCount = document.pageCount, pdf = geom != null,
                 page = (if (resuming) d.lastPage else it.page).coerceIn(0, document.pageCount - 1), noteKind = note,
-                toolId = if (typing) "text" else it.toolId, dockCompact = if (typing) false else it.dockCompact) }
+                toolId = if (typing) "text" else it.toolId) }
             c.library.markOpened(docId, _ui.value.page)
         }
         var snapSeeded = false
@@ -188,10 +187,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         } }
     }
 
-    /** Tapping the active cursor collapses / expands the dock; any other tool expands it. */
+    /** Every tool, the cursor included, only selects itself. */
     fun selectTool(id: String) = _ui.update {
-        if (id == CURSOR_ID && it.toolId == CURSOR_ID) it.copy(dockCompact = !it.dockCompact)
-        else it.copy(toolId = id, dockCompact = false, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk)
+        it.copy(toolId = id, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk)
     }
 
     val dock = DockController(_ui, c.inkPrefs, viewModelScope)
@@ -212,7 +210,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             GestureAction.FIT -> fitPage()
             GestureAction.LOCK_PAGE -> setLockCenter(!_ui.value.lockCenter)
             GestureAction.COLORS -> _ui.update { it.copy(colorsTick = it.colorsTick + 1) }
-            GestureAction.CURSOR -> _ui.update { it.copy(toolId = CURSOR_ID, dockCompact = false) }
+            GestureAction.CURSOR -> _ui.update { it.copy(toolId = CURSOR_ID) }
             GestureAction.NONE -> return false
         }
         return true
@@ -378,7 +376,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         viewModelScope.launch {
             val r = store.import(resolver, uri) ?: return@launch
             editing?.placeImage(prompt, r.first, r.second[0], r.second[1])
-            _ui.update { it.copy(toolId = CURSOR_ID, dockCompact = false) }
+            _ui.update { it.copy(toolId = CURSOR_ID) }
             updateSelection()
         }
     }

@@ -103,7 +103,7 @@ class P32ScreenshotTest {
 
     @Composable private fun editor() {
         val ui = EditorUi(loading = false, title = "Dao động điều hoà và sóng cơ học — ôn tập chương 1", paper = Paper(PaperStyle.LINED, colorIndex = 1),
-            pageCount = 3, toolId = "pen", dockCompact = false, ink = InkSettings())
+            pageCount = 3, toolId = "pen", ink = InkSettings())
         EditorContent(ui, InkDocument(listOf(PageInk(emptyList())), initialObjects = listOf(emptyList())), noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {})
     }
 

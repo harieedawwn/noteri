@@ -53,8 +53,11 @@ fun NoteriNavHost(onboardingDone: Boolean = true) {
             exitTransition = Transitions.exit(r),
             popEnterTransition = Transitions.popEnter(r),
             popExitTransition = Transitions.popExit(r),
+            predictivePopEnterTransition = Transitions.backEnter(r),
+            predictivePopExitTransition = Transitions.backExit(r),
         ) {
             composable<Route.Home> {
+                LeaveQuietly()
                 Scoped(this@SharedTransitionLayout, this) {
                     LibraryHome(vm, { nav.navigate(Route.Settings) }, { nav.navigate(Route.Search) }, openDoc, openFolder)
                 }

@@ -39,7 +39,10 @@ fun LibraryHome(
     val columns by vm.columns.collectAsState()
     val sort by vm.sort.collectAsState()
     val settings = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.settings
-    val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(settings.last?.showRecent ?: true)
+    val showRecent by remember { settings.flow.map { it.showRecent } }.collectAsState(settings.last?.showRecent ?: false)
+    val folded by vm.folded.collectAsState()
+    val list by vm.list.collectAsState()
+    val look = remember(folded, list, vm) { LibraryLook(folded, list, vm::toggleFold, vm::setList) }
     val overlays = remember { OverlayState() }
     val pending = (androidx.compose.ui.platform.LocalContext.current.applicationContext as vn.noteri.App).container.pendingAction
     val action by pending.collectAsState()
@@ -58,7 +61,7 @@ fun LibraryHome(
             library = {
                 LibraryScreen(
                     data, recent, filter, columns, vm::setFilter, { vm.setColumns(it) }, onSettings, onSearch, actions,
-                    bottomPadding = Sizes.tabBarHeight + Space.xxxl + nav, showRecent = showRecent,
+                    bottomPadding = Sizes.tabBarHeight + Space.xxxl + nav, showRecent = showRecent, look = look,
                 )
             },
         )
@@ -92,7 +95,7 @@ fun FolderHost(
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc, moveUp, vm::reorderFolders, vm::moveFolder, folderUp) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
-        FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav)
+        FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav, list = vm.list.collectAsState().value)
         AddButton({ overlays.open(Overlay.Create) }, Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav + Sizes.tabBarGap))
         LibraryOverlays(overlays, vm, data, parentId = folderId, onOpen = open,
             snackPadding = PaddingValues(bottom = Sizes.addButton + Space.xxl + nav, start = Space.screen, end = Space.screen))

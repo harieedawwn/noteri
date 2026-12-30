@@ -69,11 +69,11 @@ fun Modifier.tileGestures(
         }
 }
 
-/** The dock's grip: drags as soon as the finger passes the touch slop, no long-press. */
+/** The dock's handle: a tap is a tap; the dock follows as soon as the finger passes the touch slop, no long-press. */
 @Composable
-fun Modifier.gripDrag(drag: RootDrag): Modifier {
+fun Modifier.handleDrag(drag: RootDrag, onTap: () -> Unit): Modifier {
     val at = remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val now by rememberUpdatedState(drag)
+    val now by rememberUpdatedState(drag); val tap by rememberUpdatedState(onTap)
     return onPlaced { at.value = it }.pointerInput(Unit) {
         fun root(c: PointerInputChange) = at.value?.takeIf { it.isAttached }?.localToRoot(c.position) ?: c.position
         awaitEachGesture {
@@ -82,7 +82,7 @@ fun Modifier.gripDrag(drag: RootDrag): Modifier {
             var moved = Offset.Zero
             while (true) {
                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-                if (c.changedToUp()) return@awaitEachGesture
+                if (c.changedToUp()) { c.consume(); tap(); return@awaitEachGesture }
                 moved += c.positionChange(); c.consume()
                 if (moved.getDistance() > viewConfiguration.touchSlop) { follow(down.id, c, now, ::root); return@awaitEachGesture }
             }

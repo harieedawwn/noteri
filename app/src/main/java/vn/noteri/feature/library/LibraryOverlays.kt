@@ -172,7 +172,7 @@ fun LibraryOverlays(
             FolderColorPicker(ov.folder.colorIndex, { vm.recolor(ov.folder, it); state.close() })
         }
         is Overlay.IconOf -> NoteriSheet(state::close, stringResource(R.string.action_folder_icon)) {
-            FolderIconPicker(ov.folder.icon, ov.folder.colorIndex, { vm.setIcon(ov.folder, it); state.close() })
+            FolderIconPicker(ov.folder.icon, ov.folder.colorIndex, { vm.setIcon(ov.folder, it); state.close() }, name = ov.folder.name)
         }
         is Overlay.MoveOf -> {
             val t = ov.target

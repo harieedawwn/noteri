@@ -43,6 +43,7 @@ fun FolderScreen(
     actions: LibraryActions,
     bottomPadding: Dp,
     drag: DragState = remember { DragState() },
+    list: Boolean = false,
 ) {
     val folder = data.folder(folderId)
     LaunchedEffect(data.loaded, folder, folderId) { if (data.loaded && folderId != null && folder == null) onBack() }
@@ -72,8 +73,8 @@ fun FolderScreen(
             }
         }
         if (docs.isNotEmpty()) {
-            if (pockets.isNotEmpty()) full("docs-heading") { SectionHeading(stringResource(R.string.lib_recent), null) }
-            docItems(shown, actions, drag, slots)
+            if (pockets.isNotEmpty()) full("docs-heading") { SectionHeading(stringResource(R.string.lib_notes), null) }
+            docItems(shown, actions, drag, slots, list)
         }
         if (data.loaded && docs.isEmpty() && pockets.isEmpty()) {
             full("empty") {

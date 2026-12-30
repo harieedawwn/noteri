@@ -1,0 +1,37 @@
+# Fast loop for a session that cannot build: push to `look`, read results from the branch `ci-look` with plain git.
+# ci/look.txt = test filters, one per line (screenshots are recorded for them). result.txt holds errors, shots/ the PNGs.
+name: Look
+on:
+  push:
+    branches: [look]
+permissions:
+  contents: write
+concurrency:
+  group: look
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - name: Compile and test
+        run: |
+          set +e
+          ARGS=(); while IFS= read -r l; do [ -n "$l" ] && ARGS+=(--tests "$l"); done < ci/look.txt
+          ./gradlew --no-configuration-cache -q compileDebugKotlin compileDebugUnitTestKotlin > build.log 2>&1; C=$?
+          if [ $C -eq 0 ]; then
+            if [ ${#ARGS[@]} -gt 0 ]; then ./gradlew --no-configuration-cache -q recordRoborazziDebug "${ARGS[@]}" >> build.log 2>&1; C=$?
+            else ./gradlew --no-configuration-cache -q testDebugUnitTest -PunitOnly >> build.log 2>&1; C=$?; fi
+          fi
+          mkdir -p /tmp/o/shots; cp app/build/outputs/roborazzi/*.png /tmp/o/shots/ 2>/dev/null
+          { echo "commit $GITHUB_SHA exit $C"; grep -vE '^w: |^$' build.log | cut -c1-400 | tail -n 160; } > /tmp/o/result.txt
+      - name: Publish result branch
+        run: |
+          cd /tmp/o && git init -q -b ci-look && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "look $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-look

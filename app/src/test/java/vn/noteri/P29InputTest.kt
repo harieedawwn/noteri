@@ -164,7 +164,7 @@ class P29InputTest {
     @Test fun writingNeverTouchesTheDockState() {
         // 50 strokes: the router only reports drawing to the surface; the editor state has no "drawing" field any more.
         val r = Rig(ctx, ToolKind.INK)
-        val before = EditorUi(toolId = ToolRegistry.all[1].id, dockCompact = false)
+        val before = EditorUi(toolId = ToolRegistry.all[1].id)
         repeat(50) { i ->
             val t = i * 400L
             r.router.onTouch(ev(MotionEvent.ACTION_DOWN, t, P(0, 100f, 100f, MotionEvent.TOOL_TYPE_STYLUS), down = t))
@@ -172,7 +172,7 @@ class P29InputTest {
             r.router.onTouch(ev(MotionEvent.ACTION_UP, t + 60, P(0, 140f, 100f, MotionEvent.TOOL_TYPE_STYLUS), down = t))
         }
         assertEquals(50, r.pen.finishes)
-        assertEquals(before, EditorUi(toolId = ToolRegistry.all[1].id, dockCompact = false))
+        assertEquals(before, EditorUi(toolId = ToolRegistry.all[1].id))
         assertTrue("no field of the UI state follows drawing", EditorUi::class.java.declaredFields.none { it.name.contains("drawing") })
         assertNotEquals("shapes are not in the dock", ToolKind.SHAPE, ToolRegistry.all.last().kind)
         assertEquals("P39 added the tape", 9, ToolRegistry.all.size)

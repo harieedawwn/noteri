@@ -21,7 +21,9 @@ class LibraryPrefs(private val context: Context) {
     /** Last known values, so the first frame already uses the user's columns and order instead of the defaults. */
     @Volatile var columnsNow = DEFAULT_COLUMNS; private set
     @Volatile var sortNow = SortMode.RECENT_EDIT; private set
-    suspend fun warm() { columnsNow = columns.first(); sortNow = sort.first() }
+    @Volatile var foldedNow: Set<String> = emptySet(); private set
+    @Volatile var listNow = false; private set
+    suspend fun warm() { columnsNow = columns.first(); sortNow = sort.first(); foldedNow = folded.first(); listNow = list.first() }
 
     val paper: Flow<Paper> = context.libStore.data.map { p ->
         Paper(
@@ -35,6 +37,12 @@ class LibraryPrefs(private val context: Context) {
         SortMode.entries.firstOrNull { it.name == p[SORT] } ?: SortMode.RECENT_EDIT
     }
     val columns: Flow<Int> = context.libStore.data.map { (it[COLUMNS] ?: DEFAULT_COLUMNS).coerceIn(2, 3) }
+
+    /** Library sections folded away ([vn.noteri.feature.library.LibrarySection.key]) and notes as a list instead of a grid. */
+    val folded: Flow<Set<String>> = context.libStore.data.map { it[FOLDED] ?: emptySet() }
+    val list: Flow<Boolean> = context.libStore.data.map { it[LIST] ?: false }
+    suspend fun toggleFold(key: String) = context.libStore.edit { val s = it[FOLDED] ?: emptySet(); it[FOLDED] = if (key in s) s - key else s + key }
+    suspend fun setList(v: Boolean) = context.libStore.edit { it[LIST] = v }
 
     suspend fun setPaper(v: Paper) = context.libStore.edit {
         it[STYLE] = v.style.name; it[SIZE] = v.size.name; it[COLOR] = v.colorIndex; it[DENSITY] = v.density.ordinal
@@ -50,5 +58,7 @@ class LibraryPrefs(private val context: Context) {
         val DENSITY = intPreferencesKey("paper_density")
         val SORT = stringPreferencesKey("sort")
         val COLUMNS = intPreferencesKey("columns")
+        val FOLDED = androidx.datastore.preferences.core.stringSetPreferencesKey("folded_sections")
+        val LIST = androidx.datastore.preferences.core.booleanPreferencesKey("notes_as_list")
     }
 }

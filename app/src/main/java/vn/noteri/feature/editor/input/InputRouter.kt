@@ -161,7 +161,7 @@ class InputRouter(
                     if (n >= 2) { for (a in engine.tap(n, ev.eventTime, gestures())) host.gesture(a) }
                     else if (n == 1 && mode == Mode.GESTURE) {
                         // Two quick taps on tape are two tape taps, not a double-tap zoom.
-                        if (tapeTool() && host.tapTape(ev.x, ev.y, stylus)) zoomPan.forgetTap()
+                        if (tapeTool()) host.tapTape(ev.x, ev.y, stylus)
                         else if (objectTool()) objects?.tap(ev.x, ev.y)
                     }
                 }

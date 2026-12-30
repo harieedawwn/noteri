@@ -24,6 +24,7 @@ object Shapes {
     val folder = RoundedCornerShape(18.dp)
     val folderTab = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
     val button = RoundedCornerShape(14.dp)
+    val rowCover = RoundedCornerShape(6.dp)
     val field = RoundedCornerShape(12.dp)
     val chip = RoundedCornerShape(16.dp)
     val capsule = RoundedCornerShape(percent = 50)
@@ -40,6 +41,10 @@ object Sizes {
     val tabItemWidth = 90.dp
     val addButton = 56.dp
     val folderPocketWidth = 148.dp
+    val rowCoverWidth = 40.dp
+    val rowCoverHeight = 52.dp
+    /** Scroll distance over which a large title leaves. */
+    val titleCollapse = 46.dp
     val blurRadius = 28.dp
     val toolTile = 44.dp
     val iconStroke = 1.8.dp

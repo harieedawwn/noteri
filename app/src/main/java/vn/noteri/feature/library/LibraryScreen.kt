@@ -77,11 +77,13 @@ fun LibraryScreen(
     actions: LibraryActions,
     bottomPadding: Dp,
     drag: DragState = remember { DragState() },
-    showRecent: Boolean = true,
+    showRecent: Boolean = false,
+    look: LibraryLook = LibraryLook(),
 ) {
     val c = NoteriTheme.colors
     val pockets = remember(data) { folderUis(data, null) }
     val reopen = remember(data.docs) { reopenDocs(data.docs) }
+    val mixed = remember(data.docs) { data.docs.mapTo(HashSet()) { it.kind }.size > 1 } || filter != DocFilter.ALL
     val ids = remember(recent) { recent.map { it.id } }
     val chips = listOf(
         DocFilter.ALL to stringResource(R.string.filter_all), DocFilter.NOTEBOOK to stringResource(R.string.filter_pages),
@@ -110,8 +112,10 @@ fun LibraryScreen(
             }
         }
         if (pockets.isNotEmpty()) {
-            full("folders-heading") { SectionHeading(stringResource(R.string.lib_folders), onClick = { actions.onOpenFolder(null) }) }
-            full(SHELF_KEY) {
+            full("folders-heading") { FoldHeading(stringResource(R.string.lib_folders), look.open(LibrarySection.FOLDERS), { look.onFold(LibrarySection.FOLDERS) }) {
+                HeadingAction(NoteriIcons.Grid4, stringResource(R.string.all_folders)) { actions.onOpenFolder(null) }
+            } }
+            if (look.open(LibrarySection.FOLDERS)) full(SHELF_KEY) {
                 LazyRow(Modifier.bleed(Space.screen), horizontalArrangement = Arrangement.spacedBy(Space.gridH),
                     contentPadding = PaddingValues(horizontal = Space.screen), state = shelf) {
                     items(shownPockets, key = { FOLDER_KEY + it.folder.id }) { f ->
@@ -123,26 +127,36 @@ fun LibraryScreen(
             }
         }
         if (showRecent && filter == DocFilter.ALL && reopen.size >= 2) {
-            full("reopen-heading") { SectionHeading(stringResource(R.string.lib_reopen), onClick = null) }
-            full("reopen") { ReopenRow(reopen, actions.onOpenDoc, Modifier.bleed(Space.screen)) }
+            full("reopen-heading") { FoldHeading(stringResource(R.string.lib_reopen), look.open(LibrarySection.REOPEN), { look.onFold(LibrarySection.REOPEN) }) }
+            if (look.open(LibrarySection.REOPEN)) full("reopen") { ReopenRow(reopen, actions.onOpenDoc, Modifier.bleed(Space.screen)) }
         }
         if (data.docs.isNotEmpty()) {
-            if (showRecent) full("recent-heading") { SectionHeading(stringResource(R.string.lib_recent), onClick = null) }
-            full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }
+            full("recent-heading") { FoldHeading(stringResource(R.string.lib_notes), look.open(LibrarySection.NOTES), { look.onFold(LibrarySection.NOTES) }) {
+                HeadingAction(if (look.list) NoteriIcons.Grid4 else NoteriIcons.List, stringResource(if (look.list) R.string.view_grid else R.string.view_list)) { look.onList(!look.list) }
+            } }
+            // Filters earn their row only when there is something to tell apart.
+            if (look.open(LibrarySection.NOTES) && mixed) full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }
         }
         if (data.loaded && data.docs.isEmpty() && pockets.isEmpty()) {
             full("empty") {
                 Text(stringResource(R.string.library_empty), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(vertical = Space.l))
             }
         }
-        docItems(shown, actions, drag, slots)
+        if (look.open(LibrarySection.NOTES)) docItems(shown, actions, drag, slots, look.list)
     }
 }
 
 internal fun LazyStaggeredGridScope.full(key: String, content: @Composable () -> Unit) =
     item(key = key, contentType = key, span = StaggeredGridItemSpan.FullLine) { content() }
 
-internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, slots: Slots? = null) {
+internal fun LazyStaggeredGridScope.docItems(docs: List<Doc>, actions: LibraryActions, drag: DragState? = null, slots: Slots? = null, list: Boolean = false) {
+    if (list) {
+        items(docs, key = { it.id }, contentType = { "row" }, span = { StaggeredGridItemSpan.FullLine }) { d ->
+            val mod = if (drag != null && slots != null) Modifier.draggedCell(drag, slots, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
+            DocRow(d, onOpen = { actions.onOpenDoc(d.id) }, onMore = { actions.onMenu(Target.OfDoc(d)) }, modifier = mod)
+        }
+        return
+    }
     items(docs, key = { it.id }, contentType = { "doc" }) { d ->
         val mod = if (drag != null && slots != null) Modifier.draggedCell(drag, slots, d.id).then(if (drag.dragId == d.id) Modifier else Modifier.animateItem()) else Modifier
         DocCell(

@@ -47,6 +47,9 @@ fun NewFolderBody(initialColor: Int, onCreate: (name: String, color: Int, icon: 
     var name by remember { mutableStateOf(initialName) }
     var color by remember { mutableIntStateOf(initialColor) }
     var icon by remember { mutableIntStateOf(0) }
+    // "Hoá 12" gets the flask by itself, until the user chooses an icon.
+    var picked by remember { mutableStateOf(false) }
+    LaunchedEffect(name) { if (!picked) icon = FolderIcons.suggest(name, 1).firstOrNull()?.index ?: 0 }
     val fallback = stringResource(R.string.folder_untitled)
     val reduced = NoteriTheme.reducedMotion
     val pop = remember { Animatable(1f) }
@@ -57,7 +60,7 @@ fun NewFolderBody(initialColor: Int, onCreate: (name: String, color: Int, icon: 
     Column {
         Box(Modifier.fillMaxWidth().padding(bottom = Space.l), contentAlignment = Alignment.Center) {
             FolderPocket(
-                name = name.trim().ifBlank { fallback }, meta = stringResource(R.string.folder_meta_empty),
+                name = name.trim().ifBlank { fallback },
                 colorIndex = color, subColors = emptyList(), peekCount = 0, onClick = {},
                 modifier = Modifier.width(Sizes.folderPreview).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                 icon = FolderIcons.of(icon), peek = { _, _ -> },
@@ -74,7 +77,7 @@ fun NewFolderBody(initialColor: Int, onCreate: (name: String, color: Int, icon: 
         FolderColorPicker(color, { color = it })
         Text(stringResource(R.string.folder_icon_label), style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2,
             modifier = Modifier.padding(top = Space.l, bottom = Space.s))
-        FolderIconPicker(icon, color, { icon = it })
+        FolderIconPicker(icon, color, { icon = it; picked = true }, name = name)
         Button(onClick = done, shape = Shapes.button, modifier = Modifier.fillMaxWidth().padding(top = Space.xl)) {
             Text(stringResource(R.string.create_confirm), style = NoteriTheme.type.headline)
         }

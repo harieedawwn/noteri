@@ -32,10 +32,7 @@ import androidx.compose.animation.AnimatedVisibility
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.Motion
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
@@ -59,7 +56,6 @@ import vn.noteri.core.design.components.PaperPreview
 import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperDensity
 import vn.noteri.core.model.PaperSize
-import vn.noteri.core.design.FolderIcons
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.contentDescription
 import vn.noteri.core.model.PaperStyle
@@ -197,33 +193,9 @@ fun FolderColorPicker(selected: Int, onPick: (Int) -> Unit, modifier: Modifier =
 
 private const val CUSTOM_PER_ROW = 5
 
-/**
- * Icon chooser for a folder (legacy "Chọn biểu tượng"): none + the [FolderIcons] glyphs. Unpicked glyphs sit on a
- * quiet surface; the picked one takes the folder's colour, so the row reads like the folder it will become.
- */
-@Composable
-fun FolderIconPicker(selected: Int, colorIndex: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = NoteriTheme.colors
-    val fill = FolderColors.of(colorIndex).front
-    val none = stringResource(R.string.icon_none)
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        FolderIcons.all.forEachIndexed { i, glyph ->
-            val on = i == selected
-            val tint = if (on) Color.White else c.ink2
-            PickChip(on, onPick = { onPick(i) }, fill = if (on) fill else c.surface2, ring = fill, gap = c.bg, label = if (glyph == null) none else null) {
-                if (glyph != null) Icon(glyph, null, tint = tint, modifier = Modifier.size(Sizes.iconSmall))
-                else Box(Modifier.size(Sizes.iconSmall).drawBehind {
-                    // "None": a single diagonal stroke, the usual no-icon mark.
-                    drawLine(tint, Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), Sizes.ring.toPx(), StrokeCap.Round)
-                })
-            }
-        }
-    }
-}
-
 /** Round radio chip: picked = a coloured ring with a gap, plus a short spring pop (scale only, off with reduced motion). */
 @Composable
-private fun PickChip(on: Boolean, onPick: () -> Unit, fill: Color, ring: Color, gap: Color, label: String? = null, content: @Composable () -> Unit) {
+internal fun PickChip(on: Boolean, onPick: () -> Unit, fill: Color, ring: Color, gap: Color, label: String? = null, content: @Composable () -> Unit) {
     val reduced = NoteriTheme.reducedMotion
     val scale = remember { Animatable(1f) }
     LaunchedEffect(on) { if (on && !reduced) { scale.snapTo(Motion.PRESS_SCALE); scale.animateTo(1f, Motion.settle()) } }

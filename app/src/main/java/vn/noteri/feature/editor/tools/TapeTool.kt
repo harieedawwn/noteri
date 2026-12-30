@@ -1,7 +1,7 @@
 package vn.noteri.feature.editor.tools
 
 import vn.noteri.R
-import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.ToolIcons
 import vn.noteri.core.model.InkStroke
 import vn.noteri.feature.editor.objects.Frame
 import vn.noteri.feature.recognize.LineGrouper
@@ -16,7 +16,7 @@ private val TapeColors: List<Int> = listOf(0xFFE3C79A.toInt(), 0xFFA9C3CF.toInt(
 
 /** "Băng che": drag to put an opaque strip over what must be remembered. Size = strip height in points. */
 val TapeTool = ToolSpec(
-    id = "tape", label = R.string.tool_tape, icon = NoteriIcons.Tape, kind = ToolKind.TAPE,
+    id = "tape", label = R.string.tool_tape, icon = ToolIcons.Tape, kind = ToolKind.TAPE,
     sizes = listOf(16f, 24f, 34f, 48f, 68f), defaultSize = 1, colors = TapeColors, minSize = 10f, maxSize = 140f,
 )
 

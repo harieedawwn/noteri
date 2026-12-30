@@ -38,7 +38,6 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
     private val b = FloatArray(4)
     private var lastFx = 0f; private var lastFy = 0f; private var lastSpan = 0f
     private var animator: ValueAnimator? = null
-    private var lastTapAt = 0L; private var lastTapX = 0f; private var lastTapY = 0f
     private var downAt = 0L; private var downX = 0f; private var downY = 0f
     private var moved = false
     var active = false; private set
@@ -61,7 +60,7 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
             MotionEvent.ACTION_MOVE -> move(ev)
             MotionEvent.ACTION_UP -> {
                 active = false
-                if (!moved && ev.eventTime - downAt < ViewConfiguration.getTapTimeout() * 2) tap(ev) else release(v)
+                if (!moved && ev.eventTime - downAt < ViewConfiguration.getTapTimeout() * 2) settle() else release(v)
                 v.recycle(); velocity = null
             }
             MotionEvent.ACTION_CANCEL -> { active = false; v.recycle(); velocity = null; settle() }
@@ -138,37 +137,12 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         run(ViewTransform(t.scale, t.tx, t.ty), ViewTransform(scale, tx, ty))
     }
 
-    /** The last tap was used for something else: it cannot be the first half of a double tap. */
-    fun forgetTap() { lastTapAt = 0L }
-
-    private fun tap(ev: MotionEvent) {
-        val near = hypot(ev.x - lastTapX, ev.y - lastTapY) < cfg.scaledDoubleTapSlop
-        if (ev.eventTime - lastTapAt < ViewConfiguration.getDoubleTapTimeout() && near) {
-            lastTapAt = 0L
-            val fit = host.fitScale()
-            val target = if (t.scale > fit * 1.2f) fit else fit * 2f
-            animateTo(ev.x, ev.y, target)
-        } else {
-            lastTapAt = ev.eventTime; lastTapX = ev.x; lastTapY = ev.y
-            settle()
-        }
-    }
-
     /** Springs back inside the bounds (rubber band) and then reports settled. */
     fun settle() {
         host.bounds(b)
         val from = ViewTransform(t.scale, t.tx, t.ty)
         val to = ViewTransform(t.scale, t.tx, t.ty).also { it.clampTo(b); if (host.lockCenter()) it.tx = (b[0] + b[1]) / 2 }
         if (from.tx == to.tx && from.ty == to.ty) { host.onSettled(); return }
-        run(from, to)
-    }
-
-    private fun animateTo(fx: Float, fy: Float, scale: Float) {
-        val from = ViewTransform(t.scale, t.tx, t.ty)
-        val to = ViewTransform(t.scale, t.tx, t.ty)
-        to.zoomAround(fx, fy, scale / t.scale, 0f, Float.MAX_VALUE)
-        // Clamp at the target scale so the end state is legal.
-        t.set(to); host.bounds(b); to.clampTo(b); t.set(from)
         run(from, to)
     }
 

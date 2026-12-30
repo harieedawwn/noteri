@@ -150,7 +150,7 @@ private fun Outline(move: DockMove, lying: IntSize, margin: Int, bottom: Int) {
 @Composable
 private fun DragCapsule() {
     Box(Modifier.size(EditorTokens.dockCapsule, EditorTokens.dockCapsuleHeight).material(Shapes.capsule), contentAlignment = Alignment.Center) {
-        Icon(NoteriIcons.Pen, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.iconSmall))
+        Icon(vn.noteri.core.design.ToolIcons.Cursor, null, tint = NoteriTheme.colors.accent, modifier = Modifier.size(Sizes.iconSmall))
     }
 }
 

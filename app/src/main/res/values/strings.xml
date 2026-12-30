@@ -593,4 +593,22 @@
     <string name="export_word">Word</string>
     <string name="export_md">.md</string>
     <string name="export_txt">.txt</string>
+    <!-- Library v6 -->
+    <string name="lib_notes">Ghi chú</string>
+    <string name="all_folders">Xem tất cả thư mục</string>
+    <string name="view_grid">Xem dạng lưới</string>
+    <string name="view_list">Xem dạng danh sách</string>
+    <string name="section_open">Đang mở</string>
+    <string name="section_folded">Đã thu gọn</string>
+    <string name="icons_hint">Gợi ý</string>
+    <string name="icons_math">Toán</string>
+    <string name="icons_science">Lý, Hoá, Sinh</string>
+    <string name="icons_language">Văn, Ngoại ngữ</string>
+    <string name="icons_social">Sử, Địa, Xã hội</string>
+    <string name="icons_tech">Tin, Công nghệ</string>
+    <string name="icons_art">Nhạc, Vẽ, Thể dục</string>
+    <string name="icons_paper">Vở, sách</string>
+    <string name="icons_exam">Thi cử</string>
+    <string name="icons_life">Đời sống</string>
+    <string name="icons_mark">Dấu hiệu</string>
 </resources>

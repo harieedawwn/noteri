@@ -77,7 +77,7 @@ class P20ScreenshotTest {
     }
 
     @Test fun expandedDockWithPenPopupInDarkMode() {
-        val ui = EditorUi(loading = false, title = "Vật lí 12", paper = Paper(PaperStyle.DOTS, colorIndex = 1), pageCount = 3, toolId = "pen", dockCompact = false)
+        val ui = EditorUi(loading = false, title = "Vật lí 12", paper = Paper(PaperStyle.DOTS, colorIndex = 1), pageCount = 3, toolId = "pen")
         rule.setContent { NoteriTheme(dark = true) { EditorContent(ui, doc(), noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) } }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Bút").performClick()

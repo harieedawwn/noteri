@@ -45,10 +45,11 @@ fun LargeTitleGridScaffold(
 ) {
     val c = NoteriTheme.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val collapse by remember {
+    val leave = with(androidx.compose.ui.platform.LocalDensity.current) { vn.noteri.core.design.Sizes.titleCollapse.toPx() }
+    val collapse by remember(leave) {
         derivedStateOf {
             if (state.firstVisibleItemIndex > 0) 1f
-            else (state.firstVisibleItemScrollOffset / TITLE_COLLAPSE_PX).coerceIn(0f, 1f)
+            else (state.firstVisibleItemScrollOffset / leave).coerceIn(0f, 1f)
         }
     }
     Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {

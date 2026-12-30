@@ -16,20 +16,25 @@ object EditorTokens {
     /** Dock tiles in a short window (phone landscape). */
     val dockTileCompact = 40.dp
     val dockRadius = 24.dp
-    val dockTileRadius = 18.dp
+    val dockTileRadius = 13.dp
+    val dockIcon = 25.dp
+    /** The tinted circle of the cursor, which is also the dock's handle. */
+    val dockHandle = 38.dp
+    /** Gap between a tile and the selection square inside it. */
+    val selectInset = 1.5.dp
+    /** The ink bar under a pen: its height follows the pen size. */
+    val inkBarWidth = 20.dp
+    val inkBarMin = 2.dp
+    val inkBarMax = 6.dp
+    val inkBarGap = 1.dp
     val dockPad = 5.dp
-    val dockLift = 3.dp
     val dockBottom = 20.dp
     val dockBottomCompact = 6.dp
     val dockDivider = 26.dp
     val dockDot = 5.dp
     val dockSideMargin = 10.dp
-    /** The strip at the dock's end that drags it. */
-    val dockGrip = 44.dp
-    val dockGripInset = 11.dp
     /** Fade at an end that can still scroll. */
     val edgeFade = 18.dp
-    val dockGripDot = 3.dp
     /** Finger within this distance of an edge = the dock lands there; the edge it leaves keeps it a bit longer. */
     val dockEdgeZone = 88.dp
     val dockEdgeStick = 44.dp

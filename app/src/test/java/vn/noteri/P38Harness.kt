@@ -46,7 +46,7 @@ class P38Harness(start: EditorUi) {
     private val ops = DockOps(
         onPen = { k ->
             state.value.dockLayout.let { l -> val p = l.pen(k)!!; val t = ToolRegistry.forInk(p.tool)
-                state.value = state.value.copy(dockLocal = l, toolId = t.id, penKey = k, dockCompact = false, toolBrushes = state.value.toolBrushes + (t.id to BrushPref(p.argb, p.size))) }
+                state.value = state.value.copy(dockLocal = l, toolId = t.id, penKey = k, toolBrushes = state.value.toolBrushes + (t.id to BrushPref(p.argb, p.size))) }
         },
         onLayout = { l, save -> state.value = state.value.copy(dockLocal = l); if (save) savedDock = l.encode() },
         onPenSize = { s, save -> state.value.let { u -> val l = u.dockLayout; val p = l.pen(u.dockKey(l))!!
@@ -54,12 +54,12 @@ class P38Harness(start: EditorUi) {
     )
 
     @Composable
-    fun Content(ui: EditorUi) = EditorContent(ui, doc, callbacks, "d1", {}, { id -> state.value = state.value.copy(toolId = id, dockCompact = false) }, { _, _ -> }, {}, {}, {}, {}, {}, {},
+    fun Content(ui: EditorUi) = EditorContent(ui, doc, callbacks, "d1", {}, { id -> state.value = state.value.copy(toolId = id) }, { _, _ -> }, {}, {}, {}, {}, {}, {},
         actions = ObjectActions(dock = ops, onDockPos = { _, p -> savedPos = p }))
 
     companion object {
         fun ui(pos: DockPos = DockPos(), tool: String = "pen", dock: DockLayout? = null, ink: InkSettings = InkSettings()) = EditorUi(
-            loading = false, title = "Vật lí 12", paper = Paper(PaperStyle.LINED, colorIndex = 1), pageCount = 1, toolId = tool, dockCompact = false,
+            loading = false, title = "Vật lí 12", paper = Paper(PaperStyle.LINED, colorIndex = 1), pageCount = 1, toolId = tool,
             ink = ink.copy(dockPortrait = pos, dockLandscape = pos, dockLandscapeSet = true, dock = dock))
 
         fun scribble(id: Long, x: Float, y: Float): InkStroke {

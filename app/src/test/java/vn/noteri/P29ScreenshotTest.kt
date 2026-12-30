@@ -74,7 +74,7 @@ class P29ScreenshotTest {
 
     @Test fun dockWithEightToolsInPortrait() {
         val ui = EditorUi(loading = false, title = "Dao động điều hoà và sóng cơ học — ôn tập chương 1", paper = Paper(PaperStyle.LINED, colorIndex = 1),
-            pageCount = 3, toolId = "pen", dockCompact = false)
+            pageCount = 3, toolId = "pen")
         rule.setContent { NoteriTheme { EditorContent(ui, doc(), noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/p29_dock_8_tools.png")
@@ -82,7 +82,7 @@ class P29ScreenshotTest {
 
     @Test fun dockOnTheRightEdgeWithSelectionBarBesideIt() {
         val ui = EditorUi(loading = false, title = "Vật lí 12", paper = Paper(PaperStyle.DOTS, colorIndex = 1), pageCount = 3, toolId = "cursor",
-            dockCompact = false, selection = info, ink = InkSettings(dockPortrait = DockPos(1, 0.5f)))
+            selection = info, ink = InkSettings(dockPortrait = DockPos(1, 0.5f)))
         rule.setContent { NoteriTheme(dark = true) { EditorContent(ui, doc(), noop, "d1", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/p29_dock_right_selection.png")

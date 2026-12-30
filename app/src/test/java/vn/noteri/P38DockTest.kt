@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -117,9 +118,9 @@ class P38DockTest {
     // ---- gestures ----
     private fun show(h: P38Harness) = rule.setContent { val ui by h.state.collectAsState(); NoteriTheme { h.Content(ui) } }
 
-    @Test fun gripDragsAtOnce() {
+    @Test fun cursorDragsAtOnce() {
         val h = P38Harness(P38Harness.ui()); show(h)
-        val grip = rule.onNodeWithContentDescription("Dời thanh công cụ")
+        val grip = rule.onNodeWithContentDescription("Con trỏ")
         // Down, a few quick moves (60 ms, far below a long-press): the dock is already on its way.
         grip.performTouchInput { down(center); repeat(4) { moveBy(Offset(-20f, -60f), 15) } }
         rule.onNodeWithTag("dock-landing").assertIsDisplayed()
@@ -129,6 +130,14 @@ class P38DockTest {
         rule.onAllNodesWithTag("dock-landing").assertCountEquals0()
         val b = rule.onNodeWithContentDescription("Tẩy").getBoundsInRoot()
         assertTrue("the dock is a column on the left: $b", b.left.value < 40f)
+    }
+
+    @Test fun cursorIsOnlyACursor() {
+        val h = P38Harness(P38Harness.ui()); show(h)
+        rule.onAllNodesWithContentDescription("Dời thanh công cụ").assertCountEquals0()
+        repeat(2) { rule.onNodeWithContentDescription("Con trỏ").performClick(); rule.waitForIdle() }
+        assertEquals("cursor", h.state.value.toolId); assertNull(h.savedPos)
+        rule.onNodeWithContentDescription("Tẩy").assertIsDisplayed()
     }
 
     @Test fun cursorLongPressStillMovesTheDockAndAStillOneDoesNot() {

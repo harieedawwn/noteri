@@ -163,7 +163,7 @@ class P39ScreenshotTest {
         val geom = if (pdf) listOf(PageGeom(595f, 842f, 0)) else null
         val doc = InkDocument(listOf(PageInk(List(4) { writing(1L + it, 60f, 141f + it * 90f, 120) })), geom, listOf(strips()))
         val bd = geom?.let { PdfBackdrop(Sheet, doc.geom!!, CoroutineScope(Dispatchers.Main.immediate), null, 64L * 1024 * 1024) }
-        EditorContent(EditorUi(loading = false, title = "Công thức", paper = Paper(PaperStyle.LINED), pageCount = 1, toolId = tool, dockCompact = false, pdf = pdf), doc, Quiet, "d", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {},
+        EditorContent(EditorUi(loading = false, title = "Công thức", paper = Paper(PaperStyle.LINED), pageCount = 1, toolId = tool, pdf = pdf), doc, Quiet, "d", {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {},
             backdrop = bd, tapes = tapes)
     }
 
