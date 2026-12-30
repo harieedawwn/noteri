@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
@@ -13,6 +16,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -50,9 +54,11 @@ class FolderWidget : NoteriWidget<FolderData?>() {
         val round = if (tall) WidgetDims.d18 else WidgetDims.d10
         WidgetFrame(style, pal) {
             Box(GlanceModifier.fillMaxSize().padding(if (tall) Space.xs else WidgetDims.d2).clickable(actionStartActivity(if (d == null) WidgetIntents.config(context, wid) else WidgetIntents.link(context, "noteri://folder/${d.id}")))) {
-                // Back panel with its tab, two pages, front panel.
-                Box(GlanceModifier.width(size.width * TAB_SHARE).height(if (tall) WidgetDims.d28 else WidgetDims.d14).cornerRadius(if (tall) WidgetDims.d14 else WidgetDims.d6).background(fixed(colors.back))) {}
-                Box(GlanceModifier.fillMaxSize().padding(top = if (tall) WidgetDims.d10 else Space.xs)) { Box(GlanceModifier.fillMaxSize().cornerRadius(round).background(fixed(colors.back))) {} }
+                // Back panel with its tab (one drawn outline), two pages, front panel.
+                val edge = if (tall) Space.xs else WidgetDims.d2
+                val back = if (tall) BACK_H else BACK_H_SMALL
+                Image(ImageProvider(WidgetIcon.pocket((size.width - edge * 2).value, back.value, tall, context.resources.displayMetrics.density)), null,
+                    GlanceModifier.fillMaxWidth().height(back), ContentScale.FillBounds, ColorFilter.tint(fixed(colors.back)))
                 if (tall) {
                     Box(GlanceModifier.fillMaxWidth().padding(start = Space.l, end = Space.l, top = WidgetDims.d18)) { Box(GlanceModifier.fillMaxWidth().height(WidgetDims.d22).cornerRadius(WidgetDims.d6).background(fixed(PAGE_BACK))) {} }
                     Box(GlanceModifier.fillMaxWidth().padding(start = WidgetDims.d10, end = WidgetDims.d10, top = WidgetDims.d22)) { Box(GlanceModifier.fillMaxWidth().height(WidgetDims.d22).cornerRadius(WidgetDims.d6).background(white)) {} }
@@ -78,7 +84,8 @@ class FolderWidget : NoteriWidget<FolderData?>() {
         const val TALL = 90f
         const val BIG = 150f
         const val NARROW = 84f
-        const val TAB_SHARE = 0.42f
+        val BACK_H = WidgetDims.d28 + WidgetDims.d26
+        val BACK_H_SMALL = WidgetDims.d22
         val FRONT_TOP = WidgetDims.d28 + WidgetDims.d6
         /** The page behind: a shade darker than the one in front. */
         val PAGE_BACK = Color.White.copy(alpha = 0.7f)

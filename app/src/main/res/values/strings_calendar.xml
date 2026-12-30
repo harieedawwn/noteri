@@ -29,11 +29,9 @@
     <string name="cal_sheet_tasks">Việc cần làm</string>
     <string name="cal_sheet_no_events">Không có sự kiện nào.</string>
     <string name="cal_sheet_no_tasks">Chưa có việc nào cho ngày này.</string>
-    <string name="cal_sheet_quick">Thêm nhanh</string>
     <string name="cal_connect">Kết nối Google Lịch để thấy sự kiện</string>
     <string name="cal_week_all_day">Cả ngày</string>
     <string name="cal_agenda_empty">Ngày này còn trống.</string>
-    <string name="cal_now">Bây giờ</string>
     <string name="cal_year">Năm %1$d</string>
     <string name="cal_tt_title">Thời khoá biểu</string>
     <string name="cal_tt_hint">Điền một lần, tiết học sẽ hiện mờ trong lịch Ngày và Tuần mỗi tuần.</string>
@@ -47,7 +45,6 @@
     <string name="cal_tt_save">Lưu</string>
     <string name="cal_tt_color">Màu</string>
     <string name="cal_delete">Xoá</string>
-    <string name="cal_event_saved">Đã thêm sự kiện</string>
     <string name="cal_event_failed">Không thêm được sự kiện. Kiểm tra quyền Lịch rồi thử lại.</string>
     <string name="cal_account_device">Trên máy</string>
     <string name="cal_default_target">Sự kiện mới được lưu vào đây</string>
@@ -56,7 +53,6 @@
     <string name="cal_accounts_hint">Bật tắt từng lịch. Chạm tên lịch để lưu sự kiện mới vào đó.</string>
     <string name="cal_accounts_button">Tài khoản và lịch</string>
     <string name="cal_accounts_none">Chưa có lịch nào trên máy. Thêm tài khoản Google trong Cài đặt của điện thoại.</string>
-    <string name="cal_accounts_grant">Cho phép truy cập Lịch để chọn tài khoản</string>
     <string name="cal_peek_add">Thêm</string>
     <string name="cal_edit_event">Sửa sự kiện</string>
     <string name="cal_edit_todo">Sửa việc</string>

@@ -15,10 +15,6 @@
     <string name="search_hint">Tìm trong ghi chú</string>
     <string name="library_empty">Chưa có ghi chú nào. Chạm Tạo mới để bắt đầu.</string>
     <string name="today_empty">Lịch và việc cần làm của hôm nay sẽ hiện ở đây.</string>
-    <string name="stub_editor">Trình soạn thảo</string>
-    <string name="stub_search">Tìm kiếm</string>
-    <string name="stub_calibrate">Hiệu chỉnh bút</string>
-    <string name="stub_onboarding">Chào mừng đến Noteri</string>
     <string name="soon">Sắp có</string>
     <string name="later">Để sau</string>
     <string name="cancel">Hủy</string>
@@ -60,7 +56,6 @@
     <string name="perm_install_why">Tự cài bản cập nhật</string>
     <string name="settings_appearance">Giao diện</string>
     <string name="settings_theme">Chủ đề</string>
-    <string name="theme_system">Tự động</string>
     <string name="theme_light">Sáng</string>
     <string name="theme_dark">Tối</string>
     <string name="settings_reduce_effects">Giảm hiệu ứng</string>
@@ -68,7 +63,6 @@
     <string name="settings_calibrate">Hiệu chỉnh bút</string>
     <string name="settings_today">Hôm nay và nhắc việc</string>
     <string name="settings_google_calendar">Kết nối Google Lịch</string>
-    <string name="settings_reminders">Nhắc việc</string>
     <string name="settings_widget">Widget</string>
     <string name="settings_widget_style">Kiểu widget</string>
     <string name="settings_backup">Sao lưu và khôi phục</string>
@@ -81,18 +75,12 @@
     <plurals name="item_count">
         <item quantity="other">%1$d mục</item>
     </plurals>
-    <string name="folder_meta_subs">%1$d thư mục</string>
-    <string name="folder_meta_both">%1$s, %2$s</string>
-    <string name="folder_meta_empty">Chưa có gì</string>
     <string name="pages_count">%1$d trang</string>
     <string name="lib_folders">Thư mục</string>
-    <string name="lib_recent">Gần đây</string>
     <string name="filter_all">Tất cả</string>
-    <string name="filter_pages">Trang</string>
+    <string name="filter_pages">Sổ</string>
     <string name="filter_pdf">PDF</string>
-    <string name="filter_notes">Giấy note</string>
-    <string name="doc_untitled">Trang không tên</string>
-    <string name="note_untitled">Giấy note</string>
+    <string name="filter_notes">Ghi nhanh</string>
     <string name="folder_untitled">Thư mục mới</string>
     <string name="create_page">Trang mới</string>
     <string name="create_note">Ghi nhanh</string>
@@ -142,10 +130,8 @@
     <string name="search_notes">Ghi chú</string>
     <string name="folder_empty">Thư mục này chưa có gì. Chạm Tạo mới để thêm.</string>
     <string name="folders_empty">Chưa có thư mục nào.</string>
-    <string name="open_editor">Mở trang</string>
     <!-- Editor (P04) -->
     <string name="tool_pen">Bút</string>
-    <string name="tool_marker">Bút dạ</string>
     <string name="tool_highlighter">Bút đánh dấu</string>
     <string name="tool_eraser">Tẩy</string>
     <string name="tool_lasso">Chọn vùng</string>
@@ -199,16 +185,12 @@
     <string name="editor_palm">Chống chạm nhầm bằng tay</string>
     <string name="editor_color">Màu</string>
     <string name="editor_more_colors">Màu khác</string>
-    <string name="editor_recent_colors">Dùng gần đây</string>
     <string name="editor_size">Cỡ nét</string>
     <string name="editor_eraser_size">Cỡ tẩy</string>
-    <string name="editor_eraser_hint">Chạm vào nét nào thì xoá cả nét đó.</string>
     <string name="editor_eraser_partial">Từng phần</string>
     <string name="editor_eraser_whole">Cả nét</string>
-    <string name="editor_eraser_partial_hint">Chỉ xoá phần nét mà tẩy đi qua.</string>
     <string name="editor_page_n">Trang %d</string>
     <string name="editor_size_n">Cỡ %d</string>
-    <string name="editor_not_found">Không mở được trang này. Quay lại thư viện và thử lại.</string>
     <!-- Calibrate (P04) -->
     <string name="cal_stylus">Bút cảm ứng</string>
     <string name="cal_finger">Ngón tay</string>
@@ -223,7 +205,6 @@
     <string name="cal_horizontal">Ngang</string>
     <string name="cal_vertical">Dọc</string>
     <string name="cal_px">%s px</string>
-    <string name="cal_try">Viết thử ở đây</string>
     <string name="cal_redo">Đo lại</string>
     <string name="cal_up">Dời lên</string>
     <string name="cal_down">Dời xuống</string>
@@ -241,21 +222,10 @@
     <string name="smooth_smooth">Mượt</string>
     <string name="smooth_hint_left">Sắc, giữ nét tay</string>
     <string name="smooth_hint_right">Mượt hơn</string>
-    <string name="sum_default">Mặc định</string>
-    <string name="sum_write_palm">chống chạm tay</string>
-    <string name="sum_write_offset">độ lệch bút đang bật</string>
-    <string name="sum_accent_default">Mực xanh</string>
-    <string name="sum_accent_custom">Màu tự chọn</string>
-    <string name="sum_accent_n">Màu nhấn %1$d</string>
     <string name="sum_sound_on">có âm thanh</string>
     <string name="sum_sound_off">không âm thanh</string>
-    <string name="sum_look">%1$s, %2$s</string>
-    <string name="sum_library">%1$s, %2$d cột</string>
     <string name="sum_today_at">Nhắc đúng giờ</string>
     <string name="sum_today_before">Nhắc trước %1$d phút</string>
-    <string name="sum_widget_count">%1$d widget trên màn hình chính</string>
-    <string name="sum_backup">Xuất, khôi phục, nhập từ bản cũ</string>
-    <string name="sum_app">Cập nhật, quyền và báo lỗi</string>
     <string name="cal_step_tap">Chạm 5 điểm</string>
     <string name="cal_step_lean">Độ nghiêng</string>
     <string name="cal_step_fine">Chỉnh tinh</string>
@@ -302,7 +272,6 @@
     <string name="backup_do_restore">Khôi phục</string>
     <string name="backup_confirm_replace">Thay thế toàn bộ dữ liệu hiện có bằng bản sao lưu này? Không thể hoàn tác.</string>
     <string name="backup_confirm_replace_do">Thay thế</string>
-    <string name="backup_done_export">Đã sao lưu %1$d mục.</string>
     <string name="backup_done_restore">Đã khôi phục %1$d mục.</string>
     <string name="backup_done_import">Đã nhập %1$s.</string>
     <string name="backup_unreadable">%1$d mục không đọc được.</string>
@@ -314,8 +283,6 @@
     <string name="backup_file_name">Noteri %1$s</string>
 
     <!-- P08 ghi âm -->
-    <string name="audio_rec_in_note">Ghi âm và gắn mốc</string>
-    <string name="audio_mark_add">Gắn mốc</string>
     <string name="audio_record_title">Ghi âm</string>
     <string name="audio_recording">Đang ghi…</string>
     <string name="audio_paused">Đã tạm dừng</string>
@@ -330,7 +297,6 @@
     <string name="audio_seek">Thanh thời gian, chạm hoặc kéo để tua</string>
     <string name="audio_unplayable">Không phát được bản ghi này.</string>
     <string name="audio_saved">Đã lưu bản ghi</string>
-    <string name="audio_hold_hint">Giữ để ghi nhanh</string>
     <string name="audio_hold_recording">Đang ghi · thả để lưu</string>
     <string name="audio_import">Nhập tệp âm thanh</string>
     <string name="audio_import_failed">Không đọc được tệp âm thanh này.</string>
@@ -354,9 +320,6 @@
     <string name="export_failed">Không xuất được. Thử lại nhé.</string>
     <string name="export_empty">Không có trang nào để xuất.</string>
     <string name="editor_export">Xuất PDF hoặc ảnh</string>
-    <string name="settings_accent">Màu nhấn</string>
-    <string name="settings_accent_custom">Tự chọn</string>
-    <string name="settings_accent_hue">Sắc độ</string>
     <string name="settings_library">Thư viện</string>
     <string name="settings_sort">Sắp xếp</string>
     <string name="settings_columns">Số cột</string>
@@ -370,13 +333,11 @@
     <string name="settings_default_reminder">Nhắc trước mặc định</string>
     <string name="settings_reminder_value">%1$d phút</string>
     <string name="settings_reminder_at_time">Đúng giờ</string>
-    <string name="settings_widget_none">Chưa có widget nào trên màn hình chính</string>
     <string name="settings_widget_count">%1$d widget đang đặt</string>
     <string name="settings_report">Gửi báo lỗi</string>
     <string name="settings_report_done">Đã sao chép thông tin chẩn đoán</string>
     <string name="sort_recent_edit">Sửa gần nhất</string>
     <string name="sort_name">Tên</string>
-    <string name="sort_manual">Tự sắp xếp</string>
     <string name="sort_created">Ngày tạo</string>
     <!-- P11 parity -->
     <string name="paper_density">Khoảng cách kẻ</string>
@@ -397,9 +358,6 @@
     <string name="time_short_hours">%1$d giờ</string>
     <string name="time_yesterday">Hôm qua</string>
     <string name="untitled_stamp">Ghi chú %1$s</string>
-    <string name="time_minutes">%1$d phút trước</string>
-    <string name="time_hours">%1$d giờ trước</string>
-    <string name="time_days">%1$d ngày trước</string>
     <string name="sel_options">Tùy chọn</string>
     <string name="sel_opacity">Độ mờ</string>
     <string name="percent">%1$d%%</string>
@@ -429,14 +387,12 @@
     <string name="editor_lock_center">Khóa trang vào giữa</string>
     <string name="audio_preview">Nghe thử</string>
     <string name="audio_review_hint">Nghe thử trước khi lưu. Đóng cửa sổ này vẫn giữ bản ghi.</string>
-    <string name="editor_saved_colors">Màu đã lưu</string>
     <string name="editor_save_color">Lưu màu hiện tại</string>
     <string name="editor_unsave_color">Bỏ màu đã lưu</string>
     <string name="save_failed">Không lưu được. Bộ nhớ có thể đã đầy.</string>
     <string name="audio_name_title">Lưu bản ghi</string>
     <string name="audio_delete">Xóa</string>
     <string name="audio_slide_cancel">Trượt để huỷ</string>
-    <string name="audio_slide_lock">Khoá</string>
     <string name="audio_speed">Tốc độ phát %1$s</string>
     <string name="tool_cursor">Con trỏ</string>
     <string name="tool_sticky">Giấy note</string>
@@ -459,7 +415,6 @@
     <string name="settings_sound">Âm thanh</string>
     <string name="settings_more">Thêm</string>
     <string name="settings_palette">Bảng màu</string>
-    <string name="settings_search">Tìm trong cài đặt</string>
     <string name="settings_search_hint">Tìm trong cài đặt</string>
     <string name="settings_search_none">Không có mục nào khớp. Thử từ khác.</string>
     <string name="theme_dim">Dịu</string>
@@ -520,7 +475,6 @@
     <string name="shortcut_new_page">Trang mới</string>
     <string name="shortcut_record">Ghi âm</string>
     <string name="shortcut_today">Lịch hôm nay</string>
-    <string name="dock_grip">Dời thanh công cụ</string>
     <string name="dock_to_bottom">Đưa xuống cạnh dưới</string>
     <string name="dock_to_top">Đưa lên cạnh trên</string>
     <string name="dock_to_left">Đưa sang cạnh trái</string>
@@ -612,7 +566,6 @@
     <string name="icons_life">Đời sống</string>
     <string name="icons_mark">Dấu hiệu</string>
     <!-- Settings v6 -->
-    <string name="settings_library_page">Thư viện và khởi động</string>
     <string name="settings_view">Kiểu xem ghi chú</string>
     <string name="settings_view_grid">Lưới trang</string>
     <string name="settings_view_list">Danh sách</string>

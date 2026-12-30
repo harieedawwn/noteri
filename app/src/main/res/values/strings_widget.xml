@@ -37,7 +37,6 @@
     <string name="widget_page_number">Trang %1$d</string>
     <string name="widget_days_left">ngày nữa</string>
     <string name="widget_days_passed">ngày trước</string>
-    <string name="widget_folder_count">%1$d mục</string>
     <string name="widget_agenda_empty">Hôm nay chưa có việc gì</string>
     <string name="widget_open_in_app">Mở trong Noteri</string>
     <string name="widget_day_empty">Ngày này chưa có gì</string>
@@ -59,7 +58,6 @@
     <string name="widget_text_size">Cỡ chữ</string>
     <string name="widget_accent">Màu nhấn</string>
     <string name="widget_tap_zoom">Chạm để xem lớn</string>
-    <string name="widget_pin">Ghim ra màn hình chính</string>
     <string name="widget_pin_unsupported">Màn hình chính của máy không cho ghim tự động. Hãy giữ lâu chỗ trống rồi chọn Widget.</string>
     <string name="widget_ticker_days">Còn %1$d ngày: %2$s</string>
     <string name="widget_flag_cd">Ngày quan trọng</string>
@@ -72,30 +70,23 @@
     <string name="widget_timetable_desc">Các tiết hôm nay, tiết đang học và còn bao nhiêu phút</string>
     <string name="widget_quick_desc">Viết, ghi âm, thêm việc bằng một chạm và xem các ghi nhanh gần nhất</string>
     <string name="widget_timetable_empty">Hôm nay không có tiết nào</string>
-    <string name="widget_quick_hint">Chạm để ghi nhanh</string>
     <string name="widget_week_start">Tuần bắt đầu từ thứ Hai</string>
     <string name="widget_week_numbers">Hiện số tuần</string>
     <string name="widget_attention">Nhấp nháy ngày quan trọng</string>
     <string name="widget_countdown_today">Hôm nay</string>
-    <string name="widget_countdown_tomorrow">Ngày mai</string>
     <string name="widget_agenda_events">Sắp tới</string>
     <string name="widget_agenda_todos">Việc cần làm</string>
     <string name="widget_agenda_overdue">Quá hạn</string>
     <string name="widget_agenda_add">Thêm việc hoặc sự kiện</string>
-    <string name="widget_tt_now">Đang học</string>
-    <string name="widget_tt_next">Tiết kế tiếp</string>
     <string name="widget_tt_left">còn %1$s</string>
     <string name="widget_tt_in">sau %1$s</string>
     <string name="widget_tt_done_short">đã hết tiết</string>
-    <string name="widget_tt_done">Hôm nay đã hết tiết</string>
     <string name="widget_minutes">%1$d phút</string>
     <string name="widget_hours">%1$d giờ</string>
     <string name="widget_hours_minutes">%1$d giờ %2$d phút</string>
-    <string name="widget_quick_write">Viết</string>
     <string name="widget_quick_record">Ghi âm</string>
     <string name="widget_quick_todo">Việc</string>
     <string name="widget_quick_none">Ghi nhanh sẽ hiện ở đây</string>
-    <string name="widget_quick_latest">Ghi nhanh gần nhất</string>
     <string name="widget_more_events">+%1$d</string>
     <string name="widget_all_day">Cả ngày</string>
 </resources>
