@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import vn.noteri.core.design.horizontalSafeArea
 import kotlinx.coroutines.flow.drop
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,6 +31,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import vn.noteri.R
+import vn.noteri.core.design.Desk
+import vn.noteri.core.design.LocalDeskShift
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
@@ -82,7 +83,7 @@ fun HomeScreen(
     val nav = WindowInsets.navigationBars.asPaddingValues()
     val capsule = vn.noteri.feature.update.rememberUpdateCapsule()
     androidx.compose.runtime.CompositionLocalProvider(vn.noteri.core.design.components.LocalGearDot provides (capsule != vn.noteri.feature.update.UpdateCapsule.None)) {
-    Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
+    Desk(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }, beyondViewportPageCount = if (keepBoth) 1 else 0) { page ->
             // Shared X axis: the pager slides; each page also fades and parallaxes a little with its distance.
             Box(Modifier.fillMaxSize().graphicsLayer {
@@ -92,7 +93,16 @@ fun HomeScreen(
                     alpha = 1f - f * SHARED_AXIS_FADE
                     translationX = d * size.width * SHARED_AXIS_PARALLAX
                 }
-            }) { if (page == 0) library() else today() }
+            }) {
+                // The desk stays still while the pages slide over it; bars that show a piece of it need to know how far they went.
+                val shift = remember(pagerState, page, reduced) {
+                    {
+                        val d = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                        -d * pagerState.layoutInfo.pageSize * (if (reduced) 1f else 1f - SHARED_AXIS_PARALLAX)
+                    }
+                }
+                androidx.compose.runtime.CompositionLocalProvider(LocalDeskShift provides shift) { if (page == 0) library() else today() }
+            }
         }
         val chromePad = Modifier.align(Alignment.BottomStart).horizontalSafeArea()
             .padding(start = Space.screen, bottom = nav.calculateBottomPadding() + Sizes.tabBarGap)

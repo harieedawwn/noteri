@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import vn.noteri.R
+import vn.noteri.core.design.DeskLevel
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Palettes
@@ -52,15 +53,15 @@ import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.ThemeLook
 import vn.noteri.core.design.Tone
-import vn.noteri.core.design.deskPattern
+import vn.noteri.core.design.miniDesk
 import vn.noteri.core.sound.UiSound
 import vn.noteri.core.sound.soundClick
 
-/** A tiny Noteri screen (title bar, two cards, dock pill) in [look], with the palette's desk bonus behind the cards. */
+/** A tiny Noteri screen (title bar, two cards, dock pill) in [look], on its own desk. */
 @Composable
 fun MiniApp(look: ThemeLook, modifier: Modifier = Modifier, shape: Shape = Shapes.field) {
     val p = look.colors
-    Box(modifier.clip(shape).background(p.bg).deskPattern(look.bonus, p.ink, p.isDark)) {
+    Box(modifier.clip(shape).miniDesk(look)) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             val r = CornerRadius(SettingsDims.miniCardRadius.toPx())
@@ -112,17 +113,18 @@ val HueStops: List<Color> = List(13) { Palettes.hsl(it * 30f, 0.75f, 0.55f) }
 @Composable
 fun PalettePicker(tone: Tone, prefs: AppPrefs, onPalette: (Int) -> Unit, onHue: (Float, Float) -> Unit) {
     val c = NoteriTheme.colors
+    val desk = DeskLevel.of(prefs.desk)
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         for (row in 0 until 3) Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             for (col in 0 until 4) {
                 val i = row * 4 + col
-                Swatch(Palettes.look(tone, i), prefs.palette == i, i + 1, Modifier.weight(1f).height(SettingsBento.swatchHeight)) { onPalette(i) }
+                Swatch(Palettes.look(tone, i, desk = desk), prefs.palette == i, stringResource(R.string.palette_n, i + 1), Modifier.weight(1f).height(SettingsBento.swatchHeight)) { onPalette(i) }
             }
         }
         val pure = prefs.palette == Palettes.PURE
-        val look = Palettes.look(tone, Palettes.PURE, prefs.hue, prefs.strength)
+        val look = Palettes.look(tone, Palettes.PURE, prefs.hue, prefs.strength, desk)
         Box(Modifier.fillMaxWidth().height(SettingsBento.pureHeight)) {
-            Swatch(look, pure, 0, Modifier.fillMaxSize()) { onHue(prefs.hue, prefs.strength) }
+            Swatch(look, pure, stringResource(R.string.palette_pure), Modifier.fillMaxSize()) { onHue(prefs.hue, prefs.strength) }
             Box(Modifier.align(Alignment.Center).size(SettingsBento.thumb).background(Palettes.hsl(prefs.hue, 0.8f, 0.55f), CircleShape).border(Sizes.ring, c.surface, CircleShape))
         }
         if (pure) {
@@ -135,13 +137,27 @@ fun PalettePicker(tone: Tone, prefs: AppPrefs, onPalette: (Int) -> Unit, onHue: 
     }
 }
 
+/** "Nền": the three desks in the palette of the moment, side by side; tapping one changes the page behind at once. */
+@Composable
+fun DeskPicker(tone: Tone, prefs: AppPrefs, onDesk: (Int) -> Unit) {
+    val names = listOf(R.string.desk_flat, R.string.desk_soft, R.string.desk_strong)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        for (level in DeskLevel.entries) {
+            val on = prefs.desk == level.ordinal; val name = stringResource(names[level.ordinal])
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Swatch(Palettes.look(tone, prefs.palette, prefs.hue, prefs.strength, level), on, name, Modifier.fillMaxWidth().height(SettingsBento.deskHeight)) { onDesk(level.ordinal) }
+                Text(name, style = NoteriTheme.type.label, color = if (on) NoteriTheme.colors.ink else NoteriTheme.colors.ink2)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LabelText(s: String) = Text(s, style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2)
 
 @Composable
-private fun Swatch(look: ThemeLook, on: Boolean, n: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun Swatch(look: ThemeLook, on: Boolean, name: String, modifier: Modifier, onClick: () -> Unit) {
     val c = NoteriTheme.colors
-    val name = if (n == 0) stringResource(R.string.palette_pure) else stringResource(R.string.palette_n, n)
     Box(
         modifier.clip(Shapes.field).soundClick(UiSound.Tool).clickable(onClick = onClick)
             .semantics { selected = on; role = Role.RadioButton; contentDescription = name },

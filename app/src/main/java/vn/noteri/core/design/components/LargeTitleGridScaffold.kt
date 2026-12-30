@@ -1,8 +1,6 @@
 package vn.noteri.core.design.components
 
 import vn.noteri.core.design.horizontalSafeArea
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,8 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import vn.noteri.core.design.desk
-import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 
@@ -43,7 +40,6 @@ fun LargeTitleGridScaffold(
     gridModifier: Modifier = Modifier,
     content: LazyStaggeredGridScope.() -> Unit,
 ) {
-    val c = NoteriTheme.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val leave = with(androidx.compose.ui.platform.LocalDensity.current) { vn.noteri.core.design.Sizes.titleCollapse.toPx() }
     val collapse by remember(leave) {
@@ -52,7 +48,7 @@ fun LargeTitleGridScaffold(
             else (state.firstVisibleItemScrollOffset / leave).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {
+    Desk(modifier.fillMaxSize(), inner = Modifier.horizontalSafeArea()) {
         LazyVerticalStaggeredGrid(
             columns = vn.noteri.core.design.AdaptiveCells(columns),
             state = state,

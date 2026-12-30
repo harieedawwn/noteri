@@ -39,6 +39,7 @@ data class SettingsModel(
 /** Plain callbacks so the pages stay stateless. */
 data class SettingsActions(
     val setMode: (AppMode) -> Unit = {}, val setPalette: (Int) -> Unit = {}, val setHue: (Float, Float) -> Unit = { _, _ -> },
+    val setDesk: (Int) -> Unit = {},
     val setReduce: (Boolean) -> Unit = {},
     val setSort: (SortMode) -> Unit = {}, val setColumns: (Int) -> Unit = {}, val setShowRecent: (Boolean) -> Unit = {},
     val setList: (Boolean) -> Unit = {}, val setPaper: (vn.noteri.core.model.Paper) -> Unit = {}, val setFolderPages: (Boolean) -> Unit = {},

@@ -32,7 +32,7 @@ fun NoteriTheme(
         LocalNoteriColors provides c,
         LocalNoteriType provides noteriType(family),
         LocalReducedMotion provides reducedMotion,
-        LocalDeskBonus provides (look?.bonus ?: DeskBonus.None),
+        LocalDeskInk provides look?.ink,
     ) {
         MaterialTheme(colorScheme = m3, content = content)
     }

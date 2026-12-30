@@ -43,7 +43,10 @@ import vn.noteri.R
 import vn.noteri.core.data.library.searchDocs
 import vn.noteri.core.data.library.searchFolders
 import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.deskField
+import vn.noteri.core.design.deskFill
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -67,7 +70,7 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
     val hitRows = remember(hits, data.docs) { hitDocs(hits, data.docs) }
     val folderPockets = remember(folders) { folders.map { folderUiFor(data, it) } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxSize().background(c.bg).horizontalSafeArea()) {
+    Desk(Modifier.fillMaxSize(), inner = Modifier.horizontalSafeArea()) {
         LazyVerticalStaggeredGrid(
             columns = vn.noteri.core.design.AdaptiveCells(columns), modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = top + Sizes.topBar + Space.s, bottom = Space.xxxl),
@@ -104,14 +107,14 @@ fun SearchScreen(data: LibraryData, columns: Int, onBack: () -> Unit, actions: L
         }
         // Search bar floats over the results.
         Row(
-            Modifier.fillMaxWidth().background(c.bg).padding(top = top).height(Sizes.topBar + Space.s).padding(horizontal = Space.s),
+            Modifier.fillMaxWidth().deskFill().padding(top = top).height(Sizes.topBar + Space.s).padding(horizontal = Space.s),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(Sizes.touch).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Icon(NoteriIcons.Back, stringResource(R.string.back), tint = c.ink, modifier = Modifier.size(Sizes.icon))
             }
             Row(
-                Modifier.weight(1f).height(Sizes.searchField).background(c.surface2, Shapes.field).padding(horizontal = Space.m),
+                Modifier.weight(1f).height(Sizes.searchField).background(deskField(), Shapes.field).padding(horizontal = Space.m),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(NoteriIcons.Search, null, tint = c.ink2, modifier = Modifier.size(Sizes.iconSmall))

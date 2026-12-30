@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -24,15 +25,15 @@ import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 
-/** Single-select filter chips in a horizontal row. Selected = ink fill, others = surface2 (neutral chrome). */
+/** Single-select filter chips in a horizontal row. Selected = ink fill, others = [field] (surface2, or `deskField()` on a desk). */
 @Composable
-fun <T> FilterChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> FilterChips(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, field: Color = NoteriTheme.colors.surface2) {
     val c = NoteriTheme.colors
     LazyRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s), contentPadding = PaddingValues(horizontal = Space.screen)) {
         items(options, key = { it.second }) { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else c.surface2, Shapes.chip)
+                Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else field, Shapes.chip)
                     .soundClick().clickable { onSelect(value) }.padding(horizontal = 14.dp)
                     .semantics { role = Role.Tab; this.selected = on },
                 contentAlignment = Alignment.Center,

@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import vn.noteri.R
 import vn.noteri.core.data.settings.ThemeRepository
 
-/** "Giao diện": mode, 12 palettes + pure hue, and (under "Thêm") effects. The header above shows the live result. */
+/** "Giao diện": mode, 12 palettes + pure hue, the desk, and (under "Thêm") effects. The header above shows the live result. */
 @Composable
 fun LookPage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
     val p = m.prefs
@@ -22,6 +22,7 @@ fun LookPage(m: SettingsModel, a: SettingsActions, expandMore: Boolean) {
         ), p.mode, a.setMode)
     }
     ChoiceCard(stringResource(R.string.settings_palette), id = SettingsId.PALETTE) { PalettePicker(tone, p, a.setPalette, a.setHue) }
+    ChoiceCard(stringResource(R.string.settings_desk), id = SettingsId.DESK) { DeskPicker(tone, p, a.setDesk) }
     var open by rememberSaveable { mutableStateOf(false) }
     MoreSection(open || expandMore, { open = !open }) {
         SettingsGroup { ToggleRow(stringResource(R.string.settings_reduce_effects), p.reduceEffects, a.setReduce, last = true,

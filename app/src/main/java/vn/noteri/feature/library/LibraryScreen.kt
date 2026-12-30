@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import vn.noteri.R
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.deskField
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -103,7 +104,7 @@ fun LibraryScreen(
     ) {
         full("search") {
             Row(
-                Modifier.fillMaxWidth().height(Sizes.searchField).background(c.surface2, Shapes.field).clickable(onClick = onSearch)
+                Modifier.fillMaxWidth().height(Sizes.searchField).background(deskField(), Shapes.field).clickable(onClick = onSearch)
                     .padding(horizontal = Space.m).semantics { role = Role.Button },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -135,7 +136,7 @@ fun LibraryScreen(
                 HeadingAction(if (look.list) NoteriIcons.Grid4 else NoteriIcons.List, stringResource(if (look.list) R.string.view_grid else R.string.view_list)) { look.onList(!look.list) }
             } }
             // Filters earn their row only when there is something to tell apart.
-            if (look.open(LibrarySection.NOTES) && mixed) full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen)) }
+            if (look.open(LibrarySection.NOTES) && mixed) full("chips") { FilterChips(chips, filter, onFilter, Modifier.bleed(Space.screen), field = deskField()) }
         }
         if (data.loaded && data.docs.isEmpty() && pockets.isEmpty()) {
             full("empty") {

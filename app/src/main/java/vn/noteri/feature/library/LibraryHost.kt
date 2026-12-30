@@ -1,7 +1,6 @@
 package vn.noteri.feature.library
 
 import vn.noteri.core.model.Folder
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.Sizes
 import vn.noteri.R
 import vn.noteri.core.design.Space
@@ -94,7 +93,7 @@ fun FolderHost(
     val folderUp = remember<(String) -> Unit>(vm, said) { { id -> latest.value.folder(id)?.let { vm.moveUp(it, said) } } }
     val actions = remember(open, onOpenFolder, vm) { LibraryActions(open, onOpenFolder, { overlays.open(Overlay.Menu(it)) }, vm::reorder, vm::moveDoc, moveUp, vm::reorderFolders, vm::moveFolder, folderUp) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(Modifier.fillMaxSize().background(NoteriTheme.colors.bg)) {
+    Desk(Modifier.fillMaxSize()) {
         FolderScreen(folderId, data, sort, columns, { vm.setColumns(it) }, onBack, actions, bottomPadding = Sizes.addButton + Space.xxxl + nav, list = vm.list.collectAsState().value)
         AddButton({ overlays.open(Overlay.Create) }, Modifier.align(Alignment.BottomEnd).padding(end = Space.screen, bottom = nav + Sizes.tabBarGap))
         LibraryOverlays(overlays, vm, data, parentId = folderId, onOpen = open,

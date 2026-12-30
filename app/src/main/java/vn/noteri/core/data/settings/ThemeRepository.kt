@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import vn.noteri.core.design.DeskLevel
 import vn.noteri.core.design.Palettes
 import vn.noteri.core.design.ThemeLook
 import vn.noteri.core.design.Tone
@@ -22,7 +23,7 @@ object ThemeRepository {
         ThemeMode.System -> if (systemDark) Tone.Dark else Tone.Light
     }
 
-    fun look(p: AppPrefs, systemDark: Boolean): ThemeLook = Palettes.look(tone(p, systemDark), p.palette, p.hue, p.strength)
+    fun look(p: AppPrefs, systemDark: Boolean): ThemeLook = Palettes.look(tone(p, systemDark), p.palette, p.hue, p.strength, DeskLevel.of(p.desk))
 
     fun systemDark(context: Context): Boolean =
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

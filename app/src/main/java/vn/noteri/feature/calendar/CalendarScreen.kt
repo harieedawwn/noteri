@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -37,7 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import vn.noteri.R
 import vn.noteri.core.data.today.AgendaItem
 import vn.noteri.core.data.today.Todo
-import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.Desk
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.UndoSnack
@@ -104,8 +103,7 @@ fun CalendarScreen(vm: CalendarViewModel, onSettings: () -> Unit) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val bottomInset = if (imeOpen) Space.xs else Sizes.tabBarHeight + Sizes.tabBarGap * 2 + nav
-    val c = NoteriTheme.colors
-    Box(Modifier.fillMaxSize().background(c.bg)) {
+    Desk(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().imePadding()) {
             CalendarHeader(
                 year = anchor.year, title = periodTitle(mode, anchor, monday), mode = mode, compact = compact, showToday = !inCurrentPeriod(mode, anchor, today, monday),

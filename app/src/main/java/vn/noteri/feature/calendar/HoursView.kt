@@ -1,7 +1,6 @@
 package vn.noteri.feature.calendar
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,7 +111,7 @@ private fun Hours(ctx: CalCtx, pager: PeriodPager, actions: CalActions, scroll: 
             for (p in shown - 1..shown + 1) key(p) { AllDayRow(ctx, periodStart(pager.mode, p, pager.monday), week, actions) }
             Text(
                 stringResource(R.string.cal_week_all_day), style = NoteriTheme.type.caption.copy(fontSize = CalendarDims.chipText, lineHeight = CalendarDims.chipLine),
-                color = c.ink2, textAlign = TextAlign.End, maxLines = 2, modifier = Modifier.background(c.bg).padding(end = Space.xs, top = CalendarDims.cellPad),
+                color = c.ink2, textAlign = TextAlign.End, maxLines = 2, modifier = Modifier.padding(end = Space.xs, top = CalendarDims.cellPad),
             )
         },
         modifier = modifier.fillMaxWidth().clipToBounds(),
@@ -131,7 +130,12 @@ private fun Hours(ctx: CalCtx, pager: PeriodPager, actions: CalActions, scroll: 
             val b = rows.getOrNull(if (f >= 0) here + 1 else here - 1)?.height ?: a
             val top = lerp(a.toFloat(), b.toFloat(), kotlin.math.abs(f))
             grid.placeWithLayer(0, top.roundToInt())
-            rows.forEachIndexed { i, r -> r.placeWithLayer(gutter + (pageOffset(s, shown - 1 + i) * (w - gutter)).roundToInt(), 0) }
+            rows.forEachIndexed { i, r ->
+                r.placeWithLayer(gutter + (pageOffset(s, shown - 1 + i) * (w - gutter)).roundToInt(), 0) {
+                    // The rows have no fill of their own (the desk shows through), so a taller neighbour is cut where the grid starts.
+                    if (r.height > top) { clip = true; shape = TopPart(top) }
+                }
+            }
             label.placeWithLayer(0, 0) { alpha = if (label.height == 0) 0f else (top / label.height).coerceIn(0f, 1f) }
         }
     }
@@ -150,17 +154,16 @@ private fun HourPage(ctx: CalCtx, start: LocalDate, week: Boolean, actions: CalA
 /** All-day events, and in Tuần also the to-dos without a time and the day note. */
 @Composable
 private fun AllDayRow(ctx: CalCtx, start: LocalDate, week: Boolean, actions: CalActions) {
-    val c = NoteriTheme.colors
     if (!week) {
         val allDay = remember(ctx, start) { ctx.eventsOn(start).filter { it.allDay } }
-        Column(Modifier.fillMaxWidth().background(c.bg).heightIn(max = Sizes.touch * MAX_DAY_ROWS).target(HitTarget.AllDay(start)).verticalScroll(rememberScrollState()).padding(end = Space.screen)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = Sizes.touch * MAX_DAY_ROWS).target(HitTarget.AllDay(start)).verticalScroll(rememberScrollState()).padding(end = Space.screen)) {
             allDay.forEach { e -> key(e.eventId) { EventRow(e, ctx.zone, { actions.onOpenEvent(e) }, Modifier.dragEvent(e, start, ctx.zone), showTime = false) } }
         }
         return
     }
     val days = remember(start, ctx.monday) { weekOf(start, ctx.monday) }
     val perDay = remember(ctx, days) { days.map { d -> ctx.chipsOn(d).filter { it.time == null } } }
-    Row(Modifier.fillMaxWidth().background(c.bg).heightIn(min = CalendarDims.allDayRowMin).padding(vertical = CalendarDims.cellGap)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = CalendarDims.allDayRowMin).padding(vertical = CalendarDims.cellGap)) {
         days.forEachIndexed { i, d ->
             val chips = perDay[i]
             Column(Modifier.weight(1f).heightIn(min = CalendarDims.allDayRowMin).target(HitTarget.AllDay(d)).padding(horizontal = CalendarDims.cellGap)) {
@@ -170,6 +173,12 @@ private fun AllDayRow(ctx: CalCtx, start: LocalDate, week: Boolean, actions: Cal
             }
         }
     }
+}
+
+/** The first [height] px of a layer. */
+private data class TopPart(val height: Float) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+        androidx.compose.ui.graphics.Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, height))
 }
 
 private const val MAX_ALL_DAY = 3

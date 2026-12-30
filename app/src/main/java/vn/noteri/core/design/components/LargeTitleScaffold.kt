@@ -42,7 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import vn.noteri.R
 import vn.noteri.core.design.NoteriIcons
-import vn.noteri.core.design.desk
+import vn.noteri.core.design.Desk
+import vn.noteri.core.design.deskFill
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
@@ -78,7 +79,7 @@ fun LargeTitleScaffold(
             else (listState.firstVisibleItemScrollOffset / leave).coerceIn(0f, 1f)
         }
     }
-    Box(modifier.fillMaxSize().desk().horizontalSafeArea()) {
+    Desk(modifier.fillMaxSize(), inner = Modifier.horizontalSafeArea()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -106,7 +107,7 @@ internal fun LargeTitleChrome(
     val barHeight = Sizes.topBar
     run {
         Box(Modifier.fillMaxWidth().height(top + barHeight)) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = collapse() }.background(c.bg))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = collapse() }.deskFill())
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight)
                     .padding(horizontal = Sizes.touch + Space.l).graphicsLayer { alpha = ((collapse() - SMALL_FROM) / (1f - SMALL_FROM)).coerceIn(0f, 1f) },
