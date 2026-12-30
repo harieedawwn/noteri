@@ -6,7 +6,6 @@ import android.graphics.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import vn.noteri.feature.editor.canvas.PageLayout
-import vn.noteri.feature.editor.select.SelTransform
 
 /**
  * "Đánh dấu trang": a ribbon hanging from the top of the page, and the page's line in the contents ([title], may be empty).

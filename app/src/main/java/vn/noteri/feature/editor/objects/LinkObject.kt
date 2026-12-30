@@ -5,7 +5,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import vn.noteri.feature.editor.select.SelTransform
 
 /** "Liên kết": a small label on the page that opens another note ([docId]) with one tap. [title] is what it said when it was made. */
 @Serializable

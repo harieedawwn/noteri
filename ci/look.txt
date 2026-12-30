@@ -8,3 +8,5 @@ vn.noteri.P39*
 vn.noteri.P23*
 vn.noteri.P28RenderTest
 vn.noteri.DesignRulesTest
+vn.noteri.WidgetScreenshotTest
+vn.noteri.P34WidgetTest
