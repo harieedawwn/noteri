@@ -31,7 +31,7 @@ data class AppPrefs(
     val lastSeenCode: Int = 0,
     /** 0 = default blue, 1..5 presets, [vn.noteri.core.design.AccentPalette.CUSTOM_INDEX] = [customAccent]. */
     val accentIndex: Int = 0,
-    val customAccent: Int = 0xFF2F4FD0.toInt(),
+    val customAccent: Int = 0xFF243BB2.toInt(),
     val keepScreenOn: Boolean = false,
     val noteTypingFirst: Boolean = true,
     /** "Mở lại" row at the top of the library; off keeps the library to folders and notes. */
@@ -90,7 +90,7 @@ class AppSettings(private val context: Context) {
             lastInfoJson = p[LAST_INFO] ?: "",
             lastSeenCode = p[LAST_SEEN] ?: 0,
             accentIndex = (p[ACCENT] ?: 0).coerceIn(0, 6),
-            customAccent = p[ACCENT_CUSTOM] ?: 0xFF2F4FD0.toInt(),
+            customAccent = p[ACCENT_CUSTOM] ?: 0xFF243BB2.toInt(),
             keepScreenOn = p[KEEP_ON] ?: false,
             noteTypingFirst = p[NOTE_TYPING] ?: true,
             showRecent = p[SHOW_RECENT] ?: false,

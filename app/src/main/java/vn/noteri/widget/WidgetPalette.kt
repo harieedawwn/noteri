@@ -29,8 +29,8 @@ data class WidgetPalette(
         fun of(style: WidgetStyle, prefs: AppPrefs? = null): WidgetPalette {
             val a = style.bgOpacity / 100f
             // The app's current Look (P23) and Dịu tone: day colours from its light tone, night colours from its dark/dim one.
-            val l = prefs?.let { Palettes.look(Tone.Light, it.palette, it.hue, it.strength).colors } ?: LightColors
-            val d = prefs?.let { Palettes.look(if (it.dim) Tone.Dim else Tone.Dark, it.palette, it.hue, it.strength).colors } ?: DarkColors
+            val l = prefs?.let { Palettes.look(Tone.Light, it.palette, it.hue, it.strength, vn.noteri.core.design.DeskLevel.of(it.desk)).colors } ?: LightColors
+            val d = prefs?.let { Palettes.look(if (it.dim) Tone.Dim else Tone.Dark, it.palette, it.hue, it.strength, vn.noteri.core.design.DeskLevel.of(it.desk)).colors } ?: DarkColors
             val accent = style.accent?.let { Color(it) }
             fun mk(bgDay: Color, bgNight: Color, textDay: Color, textNight: Color, line: Color = l.line, lineN: Color = d.line) = WidgetPalette(
                 bgDay.copy(alpha = bgDay.alpha * a), bgNight.copy(alpha = bgNight.alpha * a), textDay, textNight,

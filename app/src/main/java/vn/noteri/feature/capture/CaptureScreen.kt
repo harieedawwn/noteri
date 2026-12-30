@@ -46,7 +46,7 @@ import vn.noteri.feature.editor.canvas.InkSurfaceView
 import vn.noteri.feature.editor.canvas.SurfaceConfig
 
 /** Pen colours of the popup: ink, the accent and a red; kept to three so the card stays small. */
-private val CAPTURE_COLORS = listOf(0xFF1C1C1E.toInt(), 0xFF2F4FD0.toInt(), 0xFFD93A3A.toInt())
+private val CAPTURE_COLORS = listOf(0xFF1C1C1E.toInt(), 0xFF243BB2.toInt(), 0xFFD93A3A.toInt())
 
 /**
  * The quick-capture card: translucent scrim, a small ink page (the same [InkSurfaceView] as the editor), colour dots,

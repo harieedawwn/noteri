@@ -16,7 +16,7 @@ object StatusColors {
 
 /** Tile colours of the settings groups (folder fronts reused so the tiles match the app's palette). */
 object SettingsTiles {
-    val write = Color(0xFF2F4FD0)
+    val write = Color(0xFF243BB2)
     val look = FolderColors.all[0].front
     val library = FolderColors.all[1].front
     val today = FolderColors.all[7].front
