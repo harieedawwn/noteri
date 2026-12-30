@@ -20,7 +20,8 @@ covers lead. No motion. The editor, text documents and calibration keep the plai
 - `DeskInk.of(accent, tone, level)` derives both pigments from the current accent in OKLCH. `turn()` sends the edge pigment to the nearest
   light hue (turquoise for cool accents, yellow for warm ones), at most 48°. Every palette and the pure-hue slider get their own ink.
 - `NoteriColors.on(ink)`: `ink2` keeps its plain-desk contrast on the densest ink (in Dịu it may at most reach the main text colour), accent and
-  danger keep 4.5:1, `surface2` leans to the ink hue. Main text loses some of its surplus, lowest values: about 10:1 (Sáng, Nhẹ), 8:1 (Sáng, Rõ), 6:1 (Dịu, Rõ).
+  danger keep 4.5:1, `surface2` leans to the ink hue. Main text gives up surplus; on the densest ink it still has
+  about 10:1 / 8:1 (Sáng Nhẹ / Rõ), 6.7:1 / 5.6:1 (Dịu), 12.6:1 / 10:1 (Tối).
 - `DeskInk.PEAKS` are the corners of the mask values that occur together; update them when the art changes (`P42LookTest` compares).
 
 ## Drawing
