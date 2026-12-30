@@ -53,6 +53,7 @@ class AgendaWidget : NoteriWidget<AgendaData>() {
     override fun Draw(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: AgendaData) {
         val size = LocalSize.current; val s = style.textScale
         val narrow = size.w < NARROW
+        val title = if (size.w < TINY) "${d.day.dayOfMonth}/${d.day.monthValue}" else dayTitle(d.day, narrow)
         val head = if (size.h < SHORT) HEAD_SHORT else HEAD
         val free = size.h - head - EDGE
         val each = maxOf(rowDp(WidgetType.BODY, s) + LINE_GAP, LINE_MIN)
@@ -63,11 +64,11 @@ class AgendaWidget : NoteriWidget<AgendaData>() {
             Column(GlanceModifier.fillMaxSize().padding(horizontal = WidgetDims.d10).padding(top = Space.xs)) {
                 Row(GlanceModifier.fillMaxWidth().height(head.dp), verticalAlignment = Alignment.CenterVertically) {
                     val own = d.dayColor?.let { DayColors.all.getOrNull(it) }
-                    val title = GlanceModifier.clickable(actionStartActivity(WidgetIntents.link(context, "noteri://today")))
+                    val open = GlanceModifier.clickable(actionStartActivity(WidgetIntents.link(context, "noteri://today")))
                     Box(GlanceModifier.defaultWeight()) {
-                        if (own != null) Box(title.cornerRadius(WidgetDims.d9).background(fixed(own)).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2)) {
-                            Text(dayTitle(d.day, narrow), style = bold(fixed(vn.noteri.core.design.onDayColor(own)), WidgetType.TITLE, s), maxLines = 1)
-                        } else Text(dayTitle(d.day, narrow), title, bold(pal.textP(), WidgetType.TITLE, s), maxLines = 1)
+                        if (own != null) Box(open.cornerRadius(WidgetDims.d9).background(fixed(own)).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2)) {
+                            Text(title, style = bold(fixed(vn.noteri.core.design.onDayColor(own)), WidgetType.TITLE, s), maxLines = 1)
+                        } else Text(title, open, bold(pal.textP(), WidgetType.TITLE, s), maxLines = 1)
                     }
                     Box(GlanceModifier.size(if (narrow) WidgetDims.d26 else WidgetDims.d40, head.dp).clickable(actionStartActivity(WidgetIntents.day(context, d.day))), Alignment.CenterEnd) {
                         Box(GlanceModifier.size(WidgetDims.d22).cornerRadius(WidgetDims.d14).background(pal.accentP()), Alignment.Center) { WidgetGlyph(NoteriIcons.Plus, pal.onAccentP(), WidgetDims.d14, context.getString(R.string.widget_agenda_add)) }
@@ -119,6 +120,7 @@ class AgendaWidget : NoteriWidget<AgendaData>() {
 
     private companion object {
         const val NARROW = 190f
+        const val TINY = 130f
         const val SHORT = 130f
         const val HEAD = 32f
         const val HEAD_SHORT = 26f

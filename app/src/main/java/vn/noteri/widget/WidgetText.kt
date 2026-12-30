@@ -17,8 +17,8 @@ import java.time.LocalDate
 
 /** Widget text sizes (sp). Small on purpose: a widget is read at arm's length for its content, so words win over headings. */
 internal object WidgetType {
-    const val TITLE = 13f
-    const val BODY = 12f
+    const val TITLE = 12.5f
+    const val BODY = 11.5f
     const val SMALL = 10f
     const val MICRO = 8.5f
     /** Height of one text row over its size, font padding included. */

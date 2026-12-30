@@ -121,11 +121,14 @@ class P41WidgetTest {
     /** A page of physics: heading, a wave, a formula. */
     private fun lesson(): android.graphics.Bitmap {
         val w = vn.noteri.feature.editor.canvas.PageLayout.PAGE_W; val h = w / Paper().aspect
-        fun wave(id: Long, argb: Int, amp: Float, y: Float) = vn.noteri.core.model.InkStroke(id, vn.noteri.core.model.InkTool.PEN, argb, 5f,
-            FloatArray(120 * 3) { i -> val t = i / 3; when (i % 3) { 0 -> 60f + t * 4f; 1 -> y + amp * kotlin.math.sin(t / 9f); else -> t * 8f } })
+        // Short straight strokes: the off-device renderer fills one long curved stroke like a shape.
+        fun wave(id: Long, argb: Int, amp: Float) = List(110) { n ->
+            fun y(k: Int) = 300f + amp * kotlin.math.sin(k / 9f)
+            vn.noteri.core.model.InkStroke(id + n, vn.noteri.core.model.InkTool.PEN, argb, 5f, floatArrayOf(60f + n * 4.3f, y(n), 0f, 60f + (n + 1) * 4.3f, y(n + 1), 0f))
+        }
         fun text(id: Long, y: Float, s: String, size: Float, argb: Int) = vn.noteri.feature.editor.objects.TextBox(id, vn.noteri.feature.editor.objects.Frame(56f, y, 490f, size * 1.6f), s, argb, size)
         return vn.noteri.feature.editor.canvas.PageRenderer().renderBitmap(Paper(PaperStyle.LINED, colorIndex = 1), w, h,
-            listOf(wave(1, 0xFF2F4FD0.toInt(), 52f, 300f), wave(2, 0xFFC2412D.toInt(), 28f, 300f)), 700, withPaper = true,
+            wave(100, 0xFF2F4FD0.toInt(), 52f) + wave(400, 0xFFC2412D.toInt(), 28f), 700, withPaper = true,
             objects = listOf(text(11, 70f, "Dao động điều hoà", 46f, 0xFF1E2433.toInt()), text(12, 430f, "x = A cos(ωt + φ)", 42f, 0xFFC2412D.toInt()), text(13, 520f, "Chu kì T = 2π / ω", 34f, 0xFF1E2433.toInt()), text(14, 590f, "Tần số f = 1 / T", 34f, 0xFF1E2433.toInt())))
     }
 
