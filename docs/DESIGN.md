@@ -5,7 +5,7 @@
 - Editor dock (any edge or floating, moved by its grip): Con trỏ, favourite pens, Tẩy, Chữ, Ảnh, Giấy note, Sơ đồ tư duy. No "Bút dạ". New pages open in cursor
   mode with the compact dock. Popups use theme ink colours (never hardcoded black).
 - Settings home is a live bento of tiles (docs/spec/v3/settings-themes.md, artboard SettingsV3); no phone-style list.
-- Modes: Sáng, Dịu, Tối, Theo máy; 12 unnamed palettes with light "bonus" desk patterns + a pure-hue slider.
+- Modes: Sáng, Dịu, Tối, Theo máy; 12 unnamed palettes + a pure-hue slider; behind them an ink wash (docs/spec/v6/look.md).
 - Highlighter composites over everything on the page (multiply on light, screen on dark) and under pen ink.
 - Library on phones: 2 columns by default; titles up to 2 lines; untitled pages show a date-time title.
 - Launcher icon art ≈ 58% of the tile (scale 0.92). Intro and transitions: docs/spec/v3/motion.md.
@@ -46,7 +46,7 @@ The user's words: giống app xịn như Apple Music, nhìn expensive, gọn, b�
 
 ## Tokens
 Light: bg #F7F5F0 · surface #FFFFFF · surface2 #EDEAE4 · ink #16181D · ink2 #60646D (was #6B6F78: 4.2:1 on surface2, P23 contrast test) · line ink@8% ·
-accent #2F4FD0 / on #FFFFFF · material rgba(255,255,255,.74) · danger #B93B28 (was #C2412D: 4.3:1 on surface2).
+accent #243BB2 (SignatureBlue) / on #FFFFFF · material rgba(255,255,255,.74) · danger #B93B28 (was #C2412D: 4.3:1 on surface2).
 Dark (first-class, Apple Music-like): bg #0D0E11 · surface #17191E · surface2 #22242A · ink #F2F0EC · ink2 #9A9DA6 ·
 line white@8% · accent #8EA4FF / on #0E1430 · material rgba(30,32,38,.72). Dark: no shadows; page thumbnails keep
 their paper colours (pages are paper, not UI).
