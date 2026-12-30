@@ -14,11 +14,6 @@ import vn.noteri.widget.Urgency
 import vn.noteri.widget.WidgetData
 import vn.noteri.widget.WidgetGrid
 import vn.noteri.widget.WidgetKind
-import vn.noteri.widget.cellSize
-import vn.noteri.widget.cols
-import vn.noteri.widget.grow
-import vn.noteri.widget.heatFill
-import vn.noteri.widget.rows
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,20 +22,6 @@ import java.time.ZoneId
 class P34WidgetTest {
     private val today = LocalDate.of(2026, 12, 5)
     private val res = File("src/main/res")
-
-    @Test fun launcherCellsRoundTrip() {
-        for (c in 1..5) for (r in 1..5) {
-            val s = cellSize(c, r)
-            assertEquals(c, s.cols); assertEquals(r, s.rows)
-        }
-    }
-
-    @Test fun textGrowsWithTheBoxButIsCapped() {
-        assertEquals(1f, cellSize(2, 2).grow(110f, 110f), 0.001f)
-        assertTrue(cellSize(4, 4).grow(110f, 110f) > 1f)
-        assertEquals(1.6f, cellSize(5, 5).grow(40f, 40f), 0.001f)
-        assertEquals(1f, cellSize(1, 1).grow(110f, 110f), 0.001f)
-    }
 
     @Test fun urgencyByDays() {
         assertEquals(Urgency.PAST, Urgency.of(-1))
@@ -78,12 +59,21 @@ class P34WidgetTest {
         assertEquals(Heat.NONE, WidgetGrid.week(today, today, marks, emptyMap(), attention = false).first { it.date == d }.heat)
     }
 
-    @Test fun heatFillIsTheDayColourAtTheHeatAlpha() {
-        val cell = DayCell(today, true, false, null, emptyList(), Heat.MEDIUM)
-        val f = heatFill(cell, null, Color.Blue)!!
-        assertEquals(Heat.MEDIUM.alpha, f.alpha, 0.01f)
-        assertEquals(Color.Red, heatFill(DayCell(today, true, false, null, emptyList()), Color.Red, Color.Blue))
-        assertEquals(null, heatFill(DayCell(today, true, false, null, emptyList()), null, Color.Blue))
+    @Test fun theUsersColourAlwaysWins() {
+        val blue = Color.Blue
+        fun cell(color: Int?, heat: Heat) = DayCell(today, true, false, color, emptyList(), heat)
+        for (h in Heat.entries) assertEquals("orange stays orange, $h", vn.noteri.core.design.DayColors.all[4], vn.noteri.widget.dayFill(cell(4, h), blue))
+        assertEquals(Heat.MEDIUM.alpha, vn.noteri.widget.dayFill(cell(null, Heat.MEDIUM), blue)!!.alpha, 0.01f)
+        assertEquals(null, vn.noteri.widget.dayFill(cell(null, Heat.NONE), blue))
+    }
+
+    /** Glance drops the children of a row or column after the tenth without a word: the week once lost its weekend that way. */
+    @Test fun timetableShowsWhatIsLeftOfTheDay() {
+        val slots = (0 until 8).map { vn.noteri.core.data.today.TimetableSlot(it.toLong(), today.dayOfWeek.value, 420 + it * 50, 465 + it * 50, "Tiết ${it + 1}", null, 0) }
+        val lines = vn.noteri.widget.TimetableLines.of(slots, today, 420 + 3 * 50 + 5)
+        assertEquals(listOf("Tiết 4", "Tiết 5", "Tiết 6"), vn.noteri.widget.TimetableLines.visible(lines, 575, 3).map { it.slot.subject })
+        assertEquals(8, vn.noteri.widget.TimetableLines.visible(lines, 575, 9).size)
+        assertEquals("a long day that is over still fills the box", 3, vn.noteri.widget.TimetableLines.visible(lines, 1200, 3).size)
     }
 
     @Test fun noWidgetCapsItsResize() {
@@ -104,12 +94,4 @@ class P34WidgetTest {
         for (t in bodies) assertFalse("RemoteViews cannot inflate a plain View", Regex("<View[\\s/>]").containsMatchIn(t))
     }
 
-    @Test fun glanceWidgetsUseResponsiveSizes() {
-        val src = File("src/main/java/vn/noteri/widget")
-        for (f in listOf("Agenda", "Countdown", "Folder", "MiniCalendar", "Month", "QuickNote", "Timetable", "Week")) {
-            val t = File(src, "${f}Widget.kt").readText()
-            assertTrue("$f reads its size", t.contains("responsive(") && t.contains("LocalSize.current"))
-        }
-        assertNotNull(File(src, "PageWidget.kt").readText().takeIf { it.contains("SizeMode.Exact") })
-    }
 }

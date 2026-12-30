@@ -50,6 +50,11 @@ class P38ScreenshotTest {
 
     @Test fun bottom() = shot("1_bottom")
     @Test fun topDark() = shot("2_top_dark", dark = true, h = at(DockPos.TOP))
+    @Test fun largeDock() {
+        val h = P38Harness(P38Harness.ui())
+        rule.setContent { val ui by h.state.collectAsState(); NoteriTheme(dark = false) { androidx.compose.runtime.CompositionLocalProvider(vn.noteri.core.design.LocalUiPrefs provides vn.noteri.core.design.UiPrefs(dockSize = 2)) { h.Content(ui) } } }
+        rule.waitForIdle(); rule.onRoot().captureRoboImage("build/outputs/roborazzi/p38_21_large_dock.png")
+    }
     @Test fun left() = shot("3_left", h = at(-1))
     @Test fun rightDark() = shot("4_right_dark", dark = true, h = at(1))
     @Test fun floating() = shot("5_float", h = at(DockPos.FLOAT))

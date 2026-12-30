@@ -2,6 +2,11 @@ package vn.noteri
 
 import android.content.Context
 import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,12 +22,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.glance.GlanceId
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.compose
-import androidx.glance.appwidget.provideContent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -38,7 +39,18 @@ import vn.noteri.core.design.FolderIcons
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperStyle
+import vn.noteri.feature.notes.NoteBrief
+import vn.noteri.feature.notes.NoteLine
+import vn.noteri.widget.AgendaData
 import vn.noteri.widget.AgendaLine
+import vn.noteri.widget.FolderData
+import vn.noteri.widget.MiniData
+import vn.noteri.widget.NoteriWidget
+import vn.noteri.widget.PageData
+import vn.noteri.widget.PageWidget
+import vn.noteri.widget.StickyWidget
+import vn.noteri.widget.StillWidget
+import vn.noteri.widget.TimetableData
 import vn.noteri.widget.AgendaSections
 import vn.noteri.widget.AgendaWidget
 import vn.noteri.widget.CountdownData
@@ -68,13 +80,6 @@ class P41WidgetTest {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val day: LocalDate = LocalDate.now()
     private val style = WidgetStyle()
-    private val pal = WidgetPalette.of(style)
-    private val clear = style.copy(bg = vn.noteri.widget.WidgetBg.TRANSPARENT)
-
-    private class Probe(val at: DpSize, val body: @Composable () -> Unit) : GlanceAppWidget() {
-        override val sizeMode = SizeMode.Responsive(setOf(at))
-        override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent { body() }
-    }
 
     private val marks = listOf(DayMark(day.plusDays(2).toString(), 1, null), DayMark(day.minusDays(3).toString(), 4, null), DayMark(day.plusDays(5).toString(), 0, "Kiểm tra Lý", true)).associateBy { it.date }
     private val labels = mapOf(
@@ -89,46 +94,65 @@ class P41WidgetTest {
     private val slots = listOf(Triple("Toán", 7 * 60, 0), Triple("Vật lý", 8 * 60 + 45, 1), Triple("Ngữ văn", 9 * 60 + 45, 3), Triple("Tiếng Anh", 13 * 60, 4))
         .mapIndexed { i, (n, s, col) -> TimetableSlot(i.toLong(), day.dayOfWeek.value, s, s + 45, n, "Phòng ${201 + i}", col) }
 
-    @Composable private fun Body(k: WidgetKind) {
+    private val notes = listOf(
+        NoteBrief("n1", listOf(NoteLine("Mua giấy A4 và bút chì 2B"), NoteLine("hỏi bìa cứng", false)), 5, 0), NoteBrief("n2", listOf(NoteLine("Công thức lượng giác cần thuộc: sin 2a, cos 2a, tan 2a")), 3, 0),
+        NoteBrief("n3", listOf(NoteLine("Hỏi cô bài 7 trang 52")), 4, 0), NoteBrief("n4", listOf(NoteLine("Ý tưởng mở bài: con sông tuổi thơ")), 2, 0))
+    private val todo = NoteBrief("n5", listOf(NoteLine("Chuẩn bị kiểm tra Lý"), NoteLine("Đề cương chương 3", true), NoteLine("Bài tập dao động", false), NoteLine("Máy tính, pin mới", false), NoteLine("Ngủ sớm", false)), 5, 0)
+
+    private suspend fun views(k: WidgetKind, box: DpSize): RemoteViews {
         val month = YearMonth.from(day)
-        when (k) {
-            WidgetKind.AGENDA -> AgendaWidget().Content(ctx, style, pal, sections)
-            WidgetKind.COUNTDOWN -> CountdownWidget().Content(ctx, 1, style, pal, CountdownData(12, "Thi học kì 1", day.plusDays(12)))
-            WidgetKind.FOLDER -> FolderWidget().Content(ctx, 1, clear, WidgetPalette.of(clear), FolderWidget.Info("f", "Hoá học 12", 1, FolderIcons.suggest("Hoá", 1).first().index))
-            WidgetKind.QUICK -> QuickNoteWidget().Content(ctx, style, pal, null, null)
-            WidgetKind.TIMETABLE -> TimetableWidget().Content(ctx, style, pal, TimetableLines.of(slots, day, 9 * 60), 9 * 60)
-            WidgetKind.MINI -> MiniCalendarWidget().Content(ctx, style, pal, day, WidgetGrid.month(month, day, marks, emptyMap(), 0, true, true))
-            WidgetKind.WEEK -> WeekWidget().Content(ctx, style, pal, WidgetGrid.week(day, day, marks, labels, true, true, 6))
-            WidgetKind.MONTH -> MonthWidget().Content(ctx, style, pal, MonthData(month, WidgetGrid.month(month, day, marks, labels, monday = true, attention = true, maxLabels = 8), emptyList()))
-            WidgetKind.PAGE, WidgetKind.STICKY -> Unit
+        suspend fun <D> of(w: NoteriWidget<D>, d: D, st: WidgetStyle = style) = StillWidget(w, NoteriWidget.Shown(st, WidgetPalette.of(w.paletteStyle(st)), d)).compose(ctx, size = box)
+        return when (k) {
+            WidgetKind.AGENDA -> of(AgendaWidget(), AgendaData(sections, day, 5))
+            WidgetKind.COUNTDOWN -> of(CountdownWidget(), CountdownData(12, "Thi học kì 1", day.plusDays(12)))
+            WidgetKind.FOLDER -> of(FolderWidget(), FolderData("f", "Hoá học 12", 1, FolderIcons.suggest("Hoá", 1).first().index))
+            WidgetKind.QUICK -> of(QuickNoteWidget(), notes)
+            WidgetKind.TIMETABLE -> of(TimetableWidget(), TimetableData(TimetableLines.of(slots, day, 9 * 60), 9 * 60, day))
+            WidgetKind.MINI -> of(MiniCalendarWidget(), MiniData(day, WidgetGrid.month(month, day, marks, emptyMap(), 0, true, true), labels[day].orEmpty()))
+            WidgetKind.WEEK -> of(WeekWidget(), WidgetGrid.week(day, day, marks, labels, true, true, 7))
+            WidgetKind.MONTH -> of(MonthWidget(), MonthData(month, WidgetGrid.month(month, day, marks, labels, monday = true, attention = true, maxLabels = 7), listOf("Còn 5 ngày: Kiểm tra Lý")))
+            WidgetKind.STICKY -> of(StickyWidget(), PageData(note = todo))
+            WidgetKind.PAGE -> of(PageWidget(), PageData())
         }
     }
 
-    /** [cell] = the breakpoint Glance lays out for; [box] = the space the launcher gives it. */
-    @Composable private fun Real(k: WidgetKind, cell: DpSize, box: DpSize = cell) = AndroidView({ c ->
-        val views = runBlocking { Probe(cell) { Body(k) }.compose(ctx, size = cell) }
-        FrameLayout(c).also { it.addView(views.apply(c, it)) }
-    }, Modifier.size(box))
+    /** [box] = the space the launcher gives, in dp. */
+    @Composable private fun Real(k: WidgetKind, box: DpSize) = AndroidView({ c -> FrameLayout(c).also { it.addView(runBlocking { views(k, box) }.apply(c, it)) } }, Modifier.size(box))
 
     private fun board(name: String, dark: Boolean, plan: List<Triple<WidgetKind, Int, Int>>) {
         rule.setContent { NoteriTheme(dark = dark) {
             FlowRow(Modifier.fillMaxSize().background(if (dark) Color(0xFF2B3A4F) else Color(0xFFBFD4C8)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for ((k, c, r) in plan) Real(k, vn.noteri.widget.cellSize(c, r))
+                for ((k, w, h) in plan) Real(k, DpSize(w.dp, h.dp))
             }
         } }
         rule.waitForIdle(); rule.onRoot().captureRoboImage("build/outputs/roborazzi/p41_w_$name.png")
     }
 
+    /** Smallest cells, then what common phones give for 2×2 and 4×2. */
     private val small = listOf(
-        Triple(WidgetKind.QUICK, 1, 1), Triple(WidgetKind.COUNTDOWN, 1, 1), Triple(WidgetKind.FOLDER, 1, 1), Triple(WidgetKind.QUICK, 2, 1), Triple(WidgetKind.COUNTDOWN, 2, 1), Triple(WidgetKind.FOLDER, 2, 1),
-        Triple(WidgetKind.QUICK, 2, 2), Triple(WidgetKind.COUNTDOWN, 2, 2), Triple(WidgetKind.FOLDER, 2, 2), Triple(WidgetKind.AGENDA, 2, 2), Triple(WidgetKind.TIMETABLE, 2, 2), Triple(WidgetKind.MINI, 2, 2),
-        Triple(WidgetKind.MINI, 4, 2), Triple(WidgetKind.WEEK, 4, 1), Triple(WidgetKind.WEEK, 4, 2),
+        Triple(WidgetKind.QUICK, 56, 56), Triple(WidgetKind.COUNTDOWN, 56, 56), Triple(WidgetKind.FOLDER, 56, 56), Triple(WidgetKind.FOLDER, 130, 56), Triple(WidgetKind.COUNTDOWN, 150, 56), Triple(WidgetKind.QUICK, 170, 56),
+        Triple(WidgetKind.QUICK, 110, 110), Triple(WidgetKind.COUNTDOWN, 110, 110), Triple(WidgetKind.FOLDER, 110, 110), Triple(WidgetKind.AGENDA, 110, 110), Triple(WidgetKind.TIMETABLE, 110, 110), Triple(WidgetKind.MINI, 110, 110),
+        Triple(WidgetKind.AGENDA, 160, 165), Triple(WidgetKind.TIMETABLE, 160, 165), Triple(WidgetKind.MINI, 160, 165), Triple(WidgetKind.STICKY, 160, 165), Triple(WidgetKind.WEEK, 335, 60), Triple(WidgetKind.WEEK, 335, 110),
     )
     private val large = listOf(
-        Triple(WidgetKind.AGENDA, 4, 3), Triple(WidgetKind.TIMETABLE, 4, 3), Triple(WidgetKind.MONTH, 4, 4), Triple(WidgetKind.QUICK, 4, 2), Triple(WidgetKind.FOLDER, 3, 3), Triple(WidgetKind.COUNTDOWN, 4, 2),
+        Triple(WidgetKind.AGENDA, 335, 165), Triple(WidgetKind.TIMETABLE, 335, 165), Triple(WidgetKind.MINI, 335, 165), Triple(WidgetKind.WEEK, 335, 165), Triple(WidgetKind.QUICK, 335, 165), Triple(WidgetKind.MONTH, 335, 350),
+        Triple(WidgetKind.COUNTDOWN, 160, 165), Triple(WidgetKind.FOLDER, 160, 165), Triple(WidgetKind.QUICK, 160, 215), Triple(WidgetKind.COUNTDOWN, 165, 80), Triple(WidgetKind.COUNTDOWN, 335, 90),
     )
+    /** Pictures for the launcher's widget picker: res/drawable(-night)-nodpi/widget_pv_*.webp, made by tools/widget_previews.sh. */
+    private val shown = mutableStateOf<Triple<WidgetKind, Int, Int>?>(null)
+    private fun picker(night: Boolean) {
+        rule.setContent { shown.value?.let { (k, w, h) -> androidx.compose.runtime.key(k) { Box(Modifier.testTag("pv")) { Real(k, DpSize(w.dp, h.dp)) } } } }
+        val sizes = mapOf(WidgetKind.MONTH to (320 to 300), WidgetKind.COUNTDOWN to (160 to 160), WidgetKind.FOLDER to (160 to 160), WidgetKind.STICKY to (160 to 160), WidgetKind.AGENDA to (160 to 160))
+        for (k in WidgetKind.entries) if (k != WidgetKind.PAGE) {
+            val (w, h) = sizes[k] ?: (320 to 150)
+            shown.value = Triple(k, w, h); rule.waitForIdle()
+            rule.onNodeWithTag("pv").captureRoboImage("build/outputs/roborazzi/pv_${k.name.lowercase()}${if (night) "_night" else ""}.png")
+        }
+    }
+    @Test fun pickerDay() = picker(false)
+    @Test @Config(qualifiers = "w360dp-h900dp-night-xxhdpi") fun pickerNight() = picker(true)
     @Test fun smallLight() = board("1_small", false, small)
     @Test @Config(qualifiers = "w360dp-h900dp-night-xxhdpi") fun smallDark() = board("2_small_dark", true, small)
-    @Test @Config(qualifiers = "w360dp-h1300dp-xhdpi") fun largeLight() = board("3_large", false, large)
-    @Test @Config(qualifiers = "w360dp-h1300dp-night-xhdpi") fun largeDark() = board("4_large_dark", true, large)
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi") fun largeLight() = board("3_large", false, large)
+    @Test @Config(qualifiers = "w360dp-h1700dp-night-xhdpi") fun largeDark() = board("4_large_dark", true, large)
 }

@@ -1,5 +1,6 @@
 package vn.noteri.feature.library.thumbs
 
+import kotlinx.coroutines.launch
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -27,8 +28,19 @@ import java.io.File
  * editor closes. Docs without a cached cover are rendered once on first show; empty pages use [PaperThumbnails].
  */
 class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
+    private val notes = android.util.LruCache<String, Pair<Long, List<vn.noteri.feature.notes.NoteLine>>>(NOTES)
+
+    override fun note(doc: Doc): List<vn.noteri.feature.notes.NoteLine>? {
+        notes.get(doc.id)?.let { if (it.first == doc.updatedAt) return it.second }
+        if (!c.notes.isTyped(doc.id)) return null
+        return vn.noteri.feature.notes.NoteText.lines(c.notes.readNow(doc.id).trimEnd()).also { notes.put(doc.id, doc.updatedAt to it) }
+    }
+
+    override fun toggleNote(doc: Doc, line: Int) { c.appScope.launch { c.notes.toggle(doc.id, line) } }
+
     @Composable
     override fun Thumbnail(doc: Doc, modifier: Modifier) {
+        if (doc.kind == DocKind.NOTE && c.notes.isTyped(doc.id)) return PaperThumbnails.Thumbnail(doc, modifier)
         if (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE) return PdfThumbnails.Thumbnail(c, doc, modifier)
         if (doc.kind == DocKind.TEXT) return vn.noteri.feature.text.TextCover.Thumbnail(c, doc, modifier)
         if (doc.kind != DocKind.NOTEBOOK && doc.kind != DocKind.NOTE) return PaperThumbnails.Thumbnail(doc, modifier)
@@ -40,6 +52,7 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
 
     companion object {
         private const val WIDTH_PX = 480
+        private const val NOTES = 200
         private const val QUALITY = 88
 
         fun file(c: AppContainer, docId: String) = File(c.context.filesDir, "thumbs/$docId.webp")

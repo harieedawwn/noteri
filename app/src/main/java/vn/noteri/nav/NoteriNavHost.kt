@@ -39,7 +39,9 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
     val container = (LocalContext.current.applicationContext as App).container
     // One instance for the whole graph: undo state and filters are shared by the library, folder and search screens.
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
-    val openDoc: (String) -> Unit = { if (nav.openOnce(Route.Editor(it))) UiSound.Open.play() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val openDoc: (String) -> Unit = { if (container.library.kindNow(it) == vn.noteri.core.model.DocKind.NOTE && container.notes.isTyped(it)) vn.noteri.feature.capture.QuickCapture.openFromApp(ctx, it)
+        else if (nav.openOnce(Route.Editor(it))) UiSound.Open.play() }
     val openFolder: (String?) -> Unit = { nav.navigate(Route.FolderView(it)) }
     val back = rememberSystemBack()
     CloseSoundOnPop(nav)
@@ -81,6 +83,10 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
                     when (kind) {
                         null -> Unit
                         vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) }, onOpenDoc = { nav.openLinked(args, it) })
+                        // Search, links and older shortcuts still come through here: show the card and drop this screen.
+                        vn.noteri.core.model.DocKind.NOTE if container.notes.isTyped(args.docId) -> androidx.compose.runtime.LaunchedEffect(e) {
+                            nav.popOwn(e); vn.noteri.feature.capture.QuickCapture.openFromApp(ctx, args.docId)
+                        }
                         else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) }, onOpenDoc = { nav.openLinked(args, it) })
                     }
                 }

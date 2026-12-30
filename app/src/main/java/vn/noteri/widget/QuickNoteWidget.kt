@@ -1,132 +1,153 @@
 package vn.noteri.widget
 
-import vn.noteri.core.design.NoteriIcons
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.DpSize
-import androidx.glance.GlanceId
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
-import kotlinx.coroutines.flow.first
+import java.time.LocalDate
 import vn.noteri.R
+import vn.noteri.core.design.InkColors
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.PaperColors
+import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.WidgetDims
 import vn.noteri.feature.capture.QuickCapture
-import java.time.LocalDate
+import vn.noteri.feature.notes.NoteBrief
+import vn.noteri.feature.notes.NoteLine
 
-/** "Ghi nhanh": write / record / add a to-do in one tap, plus the latest quick note when there is room. */
-class QuickNoteWidget : GlanceAppWidget() {
-    override val sizeMode = responsive(1 to 1, 2 to 1, 2 to 2, 4 to 2, 4 to 3)
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val c = context.container
-        val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val style = c.widgetStyles.get(wid)
-        val (w, h) = WidgetSizes.of(context, wid)
-        val dm = context.resources.displayMetrics
-        // The newest document of the "Ghi nhanh" folder, drawn like the page widget so it is sharp at any size.
-        val latest = if (w >= LATEST_MIN_DP) runCatching {
-            val folder = c.library.folders.first().firstOrNull { it.parentId == null && it.name == context.getString(R.string.capture_folder) }
-            val doc = folder?.let { f -> c.library.docs.first().filter { it.folderId == f.id && it.deletedAt == null }.maxByOrNull { it.updatedAt } }
-            doc?.let { PageBitmaps.load(c, wid, it.id, 0, (w / 2 * dm.density).toInt(), (h * dm.density).toInt(), WidgetBitmapSize.budget(dm.widthPixels, dm.heightPixels, 3))?.bitmap to it.id }
-        }.getOrNull() else null
-        val pal = context.widgetPalette(style)
-        provideContent { Content(context, style, pal, latest?.first, latest?.second) }
-    }
+/** "Ghi nhanh": one tap to write, record or add a to-do, and the words of the latest quick notes next to it. */
+class QuickNoteWidget : NoteriWidget<List<NoteBrief>>() {
+    override suspend fun load(context: Context, wid: Int, style: WidgetStyle, box: DpSize): List<NoteBrief> =
+        if (box.w < LIST_MIN_W && box.h < LIST_MIN_H) emptyList() else runCatching { context.container.notes.latest(MAX_NOTES) }.getOrDefault(emptyList())
 
     @Composable
-    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, latest: Bitmap?, latestId: String?) {
-        val size = LocalSize.current
-        val g = size.grow(BASE, BASE) * style.textScale
-        val write = QuickCapture.intent(context)
+    override fun Draw(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: List<NoteBrief>) {
+        val size = LocalSize.current; val s = style.textScale
         WidgetFrame(style, pal) {
             when {
-                size.cols <= 1 -> Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity(write)), Alignment.Center) {
-                    WidgetGlyph(NoteriIcons.Edit, pal.accentP(), WidgetDims.d28, context.getString(R.string.widget_quick))
+                size.w < SMALL && size.h < SMALL -> Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity(QuickCapture.intent(context))), Alignment.Center) {
+                    WidgetGlyph(NoteriIcons.Edit, pal.accentP(), WidgetDims.d26, context.getString(R.string.widget_quick))
                 }
-                size.rows <= 1 -> Row(GlanceModifier.fillMaxSize().padding(horizontal = Space.m).clickable(actionStartActivity(write)), verticalAlignment = Alignment.CenterVertically) {
-                    WidgetGlyph(NoteriIcons.Edit, pal.accentP(), WidgetDims.d22)
+                size.h < SMALL -> Row(GlanceModifier.fillMaxSize().padding(WidgetDims.d6), verticalAlignment = Alignment.CenterVertically) {
+                    Write(context, pal, s, GlanceModifier.defaultWeight().fillMaxHeight(), true)
+                    if (size.w >= LIST_MIN_W) { Small(context, pal, NoteriIcons.Mic, R.string.widget_quick_record, record(context)); Small(context, pal, NoteriIcons.CheckBox, R.string.widget_quick_todo, todo(context)) }
+                }
+                size.w >= LIST_MIN_W -> Row(GlanceModifier.fillMaxSize().padding(Space.s)) {
+                    Column(GlanceModifier.width(SIDE).fillMaxHeight()) { Tools(context, pal, s) }
                     Spacer(GlanceModifier.width(Space.s))
-                    Text(context.getString(R.string.widget_quick_hint), GlanceModifier.defaultWeight(), textStyle(pal.textP(), 13f, g, FontWeight.Medium), maxLines = 1)
+                    Notes(context, pal, s, d, size.h - 16f, GlanceModifier.defaultWeight().fillMaxHeight())
                 }
-                else -> Body(context, pal, size, g, latest, latestId)
+                size.h >= LIST_MIN_H && d.isNotEmpty() -> Column(GlanceModifier.fillMaxSize().padding(Space.s)) {
+                    Row(GlanceModifier.fillMaxWidth().height(WidgetDims.d40)) {
+                        Write(context, pal, s, GlanceModifier.defaultWeight().fillMaxHeight(), false)
+                        Small(context, pal, NoteriIcons.Mic, R.string.widget_quick_record, record(context))
+                        Small(context, pal, NoteriIcons.CheckBox, R.string.widget_quick_todo, todo(context))
+                    }
+                    Notes(context, pal, s, d, size.h - 16f - 44f, GlanceModifier.fillMaxWidth().defaultWeight().padding(top = Space.xs))
+                }
+                else -> Column(GlanceModifier.fillMaxSize().padding(Space.s)) { Tools(context, pal, s) }
             }
+        }
+    }
+
+    private fun record(c: Context) = WidgetIntents.link(c, "noteri://record")
+    private fun todo(c: Context) = WidgetIntents.day(c, LocalDate.now())
+
+    /** The big button over the two small ones. */
+    @Composable
+    private fun androidx.glance.layout.ColumnScope.Tools(context: Context, pal: WidgetPalette, s: Float) {
+        Write(context, pal, s, GlanceModifier.fillMaxWidth().defaultWeight(), false)
+        Row(GlanceModifier.fillMaxWidth().height(WidgetDims.d40).padding(top = Space.xs)) {
+            Box(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetDims.d14).background(pal.lineP()).clickable(actionStartActivity(record(context))), Alignment.Center) { WidgetGlyph(NoteriIcons.Mic, pal.textP(), WidgetDims.d18, context.getString(R.string.widget_quick_record)) }
+            Spacer(GlanceModifier.width(Space.xs))
+            Box(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetDims.d14).background(pal.lineP()).clickable(actionStartActivity(todo(context))), Alignment.Center) { WidgetGlyph(NoteriIcons.CheckBox, pal.textP(), WidgetDims.d18, context.getString(R.string.widget_quick_todo)) }
         }
     }
 
     @Composable
-    private fun Body(context: Context, pal: WidgetPalette, size: DpSize, g: Float, latest: Bitmap?, latestId: String?) {
-        val wide = size.cols >= 4
-        Row(GlanceModifier.fillMaxSize().padding(Space.s)) {
-            Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
-                Box(GlanceModifier.fillMaxWidth().defaultWeight().cornerRadius(WidgetDims.d18).background(pal.accentP())
-                    .clickable(actionStartActivity(QuickCapture.intent(context))), Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        WidgetGlyph(NoteriIcons.Edit, pal.onAccentP(), if (size.rows >= 3) WidgetDims.d40 else WidgetDims.d26)
-                        Text(context.getString(R.string.widget_quick), GlanceModifier.padding(top = WidgetDims.d2), textStyle(pal.onAccentP(), 13f, g, FontWeight.Bold), maxLines = 1)
-                    }
-                }
-                Spacer(GlanceModifier.size(Space.xs))
-                Row(GlanceModifier.fillMaxWidth()) {
-                    Action(NoteriIcons.Mic, context.getString(R.string.widget_quick_record), WidgetIntents.link(context, "noteri://record"), pal, g, GlanceModifier.defaultWeight())
-                    Spacer(GlanceModifier.width(Space.xs))
-                    Action(NoteriIcons.CheckBox, context.getString(R.string.widget_quick_todo), WidgetIntents.day(context, LocalDate.now()), pal, g, GlanceModifier.defaultWeight())
-                }
-            }
-            if (wide) {
-                Spacer(GlanceModifier.width(Space.s))
-                Box(GlanceModifier.defaultWeight().fillMaxHeight().cornerRadius(WidgetDims.d18).background(pal.lineP()), Alignment.Center) {
-                    if (latest != null && latestId != null) {
-                        Image(ImageProvider(latest), context.getString(R.string.widget_quick_latest), GlanceModifier.fillMaxSize().clickable(actionStartActivity(WidgetIntents.doc(context, latestId, 0))), ContentScale.Fit)
-                    } else {
-                        Text(context.getString(R.string.widget_quick_latest), GlanceModifier.padding(Space.s), textStyle(pal.text2P(), 11f, g).copy(textAlign = TextAlign.Center))
-                    }
-                }
-            }
+    private fun Write(context: Context, pal: WidgetPalette, s: Float, m: GlanceModifier, row: Boolean) {
+        Box(m.cornerRadius(WidgetDims.d14).background(pal.accentP()).clickable(actionStartActivity(QuickCapture.intent(context))), Alignment.Center) {
+            if (row) Row(verticalAlignment = Alignment.CenterVertically) {
+                WidgetGlyph(NoteriIcons.Edit, pal.onAccentP(), WidgetDims.d18); Spacer(GlanceModifier.width(WidgetDims.d6))
+                Text(context.getString(R.string.widget_quick), style = bold(pal.onAccentP(), WidgetType.BODY, s), maxLines = 1)
+            } else WidgetGlyph(NoteriIcons.Edit, pal.onAccentP(), WidgetDims.d22, context.getString(R.string.widget_quick))
         }
     }
 
     @Composable
-    private fun Action(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, intent: Intent, pal: WidgetPalette, g: Float, modifier: GlanceModifier) {
-        Box(modifier.cornerRadius(WidgetDims.d18).background(pal.lineP()).padding(vertical = WidgetDims.d6).clickable(actionStartActivity(intent)), Alignment.Center) {
-            // An icon and a word do not fit half of a small widget side by side: the word goes under the icon.
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                WidgetGlyph(icon, pal.accentP(), WidgetDims.d22)
-                Text(label, style = textStyle(pal.textP(), 10f, g, FontWeight.Medium), maxLines = 1)
+    private fun Small(context: Context, pal: WidgetPalette, icon: ImageVector, label: Int, intent: Intent) {
+        Box(GlanceModifier.width(WidgetDims.d44).fillMaxHeight().padding(start = Space.xs)) {
+            Box(GlanceModifier.fillMaxSize().cornerRadius(WidgetDims.d14).background(pal.lineP()).clickable(actionStartActivity(intent)), Alignment.Center) { WidgetGlyph(icon, pal.textP(), WidgetDims.d18, context.getString(label)) }
+        }
+    }
+
+    /** As many notes as fit, each on its own paper colour. */
+    @Composable
+    private fun Notes(context: Context, pal: WidgetPalette, s: Float, notes: List<NoteBrief>, free: Float, m: GlanceModifier) {
+        if (notes.isEmpty()) {
+            Box(m.cornerRadius(WidgetDims.d14).background(pal.lineP()).padding(Space.s).clickable(actionStartActivity(QuickCapture.intent(context))), Alignment.Center) {
+                Text(context.getString(R.string.widget_quick_none), style = textStyle(pal.text2P(), WidgetType.SMALL, s).copy(textAlign = TextAlign.Center), maxLines = 3)
+            }
+            return
+        }
+        val line = rowDp(WidgetType.BODY, s)
+        val rows = fitRows(free, line + PAD * 2 + GAP, notes.size).coerceAtLeast(1)
+        // Few notes get more lines each instead of leaving the box empty.
+        val lines = fitRows(free / rows - PAD * 2 - GAP, line, 4).coerceAtLeast(1)
+        Column(m) {
+            notes.take(rows).forEachIndexed { i, n ->
+                val paper = PaperColors.all.getOrElse(n.color) { PaperColors.yellow }
+                val ink = fixed(if (PaperColors.isDark(n.color)) Color.White else InkColors.all[0])
+                Box(GlanceModifier.fillMaxWidth().padding(top = if (i == 0) Sizes.none else GAP.dp)) {
+                    Box(GlanceModifier.fillMaxWidth().cornerRadius(WidgetDims.d9).background(fixed(paper)).padding(horizontal = Space.s, vertical = PAD.dp).clickable(actionStartActivity(QuickCapture.open(context, n.id)))) {
+                        Text(NoteWords.short(n.lines, lines), style = textStyle(ink, WidgetType.BODY, s), maxLines = lines)
+                    }
+                }
             }
         }
     }
 
-    companion object {
-        const val QUICK_LINK = "noteri://capture"
-        private const val BASE = 110f
-        /** Below this width there is no room for the latest-note preview. */
-        private const val LATEST_MIN_DP = 220
+    private companion object {
+        const val SMALL = 90f
+        const val LIST_MIN_W = 200f
+        const val LIST_MIN_H = 190f
+        const val MAX_NOTES = 8
+        const val PAD = 4f
+        const val GAP = 4f
+        val SIDE = WidgetDims.d72
+    }
+}
+
+/** A note's words for a small box. */
+internal object NoteWords {
+    fun mark(l: NoteLine) = when (l.done) { null -> l.text; true -> "☑ ${l.text}"; false -> "☐ ${l.text}" }
+    /** One line per line when there is room, else joined so nothing is hidden behind an empty half row. */
+    fun short(lines: List<NoteLine>, room: Int): String {
+        val full = lines.filter { it.text.isNotBlank() }
+        return if (full.size <= room) full.joinToString("\n", transform = ::mark) else full.joinToString(" · ", transform = ::mark)
     }
 }

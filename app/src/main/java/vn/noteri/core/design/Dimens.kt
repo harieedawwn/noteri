@@ -28,6 +28,8 @@ object Shapes {
     val field = RoundedCornerShape(12.dp)
     val chip = RoundedCornerShape(16.dp)
     val capsule = RoundedCornerShape(percent = 50)
+    /** A card that floats above the keyboard: all four corners. */
+    val sheetFloating = RoundedCornerShape(24.dp)
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val dialog = RoundedCornerShape(28.dp)
 }

@@ -164,7 +164,7 @@
             android:theme="@style/Theme.Noteri.Peek"
             android:excludeFromRecents="true"
             android:taskAffinity="vn.noteri.android.capture"
-            android:windowSoftInputMode="adjustNothing"
+            android:windowSoftInputMode="adjustResize|stateAlwaysVisible"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale" />
         <service
             android:name=".feature.capture.QuickTileService"

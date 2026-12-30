@@ -92,6 +92,7 @@ fun LibraryOverlays(
     val ov = state.current
     val imageFailed = stringResource(R.string.image_failed)
     val imageImport = rememberImageDocImport(parentId, { state.close(); onOpen(it) }, { state.close(); state.message = imageFailed })
+    val noteCtx = androidx.compose.ui.platform.LocalContext.current
     val openText = vn.noteri.feature.text.rememberTextOpen(parentId, onOpen) { state.message = it }
     val backupAppCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val backup = remember { (backupAppCtx as vn.noteri.App).container.backup }
@@ -114,7 +115,7 @@ fun LibraryOverlays(
             CreateTiles(
                 audioPress = hold.modifier, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
-                onNote = { state.close(); vm.createNote(parentId, onOpen) },
+                onNote = { state.close(); vn.noteri.feature.capture.QuickCapture.openFromApp(noteCtx, folderId = parentId) },
                 onPdf = { state.close(); if (pdfImport != null) pdfImport.pick(parentId) else state.message = soon },
                 onImage = { state.open(Overlay.ImageSource) },
                 onAudio = { state.open(Overlay.Record()) },

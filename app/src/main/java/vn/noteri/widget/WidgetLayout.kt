@@ -9,23 +9,6 @@ import vn.noteri.core.design.FolderColors
 /** Size of a box of [cols]×[rows] launcher cells, using the same rule launchers use (n cells = 70n − 30 dp). */
 internal fun cellSize(cols: Int, rows: Int) = DpSize((CELL * cols - GAP).dp, (CELL * rows - GAP).dp)
 
-/**
- * Breakpoints of a widget, in launcher cells. Glance renders one layout per breakpoint and the launcher picks the
- * largest one that fits the box the user dragged, so [androidx.glance.LocalSize] is always one of these.
- */
-internal fun responsive(vararg colsRows: Pair<Int, Int>) = SizeMode.Responsive(colsRows.map { cellSize(it.first, it.second) }.toSet())
-
-internal val DpSize.cols: Int get() = ((width.value + GAP) / CELL).toInt().coerceAtLeast(1)
-internal val DpSize.rows: Int get() = ((height.value + GAP) / CELL).toInt().coerceAtLeast(1)
-
-/** Text factor that grows with the box (1 at [baseW]×[baseH] dp, at most [max]); multiply it into the widget's own text scale. */
-internal fun DpSize.grow(baseW: Float, baseH: Float, max: Float = GROW_MAX): Float =
-    minOf(width.value / baseW, height.value / baseH).coerceIn(1f, max)
-
-/** Fill of an important day: the day colour (or [accent]) at the strength of its [Heat]; null when it has none. */
-internal fun heatFill(cell: DayCell, base: Color?, accent: Color): Color? =
-    if (cell.heat != Heat.NONE) (base ?: accent).copy(alpha = cell.heat.alpha) else base
-
 /** How close a date is: the colour and fill (0..1) of the countdown card. */
 internal enum class Urgency(val color: Color?, val bar: Float) {
     NEAR(FolderColors.all[0].front, 1f), SOON(FolderColors.all[5].front, 0.6f), FAR(null, 0.25f), PAST(null, 0f);
@@ -47,4 +30,3 @@ internal enum class Urgency(val color: Color?, val bar: Float) {
 
 private const val CELL = 70
 private const val GAP = 30
-private const val GROW_MAX = 1.6f

@@ -69,3 +69,8 @@ Info	info
 Link	link-simple
 Contents	list-dashes
 Sliders	sliders-horizontal
+TextDoc	article
+Notebook	notebook
+Pdf	file-pdf
+NoteBlank	note-blank
+Wave	waveform

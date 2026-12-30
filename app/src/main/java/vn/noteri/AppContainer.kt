@@ -40,6 +40,7 @@ class AppContainer(val context: Context) {
     val links = vn.noteri.core.data.library.LinkIndex(docFiles)
     val inkPrefs = InkPrefs(context)
     val pdf by lazy { PdfRepository(context, db, docFiles) }
+    val notes by lazy { vn.noteri.feature.notes.NoteStore(texts, library) }
     val texts by lazy { vn.noteri.feature.text.TextStore(db, docFiles, library) }
     /** A text file or text shared or opened from another app; the nav host imports it. */
     val incomingText = MutableStateFlow<vn.noteri.feature.text.IncomingText?>(null)

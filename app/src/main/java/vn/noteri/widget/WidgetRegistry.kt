@@ -3,7 +3,6 @@ package vn.noteri.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.updateAll
 import vn.noteri.R
 
@@ -11,7 +10,7 @@ import vn.noteri.R
 enum class Pick { PAGE, NOTE, FOLDER, COUNTDOWN, NONE }
 
 /** One entry per widget type: the Glance widget, its receiver, and which options its config screen shows. */
-enum class WidgetKind(val titleRes: Int, val receiver: Class<*>, val pick: Pick, val calendar: Boolean, val zoomable: Boolean, val make: () -> GlanceAppWidget) {
+enum class WidgetKind(val titleRes: Int, val receiver: Class<*>, val pick: Pick, val calendar: Boolean, val zoomable: Boolean, val make: () -> NoteriWidget<*>) {
     PAGE(R.string.widget_page, PageWidgetReceiver::class.java, Pick.PAGE, false, true, { PageWidget() }),
     STICKY(R.string.widget_sticky, StickyWidgetReceiver::class.java, Pick.NOTE, false, true, { StickyWidget() }),
     MONTH(R.string.widget_month, MonthWidgetReceiver::class.java, Pick.NONE, true, false, { MonthWidget() }),
@@ -38,6 +37,7 @@ object WidgetRegistry {
     fun ids(c: Context, kind: WidgetKind): IntArray = AppWidgetManager.getInstance(c).getAppWidgetIds(kind.component(c))
 
     suspend fun updateAll(c: Context) {
+        WidgetRefresh.bump()
         for (k in kinds) if (ids(c, k).isNotEmpty()) runCatching { k.make().updateAll(c) }
     }
 }

@@ -1,97 +1,93 @@
 package vn.noteri.widget
 
-import vn.noteri.core.design.Space
-import vn.noteri.core.design.WidgetDims
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.height
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import vn.noteri.R
+import vn.noteri.core.design.DayColors
+import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.design.Space
+import vn.noteri.core.design.WidgetDims
 import java.time.LocalDate
 
-/** One row of the list: a section title or a line. */
-private sealed interface Row2 {
-    data class Title(val text: String, val warn: Boolean = false) : Row2
-    data class Item(val line: AgendaLine) : Row2
-}
+/** Today's lines and the colour the user gave today. */
+data class AgendaData(val sections: AgendaSections, val day: LocalDate = LocalDate.now(), val dayColor: Int? = null)
 
-/** "Hôm nay": upcoming events, then to-dos, then overdue ones; round buttons (44dp targets) toggle a to-do without opening the app. */
-class AgendaWidget : GlanceAppWidget() {
-    override val sizeMode = responsive(2 to 2, 4 to 2, 2 to 3, 4 to 3, 2 to 4, 4 to 4)
+/** "Hôm nay": events, to-dos, then overdue ones as tight rows; a tap on a box ticks it without opening the app. */
+class AgendaWidget : NoteriWidget<AgendaData>() {
+    private sealed interface Item {
+        data class Title(val text: String, val warn: Boolean) : Item
+        data class Line(val line: AgendaLine) : Item
+    }
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val c = context.container
-        val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val style = c.widgetStyles.get(wid)
-        val sections = WidgetData.agendaSections(c)
-        val pal = context.widgetPalette(style)
-        provideContent { Content(context, style, pal, sections) }
+    override suspend fun load(context: Context, wid: Int, style: WidgetStyle, box: DpSize): AgendaData {
+        val c = context.container; val d = LocalDate.now()
+        return AgendaData(WidgetData.agendaSections(c), d, WidgetData.calendar(c, listOf(d)).marks[d.toString()]?.color)
     }
 
     @Composable
-    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, sections: AgendaSections) {
-        val size = LocalSize.current
-        val g = size.grow(BASE_W, BASE_H) * style.textScale
-        val rows = rows(context, sections, titles = size.rows >= 3)
+    override fun Draw(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: AgendaData) {
+        val size = LocalSize.current; val s = style.textScale
+        val narrow = size.w < NARROW
+        val head = if (size.h < SHORT) HEAD_SHORT else HEAD
+        val free = size.h - head - EDGE
+        val each = maxOf(rowDp(WidgetType.BODY, s) + LINE_GAP, LINE_MIN)
+        val count = d.sections.events.size + d.sections.todos.size + d.sections.overdue.size
+        // Section names only when they cost no line of content.
+        val rows = rows(context, d.sections, titles = count * each + 3 * rowDp(WidgetType.SMALL, s) <= free)
         WidgetFrame(style, pal) {
-            Column(GlanceModifier.fillMaxSize().padding(horizontal = Space.m).padding(top = Space.s)) {
-                val d = LocalDate.now()
-                Row(GlanceModifier.fillMaxWidth().clickable(actionStartActivity(WidgetIntents.link(context, "noteri://today"))), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${CalendarText.weekdayLong(d.dayOfWeek).replaceFirstChar { it.uppercase() }}, ${d.dayOfMonth}/${d.monthValue}",
-                        GlanceModifier.defaultWeight(), textStyle(pal.textP(), 15f, g, FontWeight.Bold), maxLines = 1)
-                    // "+" opens the day sheet of today, which adds a to-do or an event.
-                    Box(GlanceModifier.size(WidgetDims.d44).clickable(actionStartActivity(WidgetIntents.day(context, d))), Alignment.Center) {
-                        Box(GlanceModifier.size(WidgetDims.d28).cornerRadius(WidgetDims.d14).background(pal.accentP()), Alignment.Center) {
-                            WidgetGlyph(vn.noteri.core.design.NoteriIcons.Plus, pal.onAccentP(), WidgetDims.d18)
-                        }
+            Column(GlanceModifier.fillMaxSize().padding(horizontal = WidgetDims.d10).padding(top = Space.xs)) {
+                Row(GlanceModifier.fillMaxWidth().height(head.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val own = d.dayColor?.let { DayColors.all.getOrNull(it) }
+                    val title = GlanceModifier.clickable(actionStartActivity(WidgetIntents.link(context, "noteri://today")))
+                    Box(GlanceModifier.defaultWeight()) {
+                        if (own != null) Box(title.cornerRadius(WidgetDims.d9).background(fixed(own)).padding(horizontal = WidgetDims.d6, vertical = WidgetDims.d2)) {
+                            Text(dayTitle(d.day, narrow), style = bold(fixed(vn.noteri.core.design.onDayColor(own)), WidgetType.TITLE, s), maxLines = 1)
+                        } else Text(dayTitle(d.day, narrow), title, bold(pal.textP(), WidgetType.TITLE, s), maxLines = 1)
+                    }
+                    Box(GlanceModifier.size(WidgetDims.d40, head.dp).clickable(actionStartActivity(WidgetIntents.day(context, d.day))), Alignment.CenterEnd) {
+                        Box(GlanceModifier.size(WidgetDims.d22).cornerRadius(WidgetDims.d14).background(pal.accentP()), Alignment.Center) { WidgetGlyph(NoteriIcons.Plus, pal.onAccentP(), WidgetDims.d14, context.getString(R.string.widget_agenda_add)) }
                     }
                 }
-                if (rows.isEmpty()) {
-                    Text(context.getString(R.string.widget_agenda_empty), style = textStyle(pal.text2P(), 12f, g))
-                } else LazyColumn(GlanceModifier.fillMaxSize()) {
-                    items(rows.size) { i ->
-                        when (val r = rows[i]) {
-                            is Row2.Title -> Text(r.text, GlanceModifier.fillMaxWidth().padding(top = Space.xs), textStyle(if (r.warn) fixed(Urgency.NEAR.color!!) else pal.text2P(), 11f, g, FontWeight.Medium), maxLines = 1)
-                            is Row2.Item -> Line(r.line, pal, g, size.cols >= 3)
-                        }
-                    }
+                when {
+                    rows.isEmpty() -> Text(context.getString(R.string.widget_agenda_empty), GlanceModifier.padding(top = Space.xs), textStyle(pal.text2P(), WidgetType.BODY, s))
+                    // A list that fits is drawn as plain rows: it appears with the widget instead of a moment later.
+                    rows.size <= MAX_PLAIN && rows.size * each <= free -> Column(GlanceModifier.fillMaxSize()) { for (r in rows) Draw(r, pal, s, each, narrow) }
+                    else -> LazyColumn(GlanceModifier.fillMaxSize()) { items(rows.size) { Draw(rows[it], pal, s, each, narrow) } }
                 }
             }
         }
     }
 
-    private fun rows(context: Context, s: AgendaSections, titles: Boolean): List<Row2> = buildList {
-        fun section(titleRes: Int, lines: List<AgendaLine>, warn: Boolean = false) {
+    private fun rows(context: Context, s: AgendaSections, titles: Boolean): List<Item> = buildList {
+        fun section(name: Int, lines: List<AgendaLine>, warn: Boolean = false) {
             if (lines.isEmpty()) return
-            if (titles) add(Row2.Title(context.getString(titleRes), warn))
-            lines.forEach { add(Row2.Item(it)) }
+            if (titles) add(Item.Title(context.getString(name), warn))
+            lines.forEach { add(Item.Line(it)) }
         }
         section(R.string.widget_agenda_events, s.events)
         section(R.string.widget_agenda_todos, s.todos)
@@ -99,29 +95,37 @@ class AgendaWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Line(l: AgendaLine, pal: WidgetPalette, g: Float, wide: Boolean) {
-        Row(GlanceModifier.fillMaxWidth().height(WidgetDims.d44), verticalAlignment = Alignment.CenterVertically) {
-            val id = l.todoId
-            if (id != null) {
-                // The target is 44dp; the drawn box stays 18dp.
-                Box(GlanceModifier.size(WidgetDims.d44).clickable(actionRunCallback<ToggleTodoCallback>(actionParametersOf(WidgetKeys.todoId to id))), Alignment.Center) {
-                    Box(GlanceModifier.size(Space.l + WidgetDims.d2).cornerRadius(Space.s).background(if (l.done) pal.accentP() else pal.text2P()).padding(WidgetDims.ring)) {
-                        Box(GlanceModifier.fillMaxSize().cornerRadius(WidgetDims.d7).background(if (l.done) pal.accentP() else pal.bgP())) {}
-                    }
-                }
-            } else {
-                Box(GlanceModifier.size(WidgetDims.d44, WidgetDims.d28), Alignment.Center) {
-                    Box(GlanceModifier.size(Space.xs, Space.xl).cornerRadius(WidgetDims.d2).background(l.color?.let { fixed(androidx.compose.ui.graphics.Color(it)) } ?: pal.accentP())) {}
-                }
+    private fun Draw(r: Item, pal: WidgetPalette, s: Float, each: Float, narrow: Boolean) = when (r) {
+        is Item.Title -> Text(r.text, GlanceModifier.fillMaxWidth().padding(top = WidgetDims.d2), textStyle(if (r.warn) fixed(Urgency.NEAR.color!!) else pal.text2P(), WidgetType.SMALL, s, FontWeight.Medium), maxLines = 1)
+        is Item.Line -> Line(r.line, pal, s, each, narrow)
+    }
+
+    @Composable
+    private fun Line(l: AgendaLine, pal: WidgetPalette, s: Float, each: Float, narrow: Boolean) {
+        val id = l.todoId
+        val row = GlanceModifier.fillMaxWidth().height(each.dp)
+        // The whole row ticks a to-do: a bigger target than any box would be.
+        Row(if (id != null) row.clickable(actionRunCallback<ToggleTodoCallback>(actionParametersOf(WidgetKeys.todoId to id))) else row, verticalAlignment = Alignment.CenterVertically) {
+            Box(GlanceModifier.size(MARK, each.dp), Alignment.CenterStart) {
+                if (id != null) WidgetGlyph(if (l.done) NoteriIcons.CheckBox else NoteriIcons.BoxEmpty, if (l.done) pal.accentP() else pal.text2P(), WidgetDims.d14)
+                else Bar(l.color?.let { fixed(Color(it)) } ?: pal.accentP(), WidgetDims.d14)
             }
-            val base = textStyle(if (l.done) pal.text2P() else pal.textP(), 13f, g)
-            Text(l.text.ifBlank { "·" }, GlanceModifier.defaultWeight(), if (l.done) base.copy(textDecoration = TextDecoration.LineThrough) else base, maxLines = if (wide) 2 else 1)
-            (l.time ?: l.overdue)?.let { Text(it, GlanceModifier.padding(start = Space.xs), textStyle(if (l.overdue != null) fixed(Urgency.NEAR.color!!) else pal.text2P(), 11f, g)) }
+            if (!narrow && l.time != null) Text(l.time, GlanceModifier.padding(end = WidgetDims.d6), textStyle(pal.text2P(), WidgetType.SMALL, s, FontWeight.Medium), maxLines = 1)
+            val base = textStyle(if (l.done) pal.text2P() else pal.textP(), WidgetType.BODY, s)
+            Text(l.text.ifBlank { "·" }, GlanceModifier.defaultWeight(), if (l.done) base.copy(textDecoration = TextDecoration.LineThrough) else base, maxLines = 1)
+            l.overdue?.let { Text(it, GlanceModifier.padding(start = Space.xs), textStyle(fixed(Urgency.NEAR.color!!), WidgetType.SMALL, s), maxLines = 1) }
         }
     }
 
     private companion object {
-        const val BASE_W = 110f
-        const val BASE_H = 110f
+        const val NARROW = 190f
+        const val SHORT = 130f
+        const val HEAD = 32f
+        const val HEAD_SHORT = 26f
+        const val EDGE = 10f
+        const val LINE_GAP = 5f
+        const val LINE_MIN = 21f
+        const val MAX_PLAIN = 9
+        val MARK = WidgetDims.d18
     }
 }

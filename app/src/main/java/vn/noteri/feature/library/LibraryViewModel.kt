@@ -22,7 +22,6 @@ import vn.noteri.core.model.DocFilter
 import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.Folder
 import vn.noteri.core.model.Paper
-import vn.noteri.core.model.PaperSize
 
 /** A delete the user can still undo: [stamp] is the repository's deletion time, [name] fills the snackbar. */
 @Immutable
@@ -52,11 +51,6 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     fun createPage(paper: Paper, folderId: String?, onCreated: (String) -> Unit) = viewModelScope.launch {
         prefs.setPaper(paper)
         onCreated(repo.createDoc(DocKind.NOTEBOOK, "", paper, folderId).id)
-    }
-
-    fun createNote(folderId: String?, onCreated: (String) -> Unit) = viewModelScope.launch {
-        val paper = Paper(size = PaperSize.SQUARE, colorIndex = NOTE_COLOR)
-        onCreated(repo.createDoc(DocKind.NOTE, "", paper, folderId).id)
     }
 
     fun createText(folderId: String?, onCreated: (String) -> Unit) = viewModelScope.launch {
@@ -105,7 +99,6 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     companion object {
         private const val STOP_MS = 5_000L
         private const val PURGE_AFTER_MS = 86_400_000L
-        private const val NOTE_COLOR = 5
         private const val FOLDER_COLORS = 8
         fun factory(c: AppContainer) = viewModelFactory { initializer { LibraryViewModel(c.library, c.libraryPrefs) } }
     }

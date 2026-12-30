@@ -56,12 +56,9 @@ class WidgetConfigActivity : ComponentActivity() {
                 }
                 val s = style
                 val wallpaper by produceState<ImageBitmap?>(null) { value = withContext(Dispatchers.IO) { wallpaperBlur() } }
-                val preview by produceState(MockContent(), kind, s?.contentId, s?.page, items) {
-                    value = previewContent(kind, s, items)
-                }
                 if (s != null) {
                     val scope = rememberCoroutineScope()
-                    WidgetConfigScreen(ConfigState(kind, s, items, preview, wallpaper, dark), { style = it }, onDone = {
+                    WidgetConfigScreen(ConfigState(kind, s, items, wallpaper, dark), { style = it }, onDone = {
                         scope.launch {
                             c.widgetStyles.set(id, s)
                             WidgetRegistry.updateAll(this@WidgetConfigActivity)
@@ -95,23 +92,6 @@ class WidgetConfigActivity : ComponentActivity() {
             Pick.FOLDER -> c.library.folders.first().map { PickItem(it.id, it.name) }
             Pick.COUNTDOWN -> c.today.cards.first().filter { it.cardType() == CardType.COUNTDOWN }.map { PickItem(it.id, it.text.ifBlank { getString(vn.noteri.R.string.today_countdown_default) }, it.date) }
             Pick.NONE -> emptyList()
-        }
-    }
-
-    private suspend fun previewContent(kind: WidgetKind, s: WidgetStyle?, items: List<PickItem>): MockContent {
-        s ?: return MockContent()
-        val title = items.firstOrNull { it.id == s.contentId }?.title
-        return when (kind.pick) {
-            Pick.PAGE, Pick.NOTE -> {
-                val doc = s.contentId ?: return MockContent()
-                val dm = resources.displayMetrics
-                MockContent(page = PageBitmaps.load(container, -1000, doc, s.page, (300 * dm.density).toInt(), (380 * dm.density).toInt(), WidgetBitmapSize.budget(dm.widthPixels, dm.heightPixels, 4))?.bitmap, title = title)
-            }
-            Pick.COUNTDOWN -> {
-                val date = items.firstOrNull { it.id == s.contentId }?.subtitle?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                MockContent(title = title, days = date?.let { ChronoUnit.DAYS.between(LocalDate.now(), it).toInt() })
-            }
-            else -> MockContent(title = title)
         }
     }
 

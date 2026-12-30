@@ -83,3 +83,7 @@ object WidgetIntents {
     const val EXTRA_WIDGET = "widgetId"
     const val EXTRA_DATE = "date"
 }
+
+internal fun isNight(c: Context): Boolean = c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+/** The accent of the theme that is on right now, for blends that need one plain colour. */
+internal fun WidgetPalette.accentNow(c: Context) = if (isNight(c)) accentNight else accentDay

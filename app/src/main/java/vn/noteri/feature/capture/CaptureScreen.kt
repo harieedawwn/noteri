@@ -53,7 +53,7 @@ private val CAPTURE_COLORS = listOf(0xFF1C1C1E.toInt(), 0xFF2F4FD0.toInt(), 0xFF
  * undo and "Xong". Tapping the scrim also finishes (the note is already saved by then).
  */
 @Composable
-fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit) {
+fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit, onKeyboard: (() -> Unit)? = null) {
     val c = NoteriTheme.colors
     var color by remember { mutableIntStateOf(CAPTURE_COLORS[0]) }
     var tick by remember { mutableIntStateOf(0) }
@@ -86,6 +86,9 @@ fun CaptureScreen(session: CaptureSession, ink: InkSettings, onDone: () -> Unit)
                     }
                 }
                 Box(Modifier.weight(1f))
+                if (onKeyboard != null && session.isEmpty) Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable(onClick = onKeyboard), contentAlignment = Alignment.Center) {
+                    Icon(NoteriIcons.Text, stringResource(R.string.note_keyboard), tint = c.ink, modifier = Modifier.size(Sizes.icon))
+                }
                 Box(Modifier.size(Sizes.touchMin).clip(CircleShape).clickable(enabled = session.canUndo) { session.undo(); tick++ }, contentAlignment = Alignment.Center) {
                     Icon(NoteriIcons.Undo, stringResource(R.string.editor_undo), tint = if (session.canUndo) c.ink else c.ink2.copy(alpha = 0.4f), modifier = Modifier.size(Sizes.icon))
                 }

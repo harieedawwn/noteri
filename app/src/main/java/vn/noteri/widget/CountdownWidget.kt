@@ -2,17 +2,13 @@ package vn.noteri.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
-import androidx.glance.GlanceId
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -27,6 +23,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.flow.first
 import vn.noteri.R
 import vn.noteri.core.data.today.CardType
@@ -39,100 +36,70 @@ import java.time.temporal.ChronoUnit
 /** What the countdown card shows; [days] is null until a date is picked. */
 data class CountdownData(val days: Int?, val title: String, val date: LocalDate?)
 
-/** "Đếm ngược": a big number coloured by urgency, a progress bar and (when wide) the title and date. */
-class CountdownWidget : GlanceAppWidget() {
-    override val sizeMode = responsive(1 to 1, 2 to 1, 2 to 2, 4 to 2, 4 to 3)
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val c = context.container
-        val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val style = c.widgetStyles.get(wid)
-        val card = c.today.cards.first().firstOrNull { it.id == style.contentId && it.cardType() == CardType.COUNTDOWN }
+/** "Đếm ngược": the number of days, coloured by urgency, and what it counts to. The number takes only the room the words leave. */
+class CountdownWidget : NoteriWidget<CountdownData>() {
+    override suspend fun load(context: Context, wid: Int, style: WidgetStyle, box: DpSize): CountdownData {
+        val card = context.container.today.cards.first().firstOrNull { it.id == style.contentId && it.cardType() == CardType.COUNTDOWN }
         val target = card?.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val days = target?.let { ChronoUnit.DAYS.between(LocalDate.now(), it).toInt() }
-        val data = CountdownData(days, card?.text?.ifBlank { null } ?: context.getString(R.string.today_countdown_default), target)
-        val pal = context.widgetPalette(style)
-        provideContent { Content(context, wid, style, pal, data) }
+        return CountdownData(target?.let { ChronoUnit.DAYS.between(LocalDate.now(), it).toInt() }, card?.text?.ifBlank { null } ?: context.getString(R.string.today_countdown_default), target)
     }
 
     @Composable
-    internal fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: CountdownData) {
-        val size = LocalSize.current
-        val g = size.grow(BASE, BASE) * style.textScale
+    override fun Draw(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: CountdownData) {
+        val size = LocalSize.current; val s = style.textScale
+        val days = d.days
         WidgetFrame(style, pal) {
-            val days = d.days
-            val tap = if (days == null) WidgetIntents.config(context, wid) else WidgetIntents.link(context, "noteri://today")
-            val box = GlanceModifier.fillMaxSize().padding(if (size.cols <= 1) WidgetDims.d6 else Space.m).clickable(actionStartActivity(tap))
+            val tap = GlanceModifier.fillMaxSize().clickable(actionStartActivity(if (days == null) WidgetIntents.config(context, wid) else WidgetIntents.link(context, "noteri://today")))
             if (days == null) {
-                Column(box, Alignment.CenterVertically, Alignment.CenterHorizontally) {
-                    Text(context.getString(R.string.widget_pick_countdown), style = textStyle(pal.text2P(), 12f, g).copy(textAlign = TextAlign.Center), maxLines = if (size.cols <= 1) 3 else 2)
-                }
+                Box(tap.padding(WidgetDims.d6), Alignment.Center) { Text(context.getString(R.string.widget_pick_countdown), style = textStyle(pal.text2P(), WidgetType.SMALL, s).copy(textAlign = TextAlign.Center), maxLines = 3) }
                 return@WidgetFrame
             }
             val u = Urgency.of(days)
-            val tone: Color? = u.color
-            val numberColor = if (tone != null) fixed(tone) else if (u == Urgency.PAST) pal.text2P() else pal.accentP()
-            val number = if (days == 0 && size.cols > 1) context.getString(R.string.widget_countdown_today) else Math.abs(days).toString()
-            val unit = when {
-                days == 0 -> null
-                days > 0 -> context.getString(R.string.widget_days_left)
-                else -> context.getString(R.string.widget_days_passed)
+            val tone = u.color?.let { fixed(it) } ?: if (u == Urgency.PAST) pal.text2P() else pal.accentP()
+            val number = if (days == 0 && size.w >= WORD_MIN) context.getString(R.string.widget_countdown_today) else Math.abs(days).toString()
+            val unit = when { days == 0 -> null; days > 0 -> context.getString(R.string.widget_days_left); else -> context.getString(R.string.widget_days_passed) }
+            when {
+                size.w < TINY -> Box(tap, Alignment.Center) { Text(number, style = bold(tone, (size.w * 0.42f).coerceIn(13f, 24f), s), maxLines = 1) }
+                size.h < SHORT || size.w > size.h * 1.7f -> Wide(tap, d, size, number, unit, tone, pal, s)
+                else -> Tall(tap, d, size, number, unit, tone, pal, s, days)
             }
-            if (size.rows <= 1 && size.cols >= 2) Wide(context, box, d, number, unit, numberColor, pal, g)
-            else Tall(context, box, d, size, number, unit, numberColor, pal, g, style.textScale, days, tone)
         }
     }
 
-    /** One row tall: number on the left, title and unit on the right. */
+    /** Number on the left, words on the right. */
     @Composable
-    private fun Wide(context: Context, box: GlanceModifier, d: CountdownData, number: String, unit: String?, numberColor: androidx.glance.unit.ColorProvider, pal: WidgetPalette, g: Float) {
-        Row(box, verticalAlignment = Alignment.CenterVertically) {
-            Text(number, style = textStyle(numberColor, WIDE_NUMBER, g, FontWeight.Bold), maxLines = 1)
-            Spacer(GlanceModifier.width(Space.s))
+    private fun Wide(tap: GlanceModifier, d: CountdownData, size: DpSize, number: String, unit: String?, tone: ColorProvider, pal: WidgetPalette, s: Float) {
+        val sp = minOf(size.h * 0.52f, size.w * 0.3f / (number.length * 0.55f)).coerceIn(15f, 60f)
+        Row(tap.padding(horizontal = Space.m), verticalAlignment = Alignment.CenterVertically) {
+            Text(number, style = bold(tone, sp, 1f), maxLines = 1)
+            Spacer(GlanceModifier.width(WidgetDims.d10))
             Column(GlanceModifier.defaultWeight()) {
-                Text(d.title, style = textStyle(pal.textP(), 12f, g, FontWeight.Medium), maxLines = 1)
-                if (unit != null) Text(unit, style = textStyle(pal.text2P(), 10f, g), maxLines = 1)
+                val lines = if (size.h >= SHORT) 2 else 1
+                Text(d.title, style = bold(pal.textP(), WidgetType.BODY, s), maxLines = lines)
+                val date = d.date?.takeIf { size.h >= SHORT }?.let { dayTitle(it, false) }
+                Text(listOfNotNull(unit, date).joinToString(" · "), style = textStyle(pal.text2P(), WidgetType.SMALL, s), maxLines = 1)
             }
         }
     }
 
     @Composable
-    private fun Tall(
-        context: Context, box: GlanceModifier, d: CountdownData, size: DpSize, number: String, unit: String?,
-        numberColor: androidx.glance.unit.ColorProvider, pal: WidgetPalette, g: Float, s: Float, days: Int, tone: Color?,
-    ) {
-        val tiny = size.cols <= 1
-        // The number scales with the shorter side so a full-width widget gets a big figure, never a clipped one.
-        val numSp = (minOf(size.width.value, size.height.value) * if (number.length > 3) NUMBER_LONG else NUMBER_SHORT).coerceIn(if (tiny) TINY_MIN else NUMBER_MIN, NUMBER_MAX)
-        Column(box, Alignment.CenterVertically, Alignment.CenterHorizontally) {
-            Text(number, style = textStyle(numberColor, numSp, s, FontWeight.Bold), maxLines = 1)
-            if (unit != null && !tiny) Text(unit, style = textStyle(pal.text2P(), 11f, g))
-            if (!tiny) Text(d.title, GlanceModifier.fillMaxWidth(), textStyle(pal.textP(), 12f, g, FontWeight.Medium).copy(textAlign = TextAlign.Center), maxLines = if (size.rows >= 3) 3 else 2)
-            if (size.cols >= 4 && d.date != null) {
-                Text("${CalendarText.weekdayLong(d.date.dayOfWeek).replaceFirstChar { it.uppercase() }}, ${d.date.dayOfMonth}/${d.date.monthValue}/${d.date.year}",
-                    style = textStyle(pal.text2P(), 11f, g), maxLines = 1)
+    private fun Tall(tap: GlanceModifier, d: CountdownData, size: DpSize, number: String, unit: String?, tone: ColorProvider, pal: WidgetPalette, s: Float, days: Int) {
+        val bar = size.h >= BAR_MIN; val lines = if (size.h >= BAR_MIN) 2 else 1
+        val words = rowDp(WidgetType.SMALL, s) + rowDp(WidgetType.BODY, s, lines) + if (bar) 14f else 0f
+        val sp = minOf((size.h - 16f - words) / 1.25f, size.w * 0.8f / (number.length * 0.6f)).coerceIn(16f, 84f)
+        Column(tap.padding(Space.s), Alignment.CenterVertically, Alignment.CenterHorizontally) {
+            Text(number, style = bold(tone, sp, 1f), maxLines = 1)
+            if (unit != null) Text(unit, style = textStyle(pal.text2P(), WidgetType.SMALL, s), maxLines = 1)
+            Text(d.title, GlanceModifier.fillMaxWidth(), bold(pal.textP(), WidgetType.BODY, s).copy(textAlign = TextAlign.Center), maxLines = lines)
+            if (bar) {
+                val w = size.width - Space.l * 2
+                Spacer(GlanceModifier.height(Space.s))
+                Box(GlanceModifier.width(w).height(WidgetDims.d3).cornerRadius(WidgetDims.d2).background(pal.lineP())) {
+                    Box(GlanceModifier.width(w * Urgency.fill(days)).height(WidgetDims.d3).cornerRadius(WidgetDims.d2).background(tone)) {}
+                }
             }
-            if (!tiny && size.rows >= 2) Progress(size, days, tone, pal)
         }
     }
 
-    /** Fills as the date comes closer; the bar is as wide as the box allows. */
-    @Composable
-    private fun Progress(size: DpSize, days: Int, tone: Color?, pal: WidgetPalette) {
-        val w = (size.width - Space.m * 2).coerceAtLeast(WidgetDims.d40)
-        val filled = w * Urgency.fill(days)
-        Box(GlanceModifier.padding(top = Space.s).width(w).height(WidgetDims.d6).cornerRadius(WidgetDims.d3).background(pal.lineP())) {
-            Box(GlanceModifier.width(filled).height(WidgetDims.d6).cornerRadius(WidgetDims.d3).background(tone?.let { fixed(it) } ?: pal.accentP())) {}
-        }
-    }
-
-    private companion object {
-        const val BASE = 110f
-        const val WIDE_NUMBER = 26f
-        const val NUMBER_SHORT = 0.42f
-        const val NUMBER_LONG = 0.3f
-        const val NUMBER_MIN = 28f
-        const val TINY_MIN = 16f
-        const val NUMBER_MAX = 96f
-    }
+    private companion object { const val TINY = 84f; const val SHORT = 84f; const val BAR_MIN = 150f; const val WORD_MIN = 150f }
 }

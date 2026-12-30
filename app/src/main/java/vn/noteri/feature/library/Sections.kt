@@ -1,5 +1,10 @@
 package vn.noteri.feature.library
 
+import vn.noteri.core.model.DocKind
+import vn.noteri.core.design.components.KindLine
+import vn.noteri.core.design.InkColors
+import vn.noteri.core.design.PaperColors
+import androidx.compose.foundation.layout.fillMaxSize
 import vn.noteri.feature.library.thumbs.LocalThumbnails
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -85,11 +90,14 @@ fun DocRow(doc: Doc, onOpen: () -> Unit, onMore: () -> Unit, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         Box(Modifier.size(Sizes.rowCoverWidth, Sizes.rowCoverHeight).clip(Shapes.rowCover).background(c.surface2), contentAlignment = Alignment.TopCenter) {
-            LocalThumbnails.current.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth())
+            val note = doc.kind == DocKind.NOTE && LocalThumbnails.current.note(doc) != null
+            if (note || doc.kind == DocKind.AUDIO) Box(Modifier.fillMaxSize().background(if (note) PaperColors.all[doc.paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)] else c.ink), Alignment.Center) {
+                Icon(kindIcon(doc.kind), null, tint = if (note) InkColors.all[0] else c.bg, modifier = Modifier.size(Sizes.icon))
+            } else LocalThumbnails.current.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth())
         }
         Column(Modifier.weight(1f)) {
             Text(displayTitle(doc), style = NoteriTheme.type.headline, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(docSubtitle(doc), style = NoteriTheme.type.caption, color = c.ink2, maxLines = 1)
+            KindLine(kindIcon(doc.kind), docSubtitle(doc))
         }
         Box(Modifier.size(Sizes.touchMin).clip(Shapes.field).clickable(role = Role.Button, onClick = onMore).semantics { contentDescription = more },
             contentAlignment = Alignment.Center) { Icon(NoteriIcons.More, null, tint = c.ink2, modifier = Modifier.size(Sizes.iconSmall)) }

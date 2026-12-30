@@ -1,5 +1,8 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.LocalUiPrefs
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -106,12 +109,12 @@ fun EditorDock(
             else Popover(panel) { p -> if (p == DockPanel.TOOL) toolPanel() else MorePanel(items.filter { it.key in layout.hidden }, active, { use(it) }) { ops.onLayout(layout.show(it.key), true) } }
         },
         over = { origin ->
-            items.firstOrNull { it.key == lift.key }?.let { t -> LiftedTile(t) { lift.finger - origin() } }
+            items.firstOrNull { it.key == lift.key }?.let { t -> DockSized { LiftedTile(t) { lift.finger - origin() } } }
             sizing?.let { (at, size) -> SizeBubble(size, ui.tool, ui.brushFor(ui.tool).argb) { at - origin() } }
         },
     ) { move, vertical ->
         LaunchedEffect(move) { snapshotFlow { move.dragging || lift.key != null }.collect { if (it) onPanel(null) } }
-        ToolDock(
+        DockSized { ToolDock(
             items = items.filter { it.key !in layout.hidden }, activeKey = active, flat = ui.ink.smooth, vertical = vertical,
             hasHidden = layout.hidden.isNotEmpty(), lift = lift, move = remember(move) { RootDrag(move::start, move::by, move::end) },
             onTap = { use(it) }, onMore = { onPanel(if (panel == DockPanel.MORE) null else DockPanel.MORE) }, onPlace = onPos,
@@ -129,7 +132,7 @@ fun EditorDock(
                     )
                 }
             },
-        )
+        ) }
     }
 }
 
@@ -211,3 +214,10 @@ private fun SizeBubble(size: Float, tool: ToolSpec, argb: Int, at: () -> Offset)
 private val VI = java.util.Locale.forLanguageTag("vi-VN")
 private const val POP_FROM = 0.96f
 private const val LIFTED = 1.12f
+
+/** "Cỡ thanh công cụ": the dock and everything in it is laid out a size smaller or larger, so no part needs to know. */
+@Composable
+private fun DockSized(content: @Composable () -> Unit) {
+    val d = LocalDensity.current; val k = LocalUiPrefs.current.dockScale
+    if (k == 1f) content() else CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), content = content)
+}

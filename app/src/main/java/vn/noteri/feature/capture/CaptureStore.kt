@@ -24,8 +24,8 @@ class CaptureStore(
     }
 
     /** Creates the notebook the first time ([existing] null) and overwrites its page afterwards. Returns the doc id. */
-    suspend fun save(existing: String?, ink: PageInk): String {
-        val id = existing ?: library.createDoc(DocKind.NOTEBOOK, "", PAPER, folderId()).id
+    suspend fun save(existing: String?, ink: PageInk, folder: suspend () -> String? = ::folderId): String {
+        val id = existing ?: library.createDoc(DocKind.NOTEBOOK, "", PAPER, folder()).id
         pages.write(id, 0, ink, erased = ink.isEmpty)
         library.savedPages(id, 1)
         return id

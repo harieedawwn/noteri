@@ -50,7 +50,7 @@ import vn.noteri.feature.today.TextAction
 data class PickItem(val id: String, val title: String, val subtitle: String? = null, val pages: Int = 0)
 
 /** Everything the config screen shows; the activity fills it from the repositories. */
-data class ConfigState(val kind: WidgetKind, val style: WidgetStyle, val items: List<PickItem>, val preview: MockContent, val wallpaper: ImageBitmap?, val dark: Boolean)
+data class ConfigState(val kind: WidgetKind, val style: WidgetStyle, val items: List<PickItem>, val wallpaper: ImageBitmap?, val dark: Boolean)
 
 /** Config screen: live preview over the wallpaper, then the per-widget options (docs/spec/widgets.md). */
 @Composable
@@ -144,25 +144,26 @@ private fun pickTitle(p: Pick) = when (p) {
 @Composable
 private fun Preview(s: ConfigState) {
     val c = NoteriTheme.colors
-    val (w, h) = mockSize(s.kind)
+    val (w, h) = previewSize(s.kind)
     Box(Modifier.fillMaxWidth().heightIn(min = h + WidgetDims.d40).background(c.surface2), Alignment.Center) {
         if (s.wallpaper != null) Image(s.wallpaper, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         else Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(c.surface2, c.line.copy(alpha = 0.2f).compositeOver(c.surface2)))))
-        Box(Modifier.padding(vertical = Space.screen).size(w, h)) { WidgetMock(s.kind, s.style, s.dark, s.preview, Modifier.fillMaxSize()) }
+        LiveWidget(s.kind, s.style, androidx.compose.ui.unit.DpSize(w, h), Modifier.padding(vertical = Space.screen))
     }
 }
 
-private fun mockSize(k: WidgetKind): Pair<Dp, Dp> = when (k) {
+/** About what the launcher gives by default on a phone. */
+private fun previewSize(k: WidgetKind): Pair<Dp, Dp> = when (k) {
     WidgetKind.PAGE -> WidgetDims.d150 to WidgetDims.d190
-    WidgetKind.STICKY -> WidgetDims.d160 to WidgetDims.d120
+    WidgetKind.STICKY -> WidgetDims.d160 to WidgetDims.d150
     WidgetKind.MONTH -> WidgetDims.d300 to WidgetDims.d270
-    WidgetKind.WEEK -> WidgetDims.d320 to WidgetDims.d110
+    WidgetKind.WEEK -> WidgetDims.d320 to WidgetDims.d150
     WidgetKind.AGENDA -> WidgetDims.d320 to WidgetDims.d150
-    WidgetKind.COUNTDOWN -> WidgetDims.d110 to WidgetDims.d110
+    WidgetKind.COUNTDOWN -> WidgetDims.d150 to WidgetDims.d150
     WidgetKind.FOLDER -> WidgetDims.d150 to WidgetDims.d150
     WidgetKind.MINI -> WidgetDims.d320 to WidgetDims.d150
-    WidgetKind.TIMETABLE -> WidgetDims.d320 to WidgetDims.d190
-    WidgetKind.QUICK -> WidgetDims.d110 to WidgetDims.d110
+    WidgetKind.TIMETABLE -> WidgetDims.d320 to WidgetDims.d150
+    WidgetKind.QUICK -> WidgetDims.d320 to WidgetDims.d150
 }
 
 @Composable

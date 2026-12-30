@@ -19,6 +19,9 @@ import vn.noteri.core.model.Doc
  */
 interface ThumbnailProvider {
     @Composable fun Thumbnail(doc: Doc, modifier: Modifier)
+    /** The words of a typed quick note; null = a drawn page. */
+    fun note(doc: Doc): List<vn.noteri.feature.notes.NoteLine>? = null
+    fun toggleNote(doc: Doc, line: Int) {}
 }
 
 object PaperThumbnails : ThumbnailProvider {

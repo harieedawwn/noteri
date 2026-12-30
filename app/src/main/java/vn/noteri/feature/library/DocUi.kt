@@ -45,14 +45,16 @@ fun docSubtitle(doc: Doc): String {
 fun displayTitle(doc: Doc): String =
     doc.title.ifBlank { stringResource(R.string.untitled_stamp, remember(doc.createdAt) { untitledStamp(doc.createdAt) }) }
 
-/** One library cell: thumbnail from the active ThumbnailProvider, shared-element key `doc-<id>`. */
+/** One library cell: the cover of its kind, shared-element key `doc-<id>`. [onLongPress] is null where a grid-level drag owns the long press. */
 @Composable
-/** [onLongPress] is null where a grid-level drag gesture owns the long-press (library, folders); Search passes the menu. */
 fun DocCell(doc: Doc, onOpen: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, onLongPress: (() -> Unit)? = null) {
     val thumbs = LocalThumbnails.current
+    val note = if (doc.kind == DocKind.NOTE) thumbs.note(doc) else null
     PageThumb(
-        paper = doc.paper, title = displayTitle(doc), subtitle = docSubtitle(doc), isPdf = doc.kind == DocKind.PDF,
+        title = if (note != null) null else displayTitle(doc), subtitle = docSubtitle(doc), kind = kindIcon(doc.kind),
         onClick = onOpen, onMore = onMore, modifier = modifier, onLongPress = onLongPress,
-        page = { thumbs.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth()) },
-    )
+    ) {
+        if (note != null) vn.noteri.feature.notes.NoteCover(note, doc.paper.colorIndex, onToggle = { thumbs.toggleNote(doc, it) })
+        else DocCover(doc) { thumbs.Thumbnail(doc, Modifier.docBounds(doc.id).fillMaxWidth()) }
+    }
 }

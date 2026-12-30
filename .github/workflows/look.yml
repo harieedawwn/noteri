@@ -1,13 +1,13 @@
-# Fast loop for a session that cannot build: push to `look`, read results from the branch `ci-look` with plain git.
+# Fast loop for a session that cannot build: push to `look`, read results from the branch `ci-look` with plain git. Several at once: push to `look-<name>`, read `ci-look-<name>`.
 # ci/look.txt = test filters, one per line (screenshots are recorded for them). result.txt holds errors, shots/ the PNGs.
 name: Look
 on:
   push:
-    branches: [look]
+    branches: ["look", "look-**"]
 permissions:
   contents: write
 concurrency:
-  group: look
+  group: look-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   look:
@@ -32,6 +32,6 @@ jobs:
           { echo "commit $GITHUB_SHA exit $C"; python3 ci/failed.py; grep -vE '^w: |^$' build.log | cut -c1-400 | tail -n 120; } > /tmp/o/result.txt
       - name: Publish result branch
         run: |
-          cd /tmp/o && git init -q -b ci-look && git add -A
+          cd /tmp/o && git init -q -b "ci-${{ github.ref_name }}" && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "look $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-look
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "ci-${{ github.ref_name }}"

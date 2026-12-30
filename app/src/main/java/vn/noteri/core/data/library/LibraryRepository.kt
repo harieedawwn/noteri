@@ -54,6 +54,7 @@ class LibraryRepository(
     }
 
     suspend fun renameDoc(id: String, title: String) = updateDoc(id) { it.copy(title = title) }
+    suspend fun setKind(id: String, kind: DocKind) = updateDoc(id) { it.copy(kind = kind) }
     suspend fun setPaper(id: String, paper: Paper) = updateDoc(id) { it.copy(paper = paper) }
     /** Moving is not editing: `updatedAt` stays, so the doc keeps its place under "Gần đây" and its cover. */
     suspend fun moveDoc(id: String, folderId: String?) = updateDoc(id, touch = false) { it.copy(folderId = folderId) }

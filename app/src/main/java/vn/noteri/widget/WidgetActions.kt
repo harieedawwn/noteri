@@ -36,11 +36,23 @@ class ShiftMonthCallback : ActionCallback {
         val delta = parameters[WidgetKeys.delta] ?: return
         val wid = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
         WidgetActions.shiftMonth(context.container.widgetStyles, wid, delta)
+        WidgetRefresh.bump()
         MonthWidget().update(context, glanceId)
     }
 }
 
+/** Box of a typed note on the note widget. */
+class ToggleNoteCallback : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[WidgetKeys.noteId] ?: return; val line = parameters[WidgetKeys.line] ?: return
+        context.container.notes.toggle(id, line)
+        WidgetRegistry.updateAll(context)
+    }
+}
+
 object WidgetKeys {
+    val noteId = ActionParameters.Key<String>("noteId")
+    val line = ActionParameters.Key<Int>("line")
     val todoId = ActionParameters.Key<Long>("todoId")
     val delta = ActionParameters.Key<Int>("delta")
 }

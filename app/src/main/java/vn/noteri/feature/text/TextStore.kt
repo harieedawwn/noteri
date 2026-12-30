@@ -73,7 +73,7 @@ class TextStore(private val db: AppDatabase, private val files: DocFiles, privat
     suspend fun syncIndex() = withContext(Dispatchers.IO) {
         indexing.withLock {
             val live = db.docs().live()
-            val docs = live.filter { it.kind == DocKind.TEXT.name }
+            val docs = live.filter { it.kind == DocKind.TEXT.name || it.kind == DocKind.NOTE.name && file(it.id).exists() }
             val known = db.pageText().stamps().groupBy { it.docId }
             (known.keys - live.mapTo(HashSet()) { it.id }).forEach { db.pageText().deleteDoc(it) }
             for (d in docs) {

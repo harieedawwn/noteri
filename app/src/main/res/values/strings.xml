@@ -95,7 +95,7 @@
     <string name="note_untitled">Giấy note</string>
     <string name="folder_untitled">Thư mục mới</string>
     <string name="create_page">Trang mới</string>
-    <string name="create_note">Giấy note</string>
+    <string name="create_note">Ghi nhanh</string>
     <string name="create_pdf">Nhập PDF</string>
     <string name="create_image">Thêm ảnh</string>
     <string name="create_audio">Ghi âm</string>
@@ -103,7 +103,7 @@
     <string name="create_confirm">Tạo</string>
     <string name="create_page_sub">Viết tay, vẽ, sơ đồ tư duy</string>
     <string name="create_audio_sub">Chạm để ghi, giữ để ghi nhanh</string>
-    <string name="create_note_sub">Gõ chữ và thêm ảnh</string>
+    <string name="create_note_sub">Gõ ngay, tự lưu, có nhắc việc</string>
     <string name="create_pdf_sub">Ghi chú ngay trên tài liệu</string>
     <string name="create_image_sub">Vẽ, ghi chú lên ảnh</string>
     <string name="create_folder_sub">Gom mọi thứ cho gọn</string>
@@ -662,4 +662,16 @@
     <string name="link_gone">Ghi chú được liên kết không còn nữa.</string>
     <string name="text_link">Liên kết ghi chú</string>
     <string name="link_unknown">Chưa có ghi chú nào tên như vậy.</string>
+    <!-- Quick notes (v6) -->
+    <string name="note_color">Màu giấy %1$d</string>
+    <string name="note_expand">Mở thành văn bản</string>
+    <string name="note_pen">Viết tay</string>
+    <string name="note_keyboard">Gõ chữ</string>
+    <string name="note_checklist">Danh sách việc</string>
+    <string name="note_next">Ghi tiếp</string>
+    <string name="note_hint">Ghi gì cũng được…</string>
+    <string name="note_today">hôm nay</string>
+    <string name="note_tomorrow">mai</string>
+    <string name="note_remind">Nhắc tôi %1$s</string>
+    <string name="note_reminded">Đã thêm vào việc: %1$s</string>
 </resources>
