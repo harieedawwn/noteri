@@ -78,18 +78,20 @@ import java.time.YearMonth
 class P41WidgetTest {
     @get:Rule val rule = createComposeRule()
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val day: LocalDate = LocalDate.now()
+    /** A Wednesday in the middle of a month, so every widget has a past and a future to show. */
+    private val day: LocalDate = LocalDate.of(2026, 10, 14)
     private val style = WidgetStyle()
 
-    private val marks = listOf(DayMark(day.plusDays(2).toString(), 1, null), DayMark(day.minusDays(3).toString(), 4, null), DayMark(day.plusDays(5).toString(), 0, "Kiểm tra Lý", true)).associateBy { it.date }
+    private fun at(n: Int) = day.plusDays(n.toLong())
+    private val marks = listOf(DayMark(at(2).toString(), 0, null), DayMark(at(-3).toString(), 5, null), DayMark(at(-8).toString(), 1, null), DayMark(at(5).toString(), null, "Kiểm tra Lý", true), DayMark(at(10).toString(), 2, null), DayMark(at(-1).toString(), 1, null)).associateBy { it.date }
     private val labels = mapOf(
-        day to listOf("Học nhóm Toán", "Nộp bài Văn"), day.plusDays(1) to listOf("Thể dục"), day.plusDays(2) to listOf("Sinh nhật Lan"),
-        day.minusDays(1) to listOf("Ôn từ vựng"), day.plusDays(5) to listOf("Kiểm tra Lý"),
+        at(0) to listOf("Học nhóm Toán", "Nộp bài Văn"), at(1) to listOf("Thể dục"), at(2) to listOf("Sinh nhật Lan", "Mua quà"), at(-1) to listOf("Ôn từ vựng"), at(-2) to listOf("Chào cờ", "Họp tổ"),
+        at(3) to listOf("Dọn nhà"), at(4) to listOf("Về quê"), at(5) to listOf("Kiểm tra Lý"), at(-3) to listOf("Đá bóng"), at(-8) to listOf("Thi thử"), at(-6) to listOf("Khám răng"), at(-13) to listOf("Đổi lịch học"), at(8) to listOf("Nộp dự án Sinh"), at(10) to listOf("Hội trại"), at(13) to listOf("Thi nói"), at(16) to listOf("Halloween"),
     )
     private val sections = AgendaSections(
         listOf(AgendaLine(null, "Học nhóm Toán", "15:30", false, null), AgendaLine(null, "Câu lạc bộ tiếng Anh", "19:00", false, 0xFF3E8E88.toInt())),
         listOf(AgendaLine(1, "Nộp bài Văn", null, false, null), AgendaLine(2, "Ôn 20 từ vựng", null, true, null)),
-        listOf(AgendaLine(3, "Trả sách thư viện", null, false, null, "28/12")),
+        listOf(AgendaLine(3, "Trả sách thư viện", null, false, null, "12/10")),
     )
     private val slots = listOf(Triple("Toán", 7 * 60, 0), Triple("Vật lý", 8 * 60 + 45, 1), Triple("Ngữ văn", 9 * 60 + 45, 3), Triple("Tiếng Anh", 13 * 60, 4))
         .mapIndexed { i, (n, s, col) -> TimetableSlot(i.toLong(), day.dayOfWeek.value, s, s + 45, n, "Phòng ${201 + i}", col) }
@@ -120,7 +122,7 @@ class P41WidgetTest {
     private fun lesson(): android.graphics.Bitmap {
         val w = vn.noteri.feature.editor.canvas.PageLayout.PAGE_W; val h = w / Paper().aspect
         fun wave(id: Long, argb: Int, amp: Float, y: Float) = vn.noteri.core.model.InkStroke(id, vn.noteri.core.model.InkTool.PEN, argb, 5f,
-            FloatArray(120 * 3) { i -> val t = i / 3; when (i % 3) { 0 -> 60f + t * 4f; 1 -> y + amp * kotlin.math.sin(t / 9f); else -> 0f } })
+            FloatArray(120 * 3) { i -> val t = i / 3; when (i % 3) { 0 -> 60f + t * 4f; 1 -> y + amp * kotlin.math.sin(t / 9f); else -> t * 8f } })
         fun text(id: Long, y: Float, s: String, size: Float, argb: Int) = vn.noteri.feature.editor.objects.TextBox(id, vn.noteri.feature.editor.objects.Frame(56f, y, 490f, size * 1.6f), s, argb, size)
         return vn.noteri.feature.editor.canvas.PageRenderer().renderBitmap(Paper(PaperStyle.LINED, colorIndex = 1), w, h,
             listOf(wave(1, 0xFF2F4FD0.toInt(), 52f, 300f), wave(2, 0xFFC2412D.toInt(), 28f, 300f)), 700, withPaper = true,
