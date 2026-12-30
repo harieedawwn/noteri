@@ -50,13 +50,14 @@ import vn.noteri.feature.editor.doc.InkDocument
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.library.NoteriSheet
 
-/** Page thumbnails to jump between pages, "Trang mới" at the end. Thumbs render off the main thread. */
+/** Page thumbnails to jump between pages, "Trang mới" at the end, the contents ([ops]) underneath. Thumbs render off the main thread. */
 @Composable
 fun PageStrip(
     doc: InkDocument, paper: Paper, current: Int, onPick: (Int) -> Unit, onNewPage: () -> Unit,
     ctx: ObjectContext = ObjectContext.None,
     /** PDF page / photo under the ink as a bitmap of the given width; null for plain paper. Called off the main thread. */
     background: (suspend (page: Int, widthPx: Int) -> Bitmap?)? = null,
+    contents: List<vn.noteri.feature.editor.ContentsEntry> = emptyList(), ops: ContentsOps? = null,
     onDismiss: () -> Unit,
 ) {
     val c = NoteriTheme.colors
@@ -91,6 +92,7 @@ fun PageStrip(
                 }
             }
         }
+        if (ops != null) PageContents(contents, current, ops, onPick)
     }
 }
 

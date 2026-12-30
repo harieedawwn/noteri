@@ -3,7 +3,7 @@ package vn.noteri.feature.text
 /** What a whole line is. Everything here is per line, so an edit only ever restyles the lines it touches. */
 enum class MdKind { BLANK, PARA, HEADING, BULLET, NUMBER, CHECK, QUOTE, FENCE, CODE }
 
-enum class MdMark { BOLD, ITALIC, CODE, CLOZE }
+enum class MdMark { BOLD, ITALIC, CODE, CLOZE, LINK }
 
 /** `**bold**`: [start]..[end] includes the markers, which are [width] characters on each side. */
 class MdSpan(val mark: MdMark, val start: Int, val end: Int, val width: Int) {
@@ -76,6 +76,12 @@ object Markdown {
         while (i < to) {
             val c = s[i]
             if (c == '\\' && i + 1 < to && s[i + 1] in ESCAPABLE) { esc += i; i += 2; continue }
+            if (c == '[' && i + 1 < to && s[i + 1] == '[') {
+                // [[name of a note]]: nothing inside is read as Markdown.
+                val end = s.indexOf("]]", i + 2)
+                if (end > i + 2 && end + 2 <= to && s.indexOf('[', i + 2).let { it < 0 || it > end }) { out += MdSpan(MdMark.LINK, i, end + 2, 2); i = end + 2 } else i++
+                continue
+            }
             val twice = i + 1 < to && s[i + 1] == c
             val (mark, w) = when {
                 c == '`' -> MdMark.CODE to 1

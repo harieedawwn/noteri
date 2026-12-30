@@ -612,7 +612,7 @@
     <string name="icons_life">Đời sống</string>
     <string name="icons_mark">Dấu hiệu</string>
     <!-- Settings v6 -->
-    <string name="settings_library">Thư viện và khởi động</string>
+    <string name="settings_library_page">Thư viện và khởi động</string>
     <string name="settings_view">Kiểu xem ghi chú</string>
     <string name="settings_view_grid">Lưới trang</string>
     <string name="settings_view_list">Danh sách</string>
@@ -648,4 +648,18 @@
     <string name="pattern_ielts_1">Writing Task 1</string>
     <string name="pattern_ielts_2">Writing Task 2</string>
     <string name="pattern_ielts_answers">Listening, Reading</string>
+    <!-- Contents, page marks, links (v6) -->
+    <string name="contents">Mục lục</string>
+    <string name="contents_name_hint">Đặt tên cho trang %1$d</string>
+    <string name="mark_on">Đánh dấu trang này</string>
+    <string name="mark_off">Bỏ đánh dấu trang</string>
+    <string name="link_title">Liên kết ghi chú</string>
+    <string name="link_insert">Chèn liên kết tới</string>
+    <string name="link_back">Nhắc tới ghi chú này</string>
+    <string name="link_search">Tìm ghi chú để liên kết</string>
+    <string name="link_none">Chưa có ghi chú nào khác để liên kết.</string>
+    <string name="link_not_found">Không có ghi chú nào tên như vậy.</string>
+    <string name="link_gone">Ghi chú được liên kết không còn nữa.</string>
+    <string name="text_link">Liên kết ghi chú</string>
+    <string name="link_unknown">Chưa có ghi chú nào tên như vậy.</string>
 </resources>

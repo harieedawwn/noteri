@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.isNarrow
+import vn.noteri.core.design.ToolIcons
 import vn.noteri.core.design.isCompactHeight
 import vn.noteri.core.design.horizontalSafeArea
 import androidx.compose.foundation.clickable
@@ -38,6 +40,8 @@ fun EditorTopBar(
     title: String, page: Int, pageCount: Int, canUndo: Boolean, canRedo: Boolean,
     onBack: () -> Unit, onUndo: () -> Unit, onRedo: () -> Unit, onPages: () -> Unit, onMore: () -> Unit,
     onRename: (() -> Unit)? = null,
+    /** Whether this page is marked; the ribbon shows where there is room for it (elsewhere it is in the ⋯ menu). */
+    marked: Boolean = false, onMark: (() -> Unit)? = null,
 ) {
     val c = NoteriTheme.colors
     Row(Modifier.fillMaxWidth().statusBarsPadding().horizontalSafeArea()
@@ -49,6 +53,8 @@ fun EditorTopBar(
             modifier = Modifier.weight(1f).heightIn(min = Sizes.touch).then(
                 if (onRename != null) Modifier.clickable(onClick = onRename).semantics { role = Role.Button; contentDescription = "$renameLabel: $title" } else Modifier)
                 .padding(horizontal = Space.xs).wrapContentHeight(Alignment.CenterVertically))
+        if (onMark != null && !isNarrow()) IconTap(if (marked) ToolIcons.Bookmark else NoteriIcons.Bookmark,
+            stringResource(if (marked) R.string.mark_off else R.string.mark_on), onMark, tint = if (marked) c.accent else c.ink)
         IconTap(NoteriIcons.Undo, stringResource(R.string.editor_undo), onUndo, Modifier.alpha(if (canUndo) 1f else DIM))
         IconTap(NoteriIcons.Redo, stringResource(R.string.editor_redo), onRedo, Modifier.alpha(if (canRedo) 1f else DIM))
         val counter = stringResource(R.string.editor_page_counter, page + 1, pageCount)
@@ -76,9 +82,12 @@ fun EditorMenu(
     calibrationStatus: String? = null,
     /** Null = no tape in the document. */
     onCoverTapes: (() -> Unit)? = null, onOpenTapes: (() -> Unit)? = null,
+    marked: Boolean = false, onMark: (() -> Unit)? = null, onLink: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
+        if (onMark != null) ActionRow(if (marked) ToolIcons.Bookmark else NoteriIcons.Bookmark, stringResource(if (marked) R.string.mark_off else R.string.mark_on), onMark)
+        if (onLink != null) ActionRow(NoteriIcons.Link, stringResource(R.string.link_title), onLink)
         if (onCoverTapes != null) ActionRow(NoteriIcons.EyeOff, stringResource(R.string.tape_cover_all), onCoverTapes)
         if (onOpenTapes != null) ActionRow(NoteriIcons.Eye, stringResource(R.string.tape_open_all), onOpenTapes)
         ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)

@@ -29,6 +29,8 @@ object ObjectRegistry {
         register(ImageType)
         register(TextType)
         register(AudioMarkType)
+        register(LinkType)
+        register(PageMarkType)
         register(TapeType)
     }
 
@@ -114,6 +116,8 @@ object ObjectRegistry {
         is ArrowObj -> ArrowType.id
         is MindNode -> MindNodeType.id
         is AudioMark -> AudioMarkType.id
+        is LinkObj -> LinkType.id
+        is PageMark -> PageMarkType.id
         is TapeObj -> TapeType.id
     }
 }

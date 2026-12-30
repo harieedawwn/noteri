@@ -199,6 +199,13 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     fun viewState(): ViewState? =
         if (!placed || width == 0) null else ViewState(transform.scale / fitScale(), transform.toWorldX(0f), transform.toWorldY(0f))
 
+    /** What lies in the middle of the screen: page, x, y (page points), kept inside the page. */
+    fun viewCentre(): Triple<Int, Float, Float> {
+        val p = layout.pageAt(transform.toWorldY(height / 2f)).coerceIn(0, (layout.count - 1).coerceAtLeast(0))
+        val h = layout.height(p)
+        return Triple(p, transform.toWorldX(width / 2f).coerceIn(CENTRE_INSET, layout.width - CENTRE_INSET), (transform.toWorldY(height / 2f) - layout.top(p)).coerceIn(CENTRE_INSET, maxOf(CENTRE_INSET, h - CENTRE_INSET)))
+    }
+
     fun scrollToPage(page: Int, animate: Boolean = false) {
         if (!placed || page !in 0 until layout.count) { startPage = page; return }
         val visibleTop = transform.toWorldY(0f); val visibleBottom = transform.toWorldY(height.toFloat())
@@ -370,6 +377,9 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (p !in 0 until d.pageCount) return false
         // A pen dot right beside a strip is writing; a finger is blunter.
         val pad = if (stylus) 0f else px(EditorTokens.tapeReach) / transform.scale
+        // A finger opens a link while any writing tool is active; the pen only writes there.
+        if (!stylus) d.objects(p).lastOrNull { it is vn.noteri.feature.editor.objects.LinkObj && it.hit(transform.toWorldX(hoverPt[0]), transform.toWorldY(hoverPt[1]) - layout.top(p), 0f) }
+            ?.let { callbacks?.openLink((it as vn.noteri.feature.editor.objects.LinkObj).docId); return true }
         val o = TapeState.at(d.objects(p), transform.toWorldX(hoverPt[0]), transform.toWorldY(hoverPt[1]) - layout.top(p), pad) ?: return false
         tapes.toggle(o.id)
         return true
@@ -487,6 +497,8 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     companion object {
         const val SETTLE_MS = 200L
+        /** Something added at the middle of the screen stays at least this far (points) inside the page. */
+        const val CENTRE_INSET = 60f
         /** The PDF magnet works up to this multiple of the fit-width zoom. */
         const val MAGNET_MAX_ZOOM = 1.15f
         const val HOVER_HIDE_MS = 600L

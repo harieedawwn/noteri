@@ -113,6 +113,7 @@ class MdStyler(val look: MdLook) {
         MdMark.ITALIC -> MdTextSpan(skew = SKEW)
         MdMark.CODE -> MdTextSpan(size = CODE_SIZE, face = look.mono, back = look.code)
         MdMark.CLOZE -> MdTextSpan(back = look.cloze)
+        MdMark.LINK -> MdTextSpan(face = look.bold, color = look.accent)
     }
 
     companion object {

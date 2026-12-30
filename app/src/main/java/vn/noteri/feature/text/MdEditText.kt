@@ -26,6 +26,9 @@ class MdEditText(context: Context, private val history: TextHistory) : EditText(
             if (old != null && v != null && old.look != v.look) v.all(editableText)
         }
     var onEdited: () -> Unit = {}
+    /** A tap on `[[name]]`. */
+    var onLink: (String) -> Unit = {}
+    private var tapX = 0f; private var tapY = 0f
     /** The last range that was restyled (tests: one key touches one paragraph). */
     var styled: IntRange = 0..0; private set
 
@@ -66,6 +69,38 @@ class MdEditText(context: Context, private val history: TextHistory) : EditText(
         val enter = mode == 0 && count == old.length + 1 && e[start + count - 1] == '\n' && '\n' !in e.subSequence(start, start + count - 1)
         if (enter) TextPatches.afterEnter(e, start + count, MdStyler.fencedAt(e, TextPatches.lineStart(e, start)))?.let { put(it, 2) }
         if (mode == 0) onEdited()
+    }
+
+    /** A short tap on the name of a link opens it; long press, drag and taps beside it edit as usual. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(ev: android.view.MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> { tapX = ev.x; tapY = ev.y }
+            android.view.MotionEvent.ACTION_UP -> {
+                val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+                val quick = ev.eventTime - ev.downTime < android.view.ViewConfiguration.getLongPressTimeout()
+                val name = if (quick && kotlin.math.abs(ev.x - tapX) < slop && kotlin.math.abs(ev.y - tapY) < slop) linkAt(ev.x, ev.y) else null
+                if (name != null) {
+                    val cancel = android.view.MotionEvent.obtain(ev).apply { action = android.view.MotionEvent.ACTION_CANCEL }
+                    super.onTouchEvent(cancel); cancel.recycle()
+                    onLink(name)
+                    return true
+                }
+            }
+        }
+        return super.onTouchEvent(ev)
+    }
+
+    private fun linkAt(x: Float, y: Float): String? {
+        val l = layout ?: return null
+        val row = l.getLineForVertical((y - totalPaddingTop + scrollY).toInt())
+        val tx = x - totalPaddingLeft + scrollX
+        if (tx < l.getLineLeft(row) || tx > l.getLineRight(row)) return null
+        val at = l.getOffsetForHorizontal(row, tx)
+        val a = TextPatches.lineStart(editableText, at)
+        if (MdStyler.fencedAt(editableText, a)) return null
+        val s = editableText.subSequence(a, TextPatches.lineEnd(editableText, at)).toString()
+        return Markdown.line(s).spans.firstOrNull { it.mark == MdMark.LINK && at - a in it.innerStart..it.innerEnd }?.let { s.substring(it.innerStart, it.innerEnd) }
     }
 
     /** A button of the format row: one undo step. */

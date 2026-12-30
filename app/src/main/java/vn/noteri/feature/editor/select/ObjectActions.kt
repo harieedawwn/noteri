@@ -23,6 +23,8 @@ class ObjectActions(
     val onEraserWhole: (Boolean) -> Unit = {},
     val onDockPos: (Boolean, vn.noteri.core.data.settings.DockPos) -> Unit = { _, _ -> },
     val dock: vn.noteri.feature.editor.ui.DockOps = vn.noteri.feature.editor.ui.DockOps(),
+    val contents: vn.noteri.feature.editor.ui.ContentsOps = vn.noteri.feature.editor.ui.ContentsOps(),
+    val links: vn.noteri.feature.links.LinkOps = vn.noteri.feature.links.LinkOps(),
     val onMindEdge: (vn.noteri.feature.editor.objects.EdgeSpec) -> Unit = {},
 ) {
     companion object { val None = ObjectActions() }

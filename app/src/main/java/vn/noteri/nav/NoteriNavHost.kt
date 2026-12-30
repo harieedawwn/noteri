@@ -80,8 +80,8 @@ fun NoteriNavHost(onboardingDone: Boolean = true, startOn: Int = 0) {
                     }
                     when (kind) {
                         null -> Unit
-                        vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) })
-                        else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) })
+                        vn.noteri.core.model.DocKind.TEXT -> vn.noteri.feature.text.TextHost(args.docId, onBack = { nav.popOwn(e) }, onOpenDoc = { nav.openLinked(args, it) })
+                        else -> EditorHost(args.docId, args.page, onBack = { nav.popOwn(e) }, onCalibrate = { nav.navigate(Route.Calibrate) }, onOpenDoc = { nav.openLinked(args, it) })
                     }
                 }
             }

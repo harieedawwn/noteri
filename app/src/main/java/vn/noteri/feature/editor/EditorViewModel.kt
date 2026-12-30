@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -347,6 +349,27 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         pendingMarks.clear(); _marks.value = 0
     }
 
+    /** Bookmarks, contents and links between notes. */
+    val pageMarks = PageMarks({ document }, ::push)
+    private val _openDoc = kotlinx.coroutines.channels.Channel<String?>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** Notes to open because their label was tapped; null = that note is gone. */
+    val openDoc: kotlinx.coroutines.flow.Flow<String?> = _openDoc.receiveAsFlow()
+    override fun openLink(docId: String) {
+        save()
+        viewModelScope.launch { _openDoc.send(docId.takeIf { c.library.getDoc(it)?.deletedAt == null && c.library.getDoc(it) != null }) }
+    }
+    suspend fun linkable() = c.library.docs.first().filter { it.id != docId && it.deletedAt == null }.sortedByDescending { it.updatedAt }
+    suspend fun backlinks() = c.links.backlinks(docId, linkable())
+
+    /** The label lands selected under the cursor tool, so the next drag puts it where it belongs. */
+    fun insertLink(page: Int, x: Float, y: Float, doc: vn.noteri.core.model.Doc, title: String) {
+        val id = pageMarks.addLink(page, x, y, doc.id, title) ?: return
+        selectTool(vn.noteri.feature.editor.tools.CursorTool.id)
+        selection.set(page, emptySet(), setOf(id))
+        updateSelection()
+        _ui.update { it.copy(tick = it.tick + 1) }
+    }
+
     private var markPlayer: vn.noteri.feature.audio.AudioPlayer? = null
     private var markAudio: String? = null
 
@@ -462,6 +485,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val count = d.pageCount
         val firstPage = d.snapshot(0)
         val firstObjects = d.objects(0).toList()
+        val links = if (dirty.isNotEmpty()) pageMarks.links() else null
         val geomNow = if (d.structureVersion != savedStructure) d.geom?.toList() else null
         savedStructure = d.structureVersion
         d.dirty.clear(); d.erased.clear()
@@ -477,6 +501,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
             if (wrote || notify) {
                 try {
                     if (wrote) c.pages.writePages(docId, dirty, erased, count, objectBytes)
+                    links?.let { c.links.write(docId, it) }
                     geomNow?.let { c.pdf.savePages(docId, it) }
                     // Cover first, then the row: the library then finds a ready cover instead of rendering page 0 again.
                     if (notify && drawThumb) { InkThumbnails.publish(c, docId, InkThumbnails.write(c, docModel, firstPage, firstObjects)); drawn = true }

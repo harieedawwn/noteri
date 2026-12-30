@@ -21,10 +21,15 @@ object WindowDims {
     val compactHeightMax = 480.dp
     /** Target card width for adaptive library grids (≈160–200dp per card). */
     val gridCard = 172.dp
+    val narrowMax = 600.dp
     val gridCardSmall = 120.dp
     /** Sheets may be wider when the window is short, so rows can sit side by side. */
     val sheetMaxWide = 760.dp
 }
+
+/** A phone held upright: no room for more than the basic bar buttons. */
+@Composable @ReadOnlyComposable
+fun isNarrow(): Boolean = LocalConfiguration.current.screenWidthDp.dp < WindowDims.narrowMax
 
 @Composable @ReadOnlyComposable
 fun isCompactHeight(): Boolean = LocalConfiguration.current.screenHeightDp.dp <= WindowDims.compactHeightMax

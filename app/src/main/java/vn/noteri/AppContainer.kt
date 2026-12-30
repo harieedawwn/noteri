@@ -37,6 +37,7 @@ class AppContainer(val context: Context) {
     val calendar by lazy { CalendarRepository(context) }
     val libraryPrefs = LibraryPrefs(context)
     val pages = PageStore(docFiles)
+    val links = vn.noteri.core.data.library.LinkIndex(docFiles)
     val inkPrefs = InkPrefs(context)
     val pdf by lazy { PdfRepository(context, db, docFiles) }
     val texts by lazy { vn.noteri.feature.text.TextStore(db, docFiles, library) }

@@ -85,7 +85,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 
 /** Route entry: owns the ViewModel, saves on pause. */
 @Composable
-fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> Unit) {
+fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> Unit, onOpenDoc: (String) -> Unit = {}) {
     val container = (LocalContext.current.applicationContext as App).container
     val vm: EditorViewModel = viewModel(key = "editor-$docId", factory = EditorViewModel.factory(container, docId, page))
     val ui by vm.ui.collectAsState()
@@ -114,6 +114,9 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         val uri = cameraTarget
         if (ok && uri != null) vm.importImage(context.contentResolver, uri) else vm.dismissImage()
     }
+    val openLinked by androidx.compose.runtime.rememberUpdatedState(onOpenDoc)
+    val linkGone = stringResource(R.string.link_gone)
+    LaunchedEffect(vm) { vm.openDoc.collect { id -> if (id != null) openLinked(id) else android.widget.Toast.makeText(context, linkGone, android.widget.Toast.LENGTH_SHORT).show() } }
     val saveFailedMsg = stringResource(R.string.save_failed)
     // With the top bar hidden (4-finger tap) system back shows it again before it leaves the page.
     androidx.activity.compose.BackHandler(enabled = ui.chromeHidden) { vm.showChrome() }
@@ -142,6 +145,8 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
             onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor, onEraserWhole = vm::setEraserWhole,
             onDockPos = vm::setDockPos, dock = vm.dock.ops, onMindEdge = vm::setMindEdge,
+            contents = vn.noteri.feature.editor.ui.ContentsOps(vm.pageMarks::toggle, vm.pageMarks::rename),
+            links = vn.noteri.feature.links.LinkOps(vm::linkable, vm::backlinks, vm::openLink, vm::insertLink),
             options = vn.noteri.feature.editor.select.ObjectOptionOps(
                 onAlpha = vm::selectionAlpha, onOrder = vm::selectionOrder, onTextStep = vm::selectionTextStep,
                 onGroup = vm::selectionGroup, onUngroup = vm::selectionUngroup, onGroupStyle = vm::selectionGroupStyle,
@@ -196,6 +201,7 @@ fun EditorContent(
     val ctx = LocalContext.current
     val debug = remember { ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
+    var view by remember { mutableStateOf<InkSurfaceView?>(null) }
     var panel by remember { mutableStateOf<DockPanel?>(null) }
     // "Canh nhanh" is waiting for its taps; afterwards what it replaced, for "Hoàn tác".
     var aiming by remember { mutableStateOf(false) }
@@ -226,13 +232,14 @@ fun EditorContent(
         gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, ghostText = stringResource(R.string.text_ghost),
         smooth = ui.ink.smooth, holdToShape = ui.ink.holdToShape,
     )
+    val contents = remember(ui.tick, ui.pageCount, document) { vn.noteri.feature.editor.PageMarks({ document }, {}).contents() }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         if (!ui.chromeHidden) EditorTopBar(ui.title, ui.page, ui.pageCount, ui.canUndo, ui.canRedo, onBack,
-            callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU }, onRename = { sheet = Sheet.RENAME })
+            callbacks::undo, callbacks::redo, { sheet = Sheet.PAGES }, { sheet = Sheet.MENU }, onRename = { sheet = Sheet.RENAME },
+            marked = contents.any { it.page == ui.page }, onMark = { actions.contents.onToggle(ui.page) })
         Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().docBounds(docId, page = true)) {
             if (document != null) {
                 var bound by remember { mutableStateOf<InkDocument?>(null) }
-                var view by remember { mutableStateOf<InkSurfaceView?>(null) }
                 // While the page opens/closes, a bitmap of the viewport stands in for the live (front-buffered) surface.
                 val moving = vn.noteri.feature.library.LocalAnimatedScope.current?.isMoving() == true
                 val snap = rememberSurfaceSnapshot(view, moving)
@@ -303,7 +310,8 @@ fun EditorContent(
     when (sheet) {
         Sheet.PAGES -> if (document != null) PageStrip(document, ui.paper, ui.page,
             onPick = { onGoTo(it); sheet = Sheet.NONE }, onNewPage = { onAddPage(); sheet = Sheet.NONE },
-            ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None, background = thumbBackground) { sheet = Sheet.NONE }
+            ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None, background = thumbBackground,
+            contents = contents, ops = actions.contents) { sheet = Sheet.NONE }
         Sheet.MENU -> {
             val strips = remember(ui.tick, ui.pageCount) { document?.let { d -> (0 until d.pageCount).flatMap { p -> d.objects(p).filterIsInstance<TapeObj>().map { it.id } } }.orEmpty() }
             EditorMenu(
@@ -315,6 +323,7 @@ fun EditorContent(
             calibrationStatus = vn.noteri.feature.calibrate.penStatusText(ui.ink.stylusOffset, ui.ink.fingerOffset),
             onCoverTapes = if (strips.isEmpty()) null else ({ tapes.coverAll(); sheet = Sheet.NONE }),
             onOpenTapes = if (strips.isEmpty()) null else ({ tapes.openAll(strips); sheet = Sheet.NONE }),
+            marked = contents.any { it.page == ui.page }, onMark = { actions.contents.onToggle(ui.page); sheet = Sheet.NONE }, onLink = { sheet = Sheet.LINK },
         ) { sheet = Sheet.NONE }
         }
         Sheet.EXPORT -> exportSource()?.let { src ->
@@ -327,6 +336,11 @@ fun EditorContent(
             stringResource(R.string.action_rename), ui.title, stringResource(R.string.save),
             { actions.onRename(it); sheet = Sheet.NONE }, { sheet = Sheet.NONE },
         )
+        Sheet.LINK -> vn.noteri.feature.links.LinkSheet(actions.links, onPick = { d, title ->
+            sheet = Sheet.NONE
+            val at = view?.viewCentre() ?: Triple(ui.page, 0f, 0f)
+            actions.links.onInsert(at.first, at.second, at.third, d, title)
+        }) { sheet = Sheet.NONE }
         Sheet.NONE -> Unit
     }
     ui.textEdit?.let { e -> TextEditSheet(e, { t, col, size, bold -> actions.onTextDone(e, t, col, size, bold) }, {}) }
@@ -334,4 +348,4 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME }
+private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME, LINK }

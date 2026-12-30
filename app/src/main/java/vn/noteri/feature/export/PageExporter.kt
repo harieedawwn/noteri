@@ -97,7 +97,7 @@ class PageExporter(private val renderer: PageRenderer = PageRenderer()) {
             }
         } else renderer.drawPaper(c, src.paper, p.worldW, p.worldH, page = p.index)
         val m = Matrix().apply { setScale(p.scale, p.scale) }
-        renderer.draw(c, src.paper, p.worldW, p.worldH, src.strokes(p.index), m, withPaper = false, objects = src.objects(p.index), ctx = src.ctx)
+        renderer.draw(c, src.paper, p.worldW, p.worldH, src.strokes(p.index), m, withPaper = false, objects = src.objects(p.index).filter { it !is vn.noteri.feature.editor.objects.PageMark }, ctx = src.ctx)
     }
 
     companion object {

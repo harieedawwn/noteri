@@ -79,7 +79,7 @@ import vn.noteri.feature.library.untitledStamp
 
 /** Route entry of a text document: owns the ViewModel, saves on pause. */
 @Composable
-fun TextHost(docId: String, onBack: () -> Unit) {
+fun TextHost(docId: String, onBack: () -> Unit, onOpenDoc: (String) -> Unit = {}) {
     val context = LocalContext.current
     val container = (context.applicationContext as App).container
     val vm: TextViewModel = viewModel(key = "text-$docId", factory = TextViewModel.factory(container, docId))
@@ -88,16 +88,24 @@ fun TextHost(docId: String, onBack: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.save(row = true) }
     val failed = stringResource(R.string.save_failed)
     LaunchedEffect(ui.saveError) { if (ui.saveError > 0) android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show() }
-    TextScreen(ui, vm.history, { vm.text }, { vm.text = it }, vm::edited, vm.recalled, vm::rename, onBack, Modifier.docBounds(docId, page = true))
+    val openLinked by androidx.compose.runtime.rememberUpdatedState(onOpenDoc)
+    val gone = stringResource(R.string.link_unknown)
+    LaunchedEffect(vm) { vm.openDoc.collect { id -> if (id != null) openLinked(id) else android.widget.Toast.makeText(context, gone, android.widget.Toast.LENGTH_SHORT).show() } }
+    val links = remember(vm) { TextLinks(vn.noteri.feature.links.LinkOps(vm::linkable, vm::backlinks, vm::openId), vm::pick, vm::openLink) }
+    TextScreen(ui, vm.history, { vm.text }, { vm.text = it }, vm::edited, vm.recalled, vm::rename, onBack, Modifier.docBounds(docId, page = true), links = links)
 }
 
-private enum class TextSheet { NONE, EXPORT, RENAME }
+/** Links of a text document: [onPicked] returns the source to insert, [onTap] gets the name between the brackets. */
+class TextLinks(val ops: vn.noteri.feature.links.LinkOps, val onPicked: (vn.noteri.core.model.Doc, String) -> String, val onTap: (String) -> Unit)
+
+private enum class TextSheet { NONE, EXPORT, RENAME, LINK }
 
 /** Stateless apart from the open sheet and the study mode; screenshot tests draw it with plain values. */
 @Composable
 fun TextScreen(
     ui: TextUi, history: TextHistory, text: () -> CharSequence, onBuffer: (CharSequence) -> Unit, onEdited: () -> Unit,
     recalled: MutableMap<String, String>, onRename: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, startStudy: Boolean = false,
+    links: TextLinks? = null,
 ) {
     val c = NoteriTheme.colors
     var sheet by remember { mutableStateOf(TextSheet.NONE) }
@@ -124,9 +132,9 @@ fun TextScreen(
                 ui.failed -> Text(stringResource(R.string.text_open_failed), style = NoteriTheme.type.body, color = c.ink2, modifier = Modifier.padding(Space.screen))
                 else -> Column(Modifier.weight(1f).imePadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.weight(1f).widthIn(max = TextDims.columnMax).fillMaxWidth()) {
-                        MdEditor(text, history, onBuffer, onEdited, shown = study == null) { editor = it }
+                        MdEditor(text, history, onBuffer, onEdited, shown = study == null, onLink = { links?.onTap?.invoke(it) }) { editor = it }
                     }
-                    FormatBar(ui.canUndo, ui.canRedo) { act -> editor?.let { act(it) } }
+                    FormatBar(ui.canUndo, ui.canRedo, onLink = links?.let { { editor?.let(::hideKeyboard); sheet = TextSheet.LINK } }) { act -> editor?.let { act(it) } }
                 }
             }
         }
@@ -138,6 +146,12 @@ fun TextScreen(
     }
     when (sheet) {
         TextSheet.NONE -> Unit
+        TextSheet.LINK -> links?.let { l ->
+            vn.noteri.feature.links.LinkSheet(l.ops, onPick = { d, t ->
+                sheet = TextSheet.NONE
+                editor?.let { it.apply(TextPatches.link(it.text, it.selectionStart.coerceAtLeast(0), it.selectionEnd.coerceAtLeast(0), l.onPicked(d, t))) }
+            }) { sheet = TextSheet.NONE }
+        }
         TextSheet.EXPORT -> TextExportSheet(title, { text().toString() }) { sheet = TextSheet.NONE }
         TextSheet.RENAME -> NameDialog(stringResource(R.string.action_rename), title, stringResource(R.string.save), { onRename(it); sheet = TextSheet.NONE }, { sheet = TextSheet.NONE })
     }
@@ -155,7 +169,7 @@ private fun StudyButton(onClick: () -> Unit) {
 /** The platform editor in a ScrollView (for flings); [shown] false keeps it alive but out of sight and out of reach. */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-private fun MdEditor(text: () -> CharSequence, history: TextHistory, onBuffer: (CharSequence) -> Unit, onEdited: () -> Unit, shown: Boolean, onView: (MdEditText) -> Unit) {
+private fun MdEditor(text: () -> CharSequence, history: TextHistory, onBuffer: (CharSequence) -> Unit, onEdited: () -> Unit, shown: Boolean, onLink: (String) -> Unit, onView: (MdEditText) -> Unit) {
     val c = NoteriTheme.colors
     val style = NoteriTheme.type.headline
     val density = LocalDensity.current
@@ -191,6 +205,7 @@ private fun MdEditor(text: () -> CharSequence, history: TextHistory, onBuffer: (
             val edit = v.getChildAt(0) as MdEditText
             edit.styler = MdStyler(look)
             edit.onEdited = onEdited
+            edit.onLink = onLink
             edit.typeface = look.regular
             edit.setTextColor(look.ink); edit.setHintTextColor(look.dim)
             edit.highlightColor = c.accent.copy(alpha = TextDims.CLOZE_ALPHA).toArgb()
@@ -220,7 +235,7 @@ internal fun rememberPaperLook(): MdLook {
 
 /** The slim row above the keyboard. Taps never take the focus, so the keyboard stays. */
 @Composable
-internal fun FormatBar(canUndo: Boolean, canRedo: Boolean, act: ((MdEditText) -> Unit) -> Unit) {
+internal fun FormatBar(canUndo: Boolean, canRedo: Boolean, onLink: (() -> Unit)? = null, act: ((MdEditText) -> Unit) -> Unit) {
     val c = NoteriTheme.colors
     Row(
         Modifier.fillMaxWidth().background(c.surface).horizontalScroll(rememberScrollState()).padding(horizontal = Space.xs),
@@ -231,6 +246,7 @@ internal fun FormatBar(canUndo: Boolean, canRedo: Boolean, act: ((MdEditText) ->
         IconTap(NoteriIcons.List, stringResource(R.string.text_list), { act { it.apply(TextPatches.bullets(it.text, it.selectionStart, it.selectionEnd)) } })
         IconTap(NoteriIcons.CheckBox, stringResource(R.string.text_check), { act { it.apply(TextPatches.check(it.text, it.selectionStart)) } })
         IconTap(NoteriIcons.Tape, stringResource(R.string.text_cloze), { act { it.apply(TextPatches.wrap(it.text, it.selectionStart, it.selectionEnd, "==")) } })
+        if (onLink != null) IconTap(NoteriIcons.Link, stringResource(R.string.text_link), onLink)
         IconTap(NoteriIcons.Undo, stringResource(R.string.editor_undo), { act { it.undo() } }, Modifier.alpha(if (canUndo) 1f else DIM))
         IconTap(NoteriIcons.Redo, stringResource(R.string.editor_redo), { act { it.redo() } }, Modifier.alpha(if (canRedo) 1f else DIM))
     }

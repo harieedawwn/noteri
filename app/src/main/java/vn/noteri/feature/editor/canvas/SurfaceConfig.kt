@@ -76,4 +76,6 @@ interface SurfaceCallbacks {
     fun gesture(action: vn.noteri.feature.editor.input.GestureAction): Boolean = false
     /** Tap on an audio mark: play recording [audioId] from [posMs]. */
     fun playAudioMark(audioId: String, posMs: Long) {}
+    /** Tap on a link label: open that note. */
+    fun openLink(docId: String) {}
 }

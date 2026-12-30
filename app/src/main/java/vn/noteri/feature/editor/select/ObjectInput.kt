@@ -300,6 +300,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val cb = h.callbacks ?: return
         val reach = PICK_DP * h.density / h.transform.scale
         val hit = d.objects(page).lastOrNull { it.hit(px, py, reach) }
+        if (hit is vn.noteri.feature.editor.objects.LinkObj) { cb.openLink(hit.docId); return }
         when (h.config.kind) {
             ToolKind.TEXT -> textTap(cb, hit, px, py, reach)
             ToolKind.IMAGE -> cb.requestImage(page, px, py)

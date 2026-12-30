@@ -154,13 +154,14 @@ internal fun IconTap(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tint: androidx.compose.ui.graphics.Color = NoteriTheme.colors.ink,
 ) {
     Box(
         modifier.size(if (vn.noteri.core.design.isCompactHeight()) Sizes.touchMin else Sizes.touch).soundClick().clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = NoteriTheme.colors.ink, modifier = Modifier.size(Sizes.icon))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(Sizes.icon))
     }
 }
 

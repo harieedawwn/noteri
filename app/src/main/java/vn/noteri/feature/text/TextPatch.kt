@@ -46,6 +46,14 @@ object TextPatches {
         if (l.kind != MdKind.CHECK) "- [ ] " else if (!l.checked) "- [x] " else ""
     }
 
+    /** Puts [link] at the selection, apart from the words around it. */
+    fun link(text: CharSequence, from: Int, to: Int, link: String): Patch {
+        val head = if (from > 0 && !text[from - 1].isWhitespace() && text[from - 1] !in "([\"“") " " else ""
+        val tail = if (to < text.length && text[to].isLetterOrDigit()) " " else ""
+        val out = head + link + tail
+        return Patch(from, to, out, from + out.length)
+    }
+
     /**
      * Wraps the selection in [mark] (`**` or `==`), line by line because marks never cross lines; unwraps when it is
      * already wrapped. Without a selection the word at the cursor is used, or an empty pair to type into.

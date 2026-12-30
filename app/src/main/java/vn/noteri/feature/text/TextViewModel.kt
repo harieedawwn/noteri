@@ -1,5 +1,10 @@
 package vn.noteri.feature.text
 
+import vn.noteri.feature.links.WikiLinks
+import vn.noteri.core.model.Doc
+import vn.noteri.core.data.library.NoteLink
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
@@ -58,6 +63,30 @@ class TextViewModel(private val c: AppContainer, private val docId: String) : Vi
         saveJob = viewModelScope.launch { delay(AUTOSAVE_MS); save() }
     }
 
+    private val _openDoc = kotlinx.coroutines.channels.Channel<String?>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** Notes to open because their link was tapped; null = no such note. */
+    val openDoc: kotlinx.coroutines.flow.Flow<String?> = _openDoc.receiveAsFlow()
+    /** Links made here by picking a note, before the next save writes them down. */
+    private val picked = ArrayList<NoteLink>()
+
+    suspend fun linkable() = c.library.docs.first().filter { it.id != docId && it.deletedAt == null }.sortedByDescending { it.updatedAt }
+    suspend fun backlinks() = c.links.backlinks(docId, linkable())
+    fun openLink(name: String) {
+        save()
+        viewModelScope.launch { _openDoc.send(WikiLinks.resolve(name, picked + c.links.read(docId), linkable(), ::nameOf)?.id) }
+    }
+    fun openId(id: String) { save(); _openDoc.trySend(id) }
+    fun pick(doc: Doc, title: String): String { picked += NoteLink(doc.id, WikiLinks.clean(title)); return WikiLinks.wrap(title) }
+    private fun nameOf(d: Doc) = d.title.ifBlank { c.context.getString(vn.noteri.R.string.untitled_stamp, vn.noteri.feature.library.untitledStamp(d.createdAt)) }
+
+    private suspend fun writeLinks(text: String) {
+        val names = WikiLinks.names(text)
+        if (names.isEmpty()) return c.links.write(docId, emptyList())
+        val known = picked + c.links.read(docId); val docs = linkable()
+        // A note that is gone keeps its line: it may come back out of the bin.
+        c.links.write(docId, names.mapNotNull { n -> WikiLinks.resolve(n, known, docs, ::nameOf)?.let { NoteLink(it.id, n) } ?: known.firstOrNull { it.title == n } })
+    }
+
     fun rename(title: String) {
         val clean = title.trim().ifEmpty { return }
         _ui.update { it.copy(title = clean) }
@@ -75,6 +104,7 @@ class TextViewModel(private val c: AppContainer, private val docId: String) : Vi
         c.appScope.launch { queue.run {
             try {
                 if (wrote) c.texts.write(docId, now)
+                if (row) runCatching { writeLinks(now) }
                 if (row) {
                     if (c.library.getDoc(docId)?.title?.isBlank() == true) TextStore.titleOf(now)?.let { t -> c.library.renameDoc(docId, t); _ui.update { it.copy(title = t) } }
                     c.library.savedPages(docId, 1)
