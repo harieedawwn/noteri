@@ -10,9 +10,12 @@ import vn.noteri.core.design.PaperColors
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.InkTool
 import vn.noteri.core.model.Paper
+import vn.noteri.core.design.paper.MarkPainter
+import vn.noteri.feature.editor.objects.Answers
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.editor.objects.ObjectRegistry
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.PagePaper
 
 /**
  * Draws one page (paper colour, vector pattern, ink) in page-local points. Shared by the editor's cached page
@@ -25,6 +28,7 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     private val darkBlend = HighlightBlend.paint(light = false)
     private val tmp = Matrix()
     private val layer = RectF()
+    private val marks = MarkPainter()
 
     /**
      * Draws page content into [canvas] whose current matrix maps page points → pixels ([toScreen] is that same
@@ -36,14 +40,23 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     fun draw(
         canvas: Canvas, paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, toScreen: Matrix, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
-        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)),
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(PagePaper.own(objects) ?: paper)),
         clip: RectF? = null, highlights: Boolean = true, tapes: Boolean = true, page: Int = 0,
     ) {
-        if (withPaper) drawPaper(canvas, paper, w, h, clip, page)
+        val own = PagePaper.own(objects)
+        // A page that brings its own paper is the first (and only) page of that form.
+        if (withPaper) drawPaper(canvas, own ?: paper, w, h, clip, if (own != null) 0 else page)
+        drawAnswers(canvas, objects, own ?: paper, w, clip)
         ObjectRegistry.drawAll(canvas, objects, ctx, clip)
         if (highlights) drawHighlights(canvas, w, h, strokes, toScreen, light, clip)
         drawPens(canvas, strokes, toScreen, clip)
         if (tapes) ObjectRegistry.drawOver(canvas, objects, ctx)
+    }
+
+    private fun drawAnswers(canvas: Canvas, objects: List<PageObject>, paper: Paper, w: Float, clip: RectF?) {
+        val a = Answers.on(objects) ?: return
+        val layout = a.layout
+        if (layout != null && a.style == paper.style) marks.draw(canvas, layout, a.values, a.tally, paper.colorIndex, w, clip)
     }
 
     fun paperLuminance(paper: Paper) = HighlightBlend.luminance(paperArgb(paper))
@@ -104,7 +117,7 @@ class PageRenderer(val painter: StrokePainter = InkRuntime.painter()) {
     fun renderBitmap(
         paper: Paper, w: Float, h: Float, strokes: List<InkStroke>, pxWidth: Int, withPaper: Boolean = true,
         objects: List<PageObject> = emptyList(), ctx: ObjectContext = ObjectContext.None,
-        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(paper)), tapes: Boolean = true, page: Int = 0,
+        light: Boolean = !withPaper || HighlightBlend.isLight(paperLuminance(PagePaper.own(objects) ?: paper)), tapes: Boolean = true, page: Int = 0,
     ): Bitmap {
         val s = pxWidth / w
         val bmp = Bitmap.createBitmap(pxWidth, (h * s).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)

@@ -41,43 +41,6 @@ internal object Forms {
         s.rules(ROW, 79f); s.margin(PaperArt.MARGIN_MM, 74f)
     }
 
-    /** Phiếu trả lời trắc nghiệm theo cấu trúc từ 2025: 40 câu chọn A–D, 8 câu đúng sai, 6 câu trả lời ngắn. */
-    fun choiceSheet(s: Sheet) {
-        s.text(L, 13f, "Phiếu trả lời trắc nghiệm", 4.4f, bold = true); s.text(L, 18.5f, "Bản luyện tập", 3.2f)
-        s.field(L, 28f, "Họ và tên:", 98f); s.field(L, 36f, "Môn:", 58f); s.field(62f, 36f, "Lớp:", 98f)
-        s.text(106f, 15f, "Số báo danh", 3.2f); s.cells(106f, 17f, 8, 6f); s.text(166f, 15f, "Mã đề", 3.2f); s.cells(166f, 17f, 4, 6f)
-        s.field(106f, 36f, "Điểm:", R)
-
-        s.text(L, 46f, "Phần 1. Chọn một đáp án", 3.6f, bold = true)
-        val col = (R - L) / 4
-        for (c in 0..3) {
-            val x = L + c * col
-            s.box(x, 48.5f, col - 2f, 69f, Print.RED, 0.25f, 1f)
-            for (r in 0..9) { val y = 52.5f + r * 6.8f; s.text(x + 7.5f, y + 1.1f, "${c * 10 + r + 1}", 3.1f, align = 1); "ABCD".forEachIndexed { i, ch -> s.bubble(x + 14f + i * 8f, y, "$ch") } }
-        }
-        s.text(L, 125f, "Phần 2. Đúng hay sai", 3.6f, bold = true)
-        for (q in 0..7) {
-            val x = L + (q % 4) * col; val y = 127.5f + (q / 4) * 37f
-            s.box(x, y, col - 2f, 35f, Print.RED, 0.25f, 1f)
-            s.text(x + 3f, y + 5f, "Câu ${q + 1}", 3.1f, bold = true); s.text(x + 23f, y + 5f, "Đúng", 2.8f, align = 0); s.text(x + 36f, y + 5f, "Sai", 2.8f, align = 0)
-            "abcd".forEachIndexed { i, ch -> val yy = y + 10.5f + i * 6.7f; s.text(x + 6f, yy + 1.1f, "$ch)", 3.1f); s.bubble(x + 23f, yy, "Đ"); s.bubble(x + 36f, yy, "S") }
-        }
-        s.text(L, 208f, "Phần 3. Trả lời ngắn", 3.6f, bold = true)
-        val six = (R - L) / 6
-        for (q in 0..5) {
-            val x = L + q * six
-            s.box(x, 210.5f, six - 2f, 79f, Print.RED, 0.25f, 1f); s.text(x + 3f, 215f, "Câu ${q + 1}", 3f, bold = true)
-            s.cells(x + 5f, 217f, 4, 5.4f)
-            listOf("−", ",", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9").forEachIndexed { r, ch ->
-                for (i in 0..3) {
-                    // A minus only fits in front, a comma only in the middle.
-                    if (r == 0 && i != 0 || r == 1 && i != 1 && i != 2) continue
-                    s.bubble(x + 7.7f + i * 5.4f, 226f + r * 5.4f, ch, 1.85f)
-                }
-            }
-        }
-    }
-
     /** Answer sheet for IELTS Writing: name, date, rows, and the four marks at the foot. */
     fun ieltsWriting(s: Sheet, task: Int, page: Int) {
         val foot = s.height - 20f

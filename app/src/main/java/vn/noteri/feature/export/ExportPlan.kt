@@ -68,11 +68,12 @@ object ExportPlan {
         index: Int, paper: Paper, geom: PageGeom?, strokes: List<InkStroke>, objects: List<PageObject>, includeOutside: Boolean,
     ): PlannedPage {
         val (w, h) = worldSize(paper, geom)
+        // [paper] is the page's own one when it brings one.
         var l = 0f; var t = 0f; var r = w; var b = h
         if (includeOutside || paper.size == PaperSize.INFINITE) {
             val q = FloatArray(4)
             for (s in strokes) { val bb = s.bounds; l = min(l, bb[0] - MARGIN); t = min(t, bb[1] - MARGIN); r = max(r, bb[2] + MARGIN); b = max(b, bb[3] + MARGIN) }
-            for (o in objects) { o.bounds(q); l = min(l, q[0] - MARGIN); t = min(t, q[1] - MARGIN); r = max(r, q[2] + MARGIN); b = max(b, q[3] + MARGIN) }
+            for (o in objects) { if (o.ofPage) continue; o.bounds(q); l = min(l, q[0] - MARGIN); t = min(t, q[1] - MARGIN); r = max(r, q[2] + MARGIN); b = max(b, q[3] + MARGIN) }
             if (paper.size == PaperSize.INFINITE && !includeOutside) { l = 0f; r = w; t = 0f }
         }
         // PDF pages keep their own point size; notebook pages use world units as points (595 ≈ A4).

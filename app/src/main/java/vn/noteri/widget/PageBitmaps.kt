@@ -51,7 +51,7 @@ object PageBitmaps {
         val ink = c.pages.read(doc.id, page)
         val objects = c.pages.readObjectBytes(doc.id, page + 1).getOrNull(page)?.let { ObjectCodec.decode(it).objects }.orEmpty()
         val w = PageLayout.PAGE_W
-        val h = w / doc.paper.aspect
+        val h = w / (vn.noteri.feature.editor.objects.PagePaper.own(objects) ?: doc.paper).aspect
         return PageRenderer().renderBitmap(doc.paper, w, h, ink.strokes, size.w, objects = objects)
     }
 

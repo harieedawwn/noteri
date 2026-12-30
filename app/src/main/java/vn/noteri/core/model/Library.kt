@@ -11,6 +11,7 @@ enum class PaperStyle(val group: PaperGroup, val form: Boolean = false) {
     MARGIN(PaperGroup.SCHOOL), OLY(PaperGroup.SCHOOL), CORNELL(PaperGroup.SCHOOL), MILLI(PaperGroup.SCHOOL), MUSIC(PaperGroup.SCHOOL),
     EXAM_THPT(PaperGroup.EXAM, true), EXAM_CLASS(PaperGroup.EXAM, true), ANSWERS_THPT(PaperGroup.EXAM, true),
     IELTS_TASK1(PaperGroup.IELTS, true), IELTS_TASK2(PaperGroup.IELTS, true), IELTS_ANSWERS(PaperGroup.IELTS, true),
+    ANSWERS_18(PaperGroup.EXAM, true), ANSWERS_12(PaperGroup.EXAM, true), ANSWERS_HSG(PaperGroup.EXAM, true), ANSWERS_50(PaperGroup.EXAM, true),
 }
 enum class PaperSize { A4, A5, LETTER, SQUARE, INFINITE }
 /** Spacing of lines, grid and dots (legacy "Thưa / Vừa / Sát"). [factor] scales the base spacing. */

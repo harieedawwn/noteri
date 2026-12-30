@@ -31,6 +31,11 @@ class InputRouter(
         fun gesture(action: GestureAction) {}
         /** A tap: lifts or lowers the strip of tape under it. False = there is none, the tap means what it always means. */
         fun tapTape(sx: Float, sy: Float, stylus: Boolean): Boolean = false
+        /**
+         * A finished touch that never left ([l],[t])–([r],[b]): fills the bubble of an answer sheet it belongs to. [tap] =
+         * short and still. False = it is no bubble, the touch means what it always means.
+         */
+        fun tapSheet(l: Float, t: Float, r: Float, b: Float, stylus: Boolean, tap: Boolean): Boolean = false
     }
 
     /** Pen/finger ink of the pen and highlighter tools; implemented by [InkInput]. */
@@ -78,6 +83,8 @@ class InputRouter(
     private var fingerInk = false
     /** Where the first pointer landed, whether it left that spot, and when the last stroke ended (tape taps). */
     private var tapX = 0f; private var tapY = 0f; private var strayed = false; private var inkUpAt = -WRITING_MS; private var writing = false
+    /** Everything the first pointer touched since it landed, and whether another one joined. */
+    private var minX = 0f; private var minY = 0f; private var maxX = 0f; private var maxY = 0f; private var joined = false
     private var stylusEverSeen = false
 
     fun onTouch(ev: MotionEvent) {
@@ -96,6 +103,7 @@ class InputRouter(
                 }
                 fingerInk = !stylus
                 tapX = ev.x; tapY = ev.y; strayed = false; writing = ev.eventTime - inkUpAt < WRITING_MS
+                minX = ev.x; maxX = ev.x; minY = ev.y; maxY = ev.y; joined = false
                 taps.down(ev.eventTime, ev.getPointerId(0), ev.x, ev.y, 1)
                 if (stylus) taps.cancel()
                 when (mode) {
@@ -110,7 +118,7 @@ class InputRouter(
                 }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                strayed = true
+                strayed = true; joined = true
                 taps.down(ev.eventTime, ev.getPointerId(idx), ev.getX(idx), ev.getY(idx), ev.pointerCount)
                 if (stylus) { palm.stylusEvent(ev.eventTime, true); taps.cancel() }
                 when {
@@ -126,6 +134,8 @@ class InputRouter(
             MotionEvent.ACTION_MOVE -> {
                 for (i in 0 until ev.pointerCount) taps.move(ev.getPointerId(i), ev.getX(i), ev.getY(i))
                 if (kotlin.math.hypot(ev.x - tapX, ev.y - tapY) > slop) strayed = true
+                for (i in 0 until ev.historySize) reach(ev.getHistoricalX(i), ev.getHistoricalY(i))
+                reach(ev.x, ev.y)
                 if (mode == Mode.PENDING && ev.pointerCount == 1) movePending(ev)
                 when (mode) {
                     Mode.INK -> ink?.move(ev)
@@ -148,8 +158,8 @@ class InputRouter(
                 when (mode) {
                     Mode.INK -> {
                         // A dot in the middle of writing stays a dot, also on a lifted strip.
-                        val tap = !strayed && !writing && ev.eventTime - ev.downTime < TAP_MS
-                        if (tap && host.tapTape(ev.x, ev.y, stylus)) ink?.cancel() else { ink?.finish(ev); inkUpAt = ev.eventTime }
+                        val short = !strayed && ev.eventTime - ev.downTime < TAP_MS
+                        if (tapSheet(stylus, short) || short && !writing && host.tapTape(ev.x, ev.y, stylus)) ink?.cancel() else { ink?.finish(ev); inkUpAt = ev.eventTime }
                         host.drawing(false)
                     }
                     Mode.ERASE -> { eraser.end(); host.drawing(false) }
@@ -160,8 +170,9 @@ class InputRouter(
                 if (mode == Mode.GESTURE || mode == Mode.IGNORE) {
                     if (n >= 2) { for (a in engine.tap(n, ev.eventTime, gestures())) host.gesture(a) }
                     else if (n == 1 && mode == Mode.GESTURE) {
-                        // Two quick taps on tape are two tape taps, not a double-tap zoom.
-                        if (tapeTool()) host.tapTape(ev.x, ev.y, stylus)
+                        // Tape and links first; a tap they do not want goes to the object tool.
+                        if (host.kind() == ToolKind.INK && tapSheet(stylus, ev.eventTime - ev.downTime < TAP_MS)) Unit
+                        else if (tapeTool() && host.tapTape(ev.x, ev.y, stylus)) Unit
                         else if (objectTool()) objects?.tap(ev.x, ev.y)
                     }
                 }
@@ -180,6 +191,10 @@ class InputRouter(
             }
         }
     }
+
+    private fun reach(x: Float, y: Float) { minX = minOf(minX, x); maxX = maxOf(maxX, x); minY = minOf(minY, y); maxY = maxOf(maxY, y) }
+
+    private fun tapSheet(stylus: Boolean, tap: Boolean) = !joined && host.tapSheet(minX, minY, maxX, maxY, stylus, tap)
 
     /** Drops whatever the first finger was doing (stroke, erase, object drag, cursor hold) before navigation takes over. */
     private fun cancelAction() {

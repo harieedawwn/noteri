@@ -31,8 +31,9 @@ class EraseStrokes(override val page: Int, batches: List<List<Pair<Int, InkStrok
     override fun undo(doc: InkDocument) { for (b in batches.asReversed()) doc.restore(page, b) }
 }
 
-class AddPage(override val page: Int) : Command {
-    override fun redo(doc: InkDocument) = doc.insertPage(page)
+/** A new page; [geom] and [objects] for one that brings its own paper. */
+class AddPage(override val page: Int, private val geom: PageGeom? = null, private val objects: List<vn.noteri.feature.editor.objects.PageObject> = emptyList()) : Command {
+    override fun redo(doc: InkDocument) = doc.insertPage(page, g = geom, objects = objects)
     override fun undo(doc: InkDocument) { doc.deletePage(page) }
 }
 

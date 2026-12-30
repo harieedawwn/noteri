@@ -55,7 +55,9 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val objectContext: ObjectContext
         val tapes: TapeState
         /** Distance between ruled rows of the paper, 0 = none (tape snaps to them). */
-        val rowStep: Float
+        fun rowStep(page: Int): Float
+        /** A tap at ([x],[y]) of [page]: fills the bubble of an answer sheet under it. False = there is none. */
+        fun tickSheet(page: Int, x: Float, y: Float): Boolean = false
         fun pageAt(sx: Float, sy: Float): Int
         fun offset(stylus: Boolean): Matrix?
         fun invalidateView()
@@ -121,7 +123,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
             ToolKind.TAPE -> {
                 val sel = h.selection
                 if (!sel.isEmpty && sel.page == p && grab(d, sel, px, py)) mode = M.MANIP
-                else { mode = M.TAPE; ax = px; ay = py; bx = px; by = py; tapeRow = TapePlan.row(d.strokes(p), h.rowStep, py, h.config.size) }
+                else { mode = M.TAPE; ax = px; ay = py; bx = px; by = py; tapeRow = TapePlan.row(d.strokes(p), h.rowStep(p), py, h.config.size) }
             }
             ToolKind.SHAPE -> { mode = M.SHAPE; ax = px; ay = py; bx = px; by = py }
             else -> mode = M.TAP
@@ -166,6 +168,12 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         if (tap && m != M.PLUS && m != M.LINK && m != M.TAPE && h.config.kind != ToolKind.TAPE && toggleTape(d, px, py)) {
             if (m == M.MANIP) d.hold(page, emptySet())
             gesture.finish(); gesture.xf.reset(); n = 0; h.invalidateView()
+            return
+        }
+        // A bubble of an answer sheet, unless something lies on it.
+        if (tap && m == M.LASSO && Lasso.top(d.objects(page), px, py, 0f) == null && h.tickSheet(page, px, py)) {
+            n = 0
+            if (!h.selection.isEmpty) { h.selection.clear(); refresh(); h.callbacks?.selectionChanged() }
             return
         }
         when (m) {
@@ -243,7 +251,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         if (!gesture.has) return false
         val sc = h.transform.scale
         val others = ArrayList<FloatArray>()
-        for (o in d.objects(page)) if (o.id !in sel.objects && others.size < MAX_SNAP) others += FloatArray(4).also { o.bounds(it) }
+        for (o in d.objects(page)) if (o.id !in sel.objects && !o.ofPage && others.size < MAX_SNAP) others += FloatArray(4).also { o.bounds(it) }
         val mode = gesture.grab(px, py, HANDLE_DP * h.density / sc, KNOB_DP * h.density / sc, others, h.layout.width, h.layout.height(page))
         if (mode == SelectionGesture.Mode.NONE) return false
         heldStrokes = sel.selectedStrokes(d); heldObjects = sel.selectedObjects(d)

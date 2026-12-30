@@ -22,6 +22,8 @@ sealed class PageObject {
     /** Opacity and group membership shared by every type (legacy "Độ mờ", "Gộp nhóm"). */
     abstract val meta: ObjMeta
     abstract fun withMeta(meta: ObjMeta): PageObject
+    /** Belongs to the page itself (its ribbon, its paper, the filled bubbles): never selected, never a reason to widen an export. */
+    open val ofPage: Boolean get() = false
     val alpha: Float get() = meta.alpha
     val group: Long get() = meta.group
 
