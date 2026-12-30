@@ -1,5 +1,6 @@
 package vn.noteri.widget
 
+import vn.noteri.core.design.NoteriIcons
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -60,17 +61,17 @@ class QuickNoteWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, latest: Bitmap?, latestId: String?) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, latest: Bitmap?, latestId: String?) {
         val size = LocalSize.current
         val g = size.grow(BASE, BASE) * style.textScale
         val write = QuickCapture.intent(context)
         WidgetFrame(style, pal) {
             when {
                 size.cols <= 1 -> Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity(write)), Alignment.Center) {
-                    Text("+", style = textStyle(pal.accentP(), 28f, style.textScale, FontWeight.Medium))
+                    WidgetGlyph(NoteriIcons.Edit, pal.accentP(), WidgetDims.d28, context.getString(R.string.widget_quick))
                 }
                 size.rows <= 1 -> Row(GlanceModifier.fillMaxSize().padding(horizontal = Space.m).clickable(actionStartActivity(write)), verticalAlignment = Alignment.CenterVertically) {
-                    Text("+", style = textStyle(pal.accentP(), 26f, style.textScale, FontWeight.Medium))
+                    WidgetGlyph(NoteriIcons.Edit, pal.accentP(), WidgetDims.d22)
                     Spacer(GlanceModifier.width(Space.s))
                     Text(context.getString(R.string.widget_quick_hint), GlanceModifier.defaultWeight(), textStyle(pal.textP(), 13f, g, FontWeight.Medium), maxLines = 1)
                 }
@@ -87,15 +88,15 @@ class QuickNoteWidget : GlanceAppWidget() {
                 Box(GlanceModifier.fillMaxWidth().defaultWeight().cornerRadius(WidgetDims.d18).background(pal.accentP())
                     .clickable(actionStartActivity(QuickCapture.intent(context))), Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("+", style = textStyle(fixed(androidx.compose.ui.graphics.Color.White), 26f, g, FontWeight.Medium))
-                        Text(context.getString(R.string.widget_quick_hint), style = textStyle(fixed(androidx.compose.ui.graphics.Color.White), 11f, g, FontWeight.Medium).copy(textAlign = TextAlign.Center), maxLines = 2)
+                        WidgetGlyph(NoteriIcons.Edit, pal.onAccentP(), if (size.rows >= 3) WidgetDims.d40 else WidgetDims.d26)
+                        Text(context.getString(R.string.widget_quick), GlanceModifier.padding(top = WidgetDims.d2), textStyle(pal.onAccentP(), 13f, g, FontWeight.Bold), maxLines = 1)
                     }
                 }
                 Spacer(GlanceModifier.size(Space.xs))
                 Row(GlanceModifier.fillMaxWidth()) {
-                    Action(context.getString(R.string.widget_quick_record), WidgetIntents.link(context, "noteri://record"), pal, g, GlanceModifier.defaultWeight())
+                    Action(NoteriIcons.Mic, context.getString(R.string.widget_quick_record), WidgetIntents.link(context, "noteri://record"), pal, g, GlanceModifier.defaultWeight())
                     Spacer(GlanceModifier.width(Space.xs))
-                    Action(context.getString(R.string.widget_quick_todo), WidgetIntents.day(context, LocalDate.now()), pal, g, GlanceModifier.defaultWeight())
+                    Action(NoteriIcons.CheckBox, context.getString(R.string.widget_quick_todo), WidgetIntents.day(context, LocalDate.now()), pal, g, GlanceModifier.defaultWeight())
                 }
             }
             if (wide) {
@@ -112,9 +113,13 @@ class QuickNoteWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Action(label: String, intent: Intent, pal: WidgetPalette, g: Float, modifier: GlanceModifier) {
-        Box(modifier.cornerRadius(WidgetDims.d18).background(pal.lineP()).padding(vertical = Space.s).clickable(actionStartActivity(intent)), Alignment.Center) {
-            Text(label, style = textStyle(pal.textP(), 12f, g, FontWeight.Medium), maxLines = 1)
+    private fun Action(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, intent: Intent, pal: WidgetPalette, g: Float, modifier: GlanceModifier) {
+        Box(modifier.cornerRadius(WidgetDims.d18).background(pal.lineP()).padding(vertical = WidgetDims.d6).clickable(actionStartActivity(intent)), Alignment.Center) {
+            // An icon and a word do not fit half of a small widget side by side: the word goes under the icon.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                WidgetGlyph(icon, pal.accentP(), WidgetDims.d22)
+                Text(label, style = textStyle(pal.textP(), 10f, g, FontWeight.Medium), maxLines = 1)
+            }
         }
     }
 

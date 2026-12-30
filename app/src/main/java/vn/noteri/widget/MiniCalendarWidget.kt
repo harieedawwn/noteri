@@ -52,7 +52,7 @@ class MiniCalendarWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, today: LocalDate, weeks: List<List<DayCell>>) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, today: LocalDate, weeks: List<List<DayCell>>) {
         val size = LocalSize.current
         val g = size.grow(BASE_W, BASE_H, MAX_GROW) * style.textScale
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -88,7 +88,7 @@ class MiniCalendarWidget : GlanceAppWidget() {
             val fill = heatFill(cell, base, accent)
             val strong = fill != null && (cell.heat == Heat.FULL || cell.heat == Heat.NONE)
             val txt = when {
-                cell.isToday -> fixed(Color.White)
+                cell.isToday -> pal.onAccentP()
                 strong -> fixed(onDayColor(base ?: accent))
                 cell.inMonth -> pal.textP()
                 else -> pal.text2P()

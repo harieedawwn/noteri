@@ -54,7 +54,7 @@ class WeekWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, week: List<DayCell>) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, week: List<DayCell>) {
         val size = LocalSize.current
         val g = size.grow(BASE_W, BASE_H, MAX_GROW) * style.textScale
         val headerRow = size.rows >= 2

@@ -113,7 +113,7 @@ object SettingsIndex {
     private fun hit(w: String, text: String): Int {
         var best = 0
         for (t in text.split(' ', ',', '“', '”', '(', ')')) {
-            val s = when { t == w -> 4; t.startsWith(w) -> 3; w.length >= 3 && w in t -> 2; w.length >= 4 && oneOff(w, t) -> 1; else -> 0 }
+            val s = when { t == w -> 4; t.startsWith(w) -> 3; w.length >= 3 && w in t -> 2; (w.length >= 4 || w.length == 3 && t.length == 3 && w[0] == t[0]) && oneOff(w, t) -> 1; else -> 0 }
             if (s > best) best = s
         }
         return best

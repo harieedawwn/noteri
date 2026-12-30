@@ -43,7 +43,7 @@ open class PageWidget(private val sticky: Boolean = false) : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, bmp: Bitmap?) {
+    internal fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, bmp: Bitmap?) {
         WidgetFrame(style, pal) {
             if (bmp == null) {
                 Box(GlanceModifier.fillMaxSize().padding(Space.s).clickable(androidx.glance.appwidget.action.actionStartActivity(WidgetIntents.config(context, wid))), Alignment.Center) {

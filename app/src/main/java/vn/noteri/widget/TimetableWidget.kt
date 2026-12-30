@@ -66,7 +66,7 @@ class TimetableWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, lines: List<TimetableLine>, minute: Int) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, lines: List<TimetableLine>, minute: Int) {
         val size = LocalSize.current
         val g = size.grow(BASE_W, BASE_H) * style.textScale
         val running = lines.firstOrNull { it.now }

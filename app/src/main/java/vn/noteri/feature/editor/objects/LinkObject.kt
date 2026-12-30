@@ -23,11 +23,11 @@ data class LinkObj(
     override fun withColor(argb: Int) = copy(argb = argb)
 
     companion object {
-        const val H = 26f
+        const val H = 30f
         const val BLUE = 0xFF2F5FB8.toInt()
-        private const val MAX_W = 230f
-        private const val ICON_W = 27f
-        private const val PAD_END = 11f
+        private const val MAX_W = 260f
+        private const val ICON_W = 31f
+        private const val PAD_END = 12f
 
         fun create(id: Long, cx: Float, cy: Float, docId: String, title: String): LinkObj {
             val w = (ICON_W + LinkType.measure(title) + PAD_END).coerceIn(56f, MAX_W)
@@ -39,7 +39,7 @@ data class LinkObj(
 object LinkType : ObjectType<LinkObj> {
     override val id = "link"
     private val fill = PerThread { Paint(Paint.ANTI_ALIAS_FLAG) }
-    private val ring = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.9f; strokeCap = Paint.Cap.ROUND } }
+    private val ring = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.1f; strokeCap = Paint.Cap.ROUND } }
     private val text = PerThread { Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = SIZE; isFakeBoldText = true } }
     private val rect = PerThread { RectF() }
 
@@ -57,16 +57,16 @@ object LinkType : ObjectType<LinkObj> {
         canvas.drawRoundRect(r, RADIUS, RADIUS, p)
         line.color = o.argb; t.color = o.argb
         // Two chain links, leaning.
-        canvas.save(); canvas.rotate(-45f, 15f, 13f)
-        r.set(7.5f, 10.2f, 15.6f, 15.8f); canvas.drawRoundRect(r, 2.8f, 2.8f, line)
-        r.set(14.4f, 10.2f, 22.5f, 15.8f); canvas.drawRoundRect(r, 2.8f, 2.8f, line)
+        canvas.save(); canvas.rotate(-45f, 17f, 15f)
+        r.set(8.4f, 11.8f, 17.7f, 18.2f); canvas.drawRoundRect(r, 3.2f, 3.2f, line)
+        r.set(16.3f, 11.8f, 25.6f, 18.2f); canvas.drawRoundRect(r, 3.2f, 3.2f, line)
         canvas.restore()
         canvas.clipRect(0f, 0f, w - 7f, LinkObj.H)
-        canvas.drawText(o.title, 27f, 17.2f, t)
+        canvas.drawText(o.title, 31f, 19.7f, t)
         canvas.restore()
     }
 
-    private const val SIZE = 12f
-    private const val RADIUS = 8f
+    private const val SIZE = 13.5f
+    private const val RADIUS = 9f
     private const val TINT = 0x29000000
 }

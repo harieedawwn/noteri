@@ -56,7 +56,7 @@ class CountdownWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: CountdownData) {
+    internal fun Content(context: Context, wid: Int, style: WidgetStyle, pal: WidgetPalette, d: CountdownData) {
         val size = LocalSize.current
         val g = size.grow(BASE, BASE) * style.textScale
         WidgetFrame(style, pal) {

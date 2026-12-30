@@ -65,7 +65,7 @@ class MonthWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, d: MonthData) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, d: MonthData) {
         val size = LocalSize.current
         val s = size.grow(BASE_W, BASE_H, MAX_GROW) * style.textScale
         // Labels per day from the height one week row gets: a row needs ~14dp for the number and ~10dp per label.

@@ -1,12 +1,5 @@
-vn.noteri.P40*
+vn.noteri.P40LibraryTest
 vn.noteri.P41*
-vn.noteri.P38DockTest
 vn.noteri.P38ScreenshotTest
-vn.noteri.LibraryLogicTest
-vn.noteri.P29InputTest
-vn.noteri.P39*
-vn.noteri.P23*
-vn.noteri.P28RenderTest
-vn.noteri.DesignRulesTest
-vn.noteri.WidgetScreenshotTest
 vn.noteri.P34WidgetTest
+vn.noteri.DesignRulesTest

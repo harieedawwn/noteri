@@ -56,7 +56,7 @@ class AgendaWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, sections: AgendaSections) {
+    internal fun Content(context: Context, style: WidgetStyle, pal: WidgetPalette, sections: AgendaSections) {
         val size = LocalSize.current
         val g = size.grow(BASE_W, BASE_H) * style.textScale
         val rows = rows(context, sections, titles = size.rows >= 3)
@@ -69,7 +69,7 @@ class AgendaWidget : GlanceAppWidget() {
                     // "+" opens the day sheet of today, which adds a to-do or an event.
                     Box(GlanceModifier.size(WidgetDims.d44).clickable(actionStartActivity(WidgetIntents.day(context, d))), Alignment.Center) {
                         Box(GlanceModifier.size(WidgetDims.d28).cornerRadius(WidgetDims.d14).background(pal.accentP()), Alignment.Center) {
-                            Text("+", style = textStyle(fixed(androidx.compose.ui.graphics.Color.White), 18f, 1f, FontWeight.Medium))
+                            WidgetGlyph(vn.noteri.core.design.NoteriIcons.Plus, pal.onAccentP(), WidgetDims.d18)
                         }
                     }
                 }

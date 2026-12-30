@@ -28,6 +28,8 @@ internal fun WidgetPalette.bgP() = DayNight(bgDay, bgNight)
 internal fun WidgetPalette.textP() = DayNight(textDay, textNight)
 internal fun WidgetPalette.text2P() = DayNight(text2Day, text2Night)
 internal fun WidgetPalette.accentP() = DayNight(accentDay, accentNight)
+/** Text and icons on an accent fill: white or ink, whichever reads better on that accent. */
+internal fun WidgetPalette.onAccentP() = DayNight(vn.noteri.feature.calendar.onDayColor(accentDay), vn.noteri.feature.calendar.onDayColor(accentNight))
 internal fun WidgetPalette.lineP() = DayNight(lineDay, lineNight)
 
 /**

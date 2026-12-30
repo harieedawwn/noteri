@@ -44,7 +44,7 @@ class P38ScreenshotTest {
 
     private fun at(edge: Int, frac: Float = 0.5f, y: Float = 0.4f, tool: String = "pen") = P38Harness(P38Harness.ui(DockPos(edge, frac, y), tool))
     private fun tap(what: String) { rule.onNodeWithContentDescription(what).performClick() }
-    private val grip = "Dời thanh công cụ"
+    private val grip = "Con trỏ"
     private fun drag(steps: List<Offset>) = rule.onNodeWithContentDescription(grip).performTouchInput { down(center); for (s in steps) moveBy(s, 40) }
     private fun lift(what: String, by: Offset) = rule.onNodeWithContentDescription(what).performTouchInput { down(center); advanceEventTime(700); move(); repeat(4) { moveBy(by / 4f, 30) } }
 
