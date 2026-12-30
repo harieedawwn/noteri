@@ -82,26 +82,22 @@
     <string name="filter_pdf">PDF</string>
     <string name="filter_notes">Ghi nhanh</string>
     <string name="folder_untitled">Thư mục mới</string>
-    <string name="create_page">Trang mới</string>
+    <string name="create_page">Trang vở</string>
     <string name="create_note">Ghi nhanh</string>
-    <string name="create_pdf">Nhập PDF</string>
-    <string name="create_image">Thêm ảnh</string>
+    <string name="create_pdf">PDF</string>
+    <string name="create_image">Ảnh</string>
     <string name="create_audio">Ghi âm</string>
     <string name="create_folder">Thư mục mới</string>
     <string name="create_confirm">Tạo</string>
-    <string name="create_page_sub">Viết tay, vẽ, sơ đồ tư duy</string>
-    <string name="create_audio_sub">Chạm để ghi, giữ để ghi nhanh</string>
-    <string name="create_note_sub">Gõ ngay, tự lưu, có nhắc việc</string>
-    <string name="create_pdf_sub">Ghi chú ngay trên tài liệu</string>
-    <string name="create_image_sub">Vẽ, ghi chú lên ảnh</string>
-    <string name="create_folder_sub">Gom mọi thứ cho gọn</string>
+    <string name="create_audio_sub">Giữ để ghi ngay</string>
+    <string name="create_note_sub">Gõ là lưu</string>
+    <string name="create_pdf_sub">Viết lên tài liệu</string>
+    <string name="create_image_sub">Chụp hoặc chọn</string>
+    <string name="create_folder_sub">Gom cho gọn</string>
     <string name="folder_color_label">Màu</string>
     <string name="folder_icon_label">Biểu tượng</string>
     <string name="folder_color_more">Màu khác</string>
     <string name="widget_week_no">Tuần %1$d</string>
-    <string name="paper_color">Màu giấy</string>
-    <string name="paper_pattern">Kiểu giấy</string>
-    <string name="paper_size">Khổ giấy</string>
     <string name="pattern_blank">Trơn</string>
     <string name="pattern_lined">Kẻ ngang</string>
     <string name="pattern_grid">Ô vuông</string>
@@ -110,9 +106,8 @@
     <string name="size_a5">A5</string>
     <string name="size_letter">Letter</string>
     <string name="size_square">Vuông</string>
-    <string name="size_infinite">Vô hạn</string>
     <string name="action_rename">Đổi tên</string>
-    <string name="action_paper">Đổi màu giấy</string>
+    <string name="action_paper">Đổi giấy</string>
     <string name="action_folder_color">Đổi màu thư mục</string>
     <string name="action_duplicate">Nhân bản</string>
     <string name="action_move">Chuyển tới…</string>
@@ -340,7 +335,6 @@
     <string name="sort_name">Tên</string>
     <string name="sort_created">Ngày tạo</string>
     <!-- P11 parity -->
-    <string name="paper_density">Khoảng cách kẻ</string>
     <string name="density_loose">Thưa</string>
     <string name="density_normal">Vừa</string>
     <string name="density_tight">Sát</string>
@@ -512,7 +506,7 @@
     <string name="export_tape_off">Không băng</string>
     <string name="export_tape_on">Có băng</string>
     <string name="create_text">Văn bản</string>
-    <string name="create_text_sub">Gõ bài, che từ để tự kiểm tra</string>
+    <string name="create_text_sub">Gõ bài dài</string>
     <string name="text_new_blank">Văn bản trống</string>
     <string name="text_open_file">Mở file .md, .txt</string>
     <string name="text_open_failed">Không mở được văn bản này.</string>
@@ -627,4 +621,37 @@
     <string name="note_tomorrow">mai</string>
     <string name="note_remind">Nhắc tôi %1$s</string>
     <string name="note_reminded">Đã thêm vào việc: %1$s</string>
+    <!-- Tạo mới, chọn giấy -->
+    <string name="create_now">Viết ngay</string>
+    <string name="create_choose">Chọn giấy</string>
+    <string name="create_folder_kind">Thư mục</string>
+    <string name="create_note_l1">Mua cho lớp</string>
+    <string name="create_note_l2">Giấy A4</string>
+    <string name="create_note_l3">Bút dạ xanh</string>
+    <string name="page_name_hint">Đặt tên (tuỳ ý)</string>
+    <string name="paper_form_hint">Mẫu in sẵn, khổ A4</string>
+    <string name="short_margin">Có lề</string>
+    <string name="short_milli">Milimét</string>
+    <string name="short_music">Nhạc</string>
+    <string name="short_essay">Tự luận</string>
+    <string name="short_choice">Trắc nghiệm</string>
+    <string name="short_class">Trên lớp</string>
+    <string name="short_task1">Task 1</string>
+    <string name="short_task2">Task 2</string>
+    <string name="short_listen">Nghe, đọc</string>
+    <string name="pages_joined">Nối trang</string>
+    <string name="pages_joined_sub">Hết trang tự có trang mới, như PDF</string>
+    <string name="pages_long">Một trang dài</string>
+    <string name="pages_long_sub">Một tờ kéo mãi xuống, không ngắt</string>
+    <string name="pages_summary">%s, nối trang</string>
+    <string name="settings_page_flow">Khi viết hết trang</string>
+    <string-array name="paper_tones">
+        <item>Trắng</item>
+        <item>Kem</item>
+        <item>Hồng</item>
+        <item>Xanh dương nhạt</item>
+        <item>Bạc hà</item>
+        <item>Vàng</item>
+        <item>Bảng đen</item>
+    </string-array>
 </resources>

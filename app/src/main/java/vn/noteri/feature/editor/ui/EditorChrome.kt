@@ -57,7 +57,7 @@ fun EditorTopBar(
             stringResource(if (marked) R.string.mark_off else R.string.mark_on), onMark, tint = if (marked) c.accent else c.ink)
         IconTap(NoteriIcons.Undo, stringResource(R.string.editor_undo), onUndo, Modifier.alpha(if (canUndo) 1f else DIM))
         IconTap(NoteriIcons.Redo, stringResource(R.string.editor_redo), onRedo, Modifier.alpha(if (canRedo) 1f else DIM))
-        val counter = stringResource(R.string.editor_page_counter, page + 1, pageCount)
+        val counter = stringResource(R.string.editor_page_counter, page + 1, maxOf(pageCount, page + 1))
         val pagesLabel = stringResource(R.string.editor_pages)
         Box(
             Modifier.heightIn(min = Sizes.touch).clickable(onClick = onPages)

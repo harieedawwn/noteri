@@ -1,18 +1,14 @@
 package vn.noteri.feature.library
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.animation.core.InfiniteRepeatableSpec
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -22,166 +18,67 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import vn.noteri.R
-import vn.noteri.core.design.CreateTones
-import vn.noteri.core.design.rememberCreateTones
-import vn.noteri.core.design.Motion
-import vn.noteri.core.design.NoteriTheme
-import kotlin.math.PI
-import kotlin.math.sin
+import vn.noteri.core.design.CreateDims
+import vn.noteri.core.design.InkColors
+import vn.noteri.core.design.components.FolderPocket
+import vn.noteri.core.design.components.mini
+import vn.noteri.core.model.Doc
+import vn.noteri.core.model.DocKind
+import vn.noteri.core.model.Paper
+import vn.noteri.feature.notes.NoteCover
+import vn.noteri.feature.notes.NoteLine
 
-/** What a create tile shows. Art is flat shapes in fractions of the canvas size (no raw dp). */
-enum class CreateKind { PAGE, AUDIO, NOTE, PDF, IMAGE, FOLDER, TEXT }
+/** What can be made, in the order people reach for it. */
+enum class CreateKind { NOTE, AUDIO, PDF, IMAGE, TEXT, FOLDER }
 
-fun CreateKind.tint(t: CreateTones): Color = when (this) {
-    CreateKind.PAGE -> t.page
-    CreateKind.AUDIO -> t.audio
-    CreateKind.NOTE -> t.note
-    CreateKind.PDF -> t.pdf
-    CreateKind.IMAGE -> t.image
-    CreateKind.FOLDER -> t.folder
-    CreateKind.TEXT -> t.text
-}
-
-/**
- * Small illustration per kind. [live] animates the audio waveform and the page's ink wave gently (off when
- * reduced motion is on); the phase is read only in the draw phase, so nothing recomposes per frame.
- */
+/** The kind as it will stand in the library: the real cover ([DocCover], [NoteCover], [AudioCard], [FolderPocket]), made small. */
 @Composable
-fun CreateArt(kind: CreateKind, modifier: Modifier, live: Boolean = true) {
-    val reduced = NoteriTheme.reducedMotion
-    val phase: State<Float> = if (live && !reduced && (kind == CreateKind.AUDIO || kind == CreateKind.PAGE)) {
-        rememberInfiniteTransition(label = "art").animateFloat(0f, 1f, WAVE_SPEC, label = "phase")
-    } else remember { mutableFloatStateOf(0f) }
-    val path = remember { Path() }
-    val t = rememberCreateTones()
-    val measurer = rememberTextMeasurer()
-    val tag = stringResource(R.string.tag_pdf)
-    val tagStyle = NoteriTheme.type.caption.copy(color = vn.noteri.core.design.AccentPalette.onColor(t.pdf), fontWeight = FontWeight.Bold)
-    Canvas(modifier) {
-        when (kind) {
-            CreateKind.PAGE -> page(phase.value, path, t)
-            CreateKind.AUDIO -> audio(phase.value, t)
-            CreateKind.NOTE -> note(t)
-            CreateKind.PDF -> pdf(t, measurer, tag, tagStyle)
-            CreateKind.IMAGE -> image(path, t)
-            CreateKind.FOLDER -> folder(t)
-            CreateKind.TEXT -> text(t)
+fun CreateArt(kind: CreateKind, scale: Float = 1f) {
+    val n = CreateDims.natural
+    fun at(w: Dp) = Modifier.mini(n, w * scale)
+    when (kind) {
+        CreateKind.NOTE -> {
+            val lines = listOf(NoteLine(stringResource(R.string.create_note_l1)), NoteLine(stringResource(R.string.create_note_l2), true), NoteLine(stringResource(R.string.create_note_l3), false))
+            NoteCover(lines, NOTE_YELLOW, at(CreateDims.note))
         }
+        CreateKind.AUDIO -> AudioCard(WAVE, AUDIO_MS, at(CreateDims.audio))
+        CreateKind.PDF -> DocCover(sample(DocKind.PDF), at(CreateDims.sheet)) { Print(true) }
+        CreateKind.TEXT -> DocCover(sample(DocKind.TEXT), at(CreateDims.sheet)) { Print(false) }
+        CreateKind.IMAGE -> DocCover(sample(DocKind.IMAGE), at(CreateDims.photo)) { Photo() }
+        CreateKind.FOLDER -> FolderPocket("", 1, emptyList(), 2, null, at(CreateDims.folder)) { _, m -> Box(m.aspectRatio(Paper().aspect).background(Color.White)) }
     }
 }
 
-private val WAVE_SPEC: InfiniteRepeatableSpec<Float> =
-    infiniteRepeatable(tween(Motion.LONG_MS * 6, easing = LinearEasing), RepeatMode.Restart)
+private fun sample(kind: DocKind) = Doc("", null, kind, "", Paper(), 1, 0, 0, 0, 0, 0)
 
-private fun DrawScope.r(f: Float) = CornerRadius(size.minDimension * f)
-
-private fun DrawScope.page(phase: Float, path: Path, t: CreateTones) {
-    val w = size.width; val h = size.height
-    val left = w * 0.16f; val top = h * 0.06f; val pw = w * 0.68f; val ph = h * 0.88f
-    drawRoundRect(t.slate, Offset(left, top), Size(pw, ph), r(0.12f))
-    val sw = w * 0.045f
-    for (i in 0 until 3) {
-        val y = top + ph * (0.58f + i * 0.13f)
-        drawLine(t.paperLine, Offset(left + pw * 0.16f, y), Offset(left + pw * (if (i == 2) 0.6f else 0.84f), y), sw, StrokeCap.Round)
-    }
-    path.reset()
-    val y0 = top + ph * 0.3f; val amp = ph * 0.07f
-    val x0 = left + pw * 0.14f; val x1 = left + pw * 0.86f
-    val steps = 24
-    for (s in 0..steps) {
-        val t = s / steps.toFloat()
-        val x = x0 + (x1 - x0) * t
-        val y = y0 + amp * sin((t * 2f + phase) * 2f * PI.toFloat())
-        if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    drawPath(path, t.page, style = Stroke(w * 0.06f, cap = StrokeCap.Round))
-}
-
-private fun DrawScope.audio(phase: Float, t: CreateTones) {
-    val w = size.width; val h = size.height
-    drawRoundRect(t.slate, Offset(w * 0.04f, h * 0.14f), Size(w * 0.92f, h * 0.72f), r(0.2f))
-    val bars = 7
-    val gap = w * 0.105f
-    val x0 = w * 0.5f - gap * (bars - 1) / 2f
-    for (i in 0 until bars) {
-        val base = BAR_HEIGHTS[i]
-        val wobble = 0.18f * sin((phase + i / bars.toFloat()) * 2f * PI.toFloat())
-        val bh = h * 0.5f * (base + wobble * base).coerceIn(0.15f, 1f)
-        val x = x0 + i * gap
-        drawLine(t.audio, Offset(x, h * 0.5f - bh / 2f), Offset(x, h * 0.5f + bh / 2f), w * 0.055f, StrokeCap.Round)
+@Composable
+private fun Photo() {
+    val path = remember { Path() }
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1.25f).clipToBounds()) {
+        val w = size.width; val h = size.height
+        drawRect(CreateDims.sky)
+        drawCircle(CreateDims.sun, w * 0.09f, Offset(w * 0.72f, h * 0.3f))
+        path.rewind(); path.moveTo(0f, h * 0.72f); path.cubicTo(w * 0.18f, h * 0.36f, w * 0.3f, h * 0.34f, w * 0.46f, h * 0.6f)
+        path.cubicTo(w * 0.62f, h * 0.46f, w * 0.78f, h * 0.5f, w, h * 0.68f); path.lineTo(w, h); path.lineTo(0f, h); path.close(); drawPath(path, CreateDims.hillBack)
+        path.rewind(); path.moveTo(0f, h * 0.84f); path.cubicTo(w * 0.3f, h * 0.62f, w * 0.6f, h * 0.98f, w, h * 0.74f); path.lineTo(w, h); path.lineTo(0f, h); path.close(); drawPath(path, CreateDims.hillFront)
     }
 }
 
-private val BAR_HEIGHTS = floatArrayOf(0.35f, 0.6f, 0.9f, 0.55f, 0.8f, 0.45f, 0.3f)
-
-private fun DrawScope.note(t: CreateTones) {
-    val w = size.width; val h = size.height
-    val o = Offset(w * 0.1f, h * 0.1f); val s = Size(w * 0.8f, h * 0.8f)
-    drawRoundRect(Color.Black.copy(alpha = 0.10f), o + Offset(0f, h * 0.04f), s, r(0.08f))
-    drawRoundRect(t.noteSheet, o, s, r(0.08f))
-    drawRect(t.note, o, Size(s.width, s.height * 0.16f))
-    val sw = w * 0.05f
-    for (i in 0 until 3) {
-        val y = o.y + s.height * (0.42f + i * 0.17f)
-        drawLine(t.note, Offset(o.x + s.width * 0.16f, y), Offset(o.x + s.width * (if (i == 2) 0.55f else 0.84f), y), sw, StrokeCap.Round)
-    }
+/** A printed page; [marked] = with the reader's highlighter and a pen ring on it, else a typed one with a covered word. */
+@Composable
+private fun Print(marked: Boolean) = Canvas(Modifier.fillMaxWidth().aspectRatio(Paper().aspect).background(Color.White)) {
+    val w = size.width; val x = w * 0.13f; val r = w * 0.74f; val row = w * 0.095f; var y = w * 0.2f
+    bar(x, y, r * 0.62f, w * 0.05f, 0.85f); y += row * 1.6f
+    if (marked) drawRect(CreateDims.markPen, Offset(x - w * 0.02f, y + row * 0.72f), Size(r * 0.8f, row * 0.72f))
+    for ((i, k) in LINES.withIndex()) { bar(x, y, r * k, w * 0.026f, 0.5f); if (!marked && i == 3) drawRoundRect(InkColors.all[1], Offset(x + r * 0.4f, y - row * 0.3f), Size(r * 0.42f, row * 0.6f), CornerRadius(w * 0.02f)); y += row }
+    if (marked) drawOval(InkColors.all[2], Offset(x + r * 0.3f, w * 0.72f), Size(r * 0.52f, row * 1.7f), style = Stroke(w * 0.022f))
 }
 
-private fun DrawScope.pdf(t: CreateTones, measurer: TextMeasurer, tag: String, style: TextStyle) {
-    val w = size.width; val h = size.height
-    drawRoundRect(t.slate.copy(alpha = 0.55f), Offset(w * 0.3f, h * 0.04f), Size(w * 0.56f, h * 0.76f), r(0.08f))
-    drawRoundRect(t.slate, Offset(w * 0.18f, h * 0.12f), Size(w * 0.58f, h * 0.8f), r(0.08f))
-    val sw = w * 0.045f
-    for (i in 0 until 2) {
-        val y = h * (0.3f + i * 0.12f)
-        drawLine(t.paperLine, Offset(w * 0.28f, y), Offset(w * 0.64f, y), sw, StrokeCap.Round)
-    }
-    val text = measurer.measure(tag, style)
-    val bw = text.size.width + w * 0.16f; val bh = text.size.height + h * 0.06f
-    val bx = w * 0.06f; val by = h * 0.56f
-    drawRoundRect(t.pdf, Offset(bx, by), Size(bw, bh), r(0.06f))
-    drawText(text, topLeft = Offset(bx + (bw - text.size.width) / 2f, by + (bh - text.size.height) / 2f))
-}
+private fun DrawScope.bar(x: Float, y: Float, w: Float, h: Float, alpha: Float) = drawLine(CreateDims.print, Offset(x, y), Offset(x + w, y), h, StrokeCap.Round, alpha = alpha)
 
-private fun DrawScope.image(path: Path, t: CreateTones) {
-    val w = size.width; val h = size.height
-    val o = Offset(w * 0.08f, h * 0.16f); val s = Size(w * 0.84f, h * 0.68f)
-    drawRoundRect(t.slate, o, s, r(0.12f))
-    drawCircle(t.note, w * 0.08f, Offset(o.x + s.width * 0.28f, o.y + s.height * 0.32f))
-    path.reset()
-    path.moveTo(o.x + s.width * 0.1f, o.y + s.height * 0.82f)
-    path.lineTo(o.x + s.width * 0.4f, o.y + s.height * 0.5f)
-    path.lineTo(o.x + s.width * 0.58f, o.y + s.height * 0.68f)
-    path.lineTo(o.x + s.width * 0.72f, o.y + s.height * 0.54f)
-    path.lineTo(o.x + s.width * 0.9f, o.y + s.height * 0.8f)
-    drawPath(path, t.image, style = Stroke(w * 0.06f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-}
-
-/** Typed lines with one word covered. */
-private fun DrawScope.text(t: CreateTones) {
-    val w = size.width; val h = size.height
-    drawRoundRect(t.slate, Offset(w * 0.12f, h * 0.06f), Size(w * 0.76f, h * 0.88f), r(0.12f))
-    val sw = w * 0.05f
-    drawLine(t.text, Offset(w * 0.25f, h * 0.24f), Offset(w * 0.56f, h * 0.24f), sw * 1.5f, StrokeCap.Round)
-    for (i in 0 until 3) {
-        val y = h * (0.42f + i * 0.17f)
-        drawLine(t.paperLine, Offset(w * 0.25f, y), Offset(w * (if (i == 2) 0.55f else 0.75f), y), sw, StrokeCap.Round)
-    }
-    drawRoundRect(t.text, Offset(w * 0.46f, h * 0.53f), Size(w * 0.32f, h * 0.12f), r(0.03f))
-}
-
-private fun DrawScope.folder(t: CreateTones) {
-    val w = size.width; val h = size.height
-    val back = vn.noteri.core.design.FolderColors.all[1].back
-    drawRoundRect(back, Offset(w * 0.06f, h * 0.16f), Size(w * 0.4f, h * 0.2f), r(0.06f))
-    drawRoundRect(back, Offset(w * 0.06f, h * 0.24f), Size(w * 0.88f, h * 0.6f), r(0.08f))
-    drawRoundRect(t.slate.copy(alpha = 0.85f), Offset(w * 0.2f, h * 0.3f), Size(w * 0.36f, h * 0.36f), r(0.04f))
-    drawRoundRect(t.folder, Offset(w * 0.06f, h * 0.44f), Size(w * 0.88f, h * 0.44f), r(0.08f))
-    drawLine(Color.White.copy(alpha = 0.2f), Offset(w * 0.12f, h * 0.48f), Offset(w * 0.88f, h * 0.48f), w * 0.03f, StrokeCap.Round)
-}
+private val LINES = floatArrayOf(1f, 0.94f, 0.7f, 1f, 0.9f, 0.97f, 0.55f)
+private val WAVE = listOf(18, 30, 52, 40, 66, 90, 58, 34, 46, 72, 98, 80, 54, 30, 22, 44, 68, 86, 60, 38, 50, 74, 42, 28, 36, 20)
+private const val AUDIO_MS = 84_000L
+private const val NOTE_YELLOW = 5

@@ -30,7 +30,7 @@ data class UndoItem(val stamp: Long, val name: String, val isFolder: Boolean)
 class LibraryViewModel(private val repo: LibraryRepository, private val prefs: LibraryPrefs) : ViewModel() {
     val data: StateFlow<LibraryData> = combine(repo.folders, repo.docs) { f, d -> LibraryData(f, d, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), LibraryData())
-    val paperDefault: StateFlow<Paper> = prefs.paper.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), Paper())
+    val paperDefault: StateFlow<Paper> = prefs.paper.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.paperNow)
     val columns: StateFlow<Int> = prefs.columns.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.columnsNow)
     val sort: StateFlow<SortMode> = prefs.sort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.sortNow)
     val folded: StateFlow<Set<String>> = prefs.folded.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), prefs.foldedNow)
@@ -48,9 +48,10 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     fun setFilter(f: DocFilter) { filter.value = f }
     fun setColumns(n: Int) = viewModelScope.launch { prefs.setColumns(n) }
 
-    fun createPage(paper: Paper, folderId: String?, onCreated: (String) -> Unit) = viewModelScope.launch {
+    /** "Trang vở" on this paper; it becomes the paper the next one starts with. */
+    fun createPage(paper: Paper, folderId: String?, title: String = "", onCreated: (String) -> Unit) = viewModelScope.launch {
         prefs.setPaper(paper)
-        onCreated(repo.createDoc(DocKind.NOTEBOOK, "", paper, folderId).id)
+        onCreated(repo.createDoc(DocKind.NOTEBOOK, title.trim(), paper, folderId).id)
     }
 
     fun createText(folderId: String?, onCreated: (String) -> Unit) = viewModelScope.launch {

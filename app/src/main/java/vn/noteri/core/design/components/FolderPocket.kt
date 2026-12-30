@@ -49,7 +49,7 @@ fun FolderPocket(
     colorIndex: Int,
     subColors: List<Int>,
     peekCount: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     icon: ImageVector? = null,
@@ -57,7 +57,7 @@ fun FolderPocket(
 ) {
     val colors = FolderColors.of(colorIndex)
     val isDark = NoteriTheme.colors.isDark
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(POCKET_ASPECT).pressScale(onClick, onLongClick, Role.Button)) {
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(POCKET_ASPECT).then(if (onClick != null) Modifier.pressScale(onClick, onLongClick, Role.Button) else Modifier)) {
         val w = maxWidth
         val subs = subColors.take(2)
         val pages = minOf(peekCount, 2)

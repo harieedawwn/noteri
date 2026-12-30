@@ -64,7 +64,7 @@ fun PageStrip(
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1).coerceAtLeast(0))
     NoteriSheet(onDismiss, stringResource(R.string.editor_pages)) {
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            items((0 until doc.pageCount).toList(), key = { it }) { i ->
+            items((0 until maxOf(doc.keptCount, current + 1).coerceAtMost(doc.pageCount)).toList(), key = { it }) { i ->
                 val label = stringResource(R.string.editor_page_n, i + 1)
                 Column(
                     Modifier.width(EditorTokens.stripThumb).pressScale({ onPick(i) }, role = Role.Button)

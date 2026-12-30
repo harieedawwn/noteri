@@ -16,19 +16,21 @@ import vn.noteri.core.model.PaperStyle
 
 private val Context.libStore by preferencesDataStore("library")
 
-/** Library view options + the paper the "Trang mới" sheet remembers. */
+/** Library view options + the paper a new page starts with (the last one used). */
 class LibraryPrefs(private val context: Context) {
     /** Last known values, so the first frame already uses the user's columns and order instead of the defaults. */
     @Volatile var columnsNow = DEFAULT_COLUMNS; private set
     @Volatile var sortNow = SortMode.RECENT_EDIT; private set
     @Volatile var foldedNow: Set<String> = emptySet(); private set
     @Volatile var listNow = false; private set
-    suspend fun warm() { columnsNow = columns.first(); sortNow = sort.first(); foldedNow = folded.first(); listNow = list.first() }
+    @Volatile var paperNow = Paper(); private set
+    suspend fun warm() { columnsNow = columns.first(); sortNow = sort.first(); foldedNow = folded.first(); listNow = list.first(); paperNow = paper.first() }
 
     val paper: Flow<Paper> = context.libStore.data.map { p ->
         Paper(
             PaperStyle.entries.firstOrNull { it.name == p[STYLE] } ?: PaperStyle.BLANK,
-            PaperSize.entries.firstOrNull { it.name == p[SIZE] } ?: PaperSize.A4,
+            // Before "Nối trang" existed, endless paper was the only way to keep writing: that choice becomes joined pages, once.
+            (PaperSize.entries.firstOrNull { it.name == p[SIZE] } ?: PaperSize.A4).let { if (it == PaperSize.INFINITE && p[LONG_CHOSEN] != true) PaperSize.A4 else it },
             p[COLOR] ?: 0,
             PaperDensity.entries.getOrElse(p[DENSITY] ?: 1) { PaperDensity.NORMAL },
         )
@@ -45,7 +47,9 @@ class LibraryPrefs(private val context: Context) {
     suspend fun setList(v: Boolean) = context.libStore.edit { it[LIST] = v }
 
     suspend fun setPaper(v: Paper) = context.libStore.edit {
+        paperNow = v
         it[STYLE] = v.style.name; it[SIZE] = v.size.name; it[COLOR] = v.colorIndex; it[DENSITY] = v.density.ordinal
+        it[LONG_CHOSEN] = v.size == PaperSize.INFINITE
     }
     suspend fun setSort(v: SortMode) = context.libStore.edit { it[SORT] = v.name }
     suspend fun setColumns(v: Int) = context.libStore.edit { it[COLUMNS] = v.coerceIn(2, 3) }
@@ -55,6 +59,7 @@ class LibraryPrefs(private val context: Context) {
         val STYLE = stringPreferencesKey("paper_style")
         val SIZE = stringPreferencesKey("paper_size")
         val COLOR = intPreferencesKey("paper_color")
+        val LONG_CHOSEN = androidx.datastore.preferences.core.booleanPreferencesKey("paper_long_chosen")
         val DENSITY = intPreferencesKey("paper_density")
         val SORT = stringPreferencesKey("sort")
         val COLUMNS = intPreferencesKey("columns")

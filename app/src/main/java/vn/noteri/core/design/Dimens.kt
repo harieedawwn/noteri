@@ -25,6 +25,8 @@ object Shapes {
     val folderTab = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
     val button = RoundedCornerShape(14.dp)
     val rowCover = RoundedCornerShape(6.dp)
+    /** Ring around a [rowCover] with a gap. */
+    val stripRing = RoundedCornerShape(9.dp)
     val field = RoundedCornerShape(12.dp)
     val chip = RoundedCornerShape(16.dp)
     val capsule = RoundedCornerShape(percent = 50)

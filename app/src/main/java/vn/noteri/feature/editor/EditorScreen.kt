@@ -327,7 +327,7 @@ fun EditorContent(
         ) { sheet = Sheet.NONE }
         }
         Sheet.EXPORT -> exportSource()?.let { src ->
-            vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
+            vn.noteri.feature.export.ExportSheet(src, ui.page.coerceAtMost(src.pageCount - 1), ui.title, ui.pdf) { sheet = Sheet.NONE }
         } ?: run { sheet = Sheet.NONE }
         Sheet.SHAPE -> ShapeSheet(ui.shapeIndex, ui.brushFor(tool), ui.snap, actions.onShapeMode, { onBrush(tool, it) }, actions.onSnap) { sheet = Sheet.NONE }
         Sheet.COLOR -> ColorSheet(actions.onRecolor) { sheet = Sheet.NONE }

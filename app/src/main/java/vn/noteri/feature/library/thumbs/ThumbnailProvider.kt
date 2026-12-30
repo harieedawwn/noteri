@@ -8,6 +8,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import vn.noteri.core.design.InkColors
+import androidx.compose.ui.graphics.Color
+import vn.noteri.core.design.PaperColors
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.PaperPreview
@@ -29,7 +31,7 @@ object PaperThumbnails : ThumbnailProvider {
     override fun Thumbnail(doc: Doc, modifier: Modifier) {
         PaperPreview(doc.paper, modifier) {
             Text(
-                doc.title, style = NoteriTheme.type.label, color = InkColors.all[0], maxLines = 3, overflow = TextOverflow.Ellipsis,
+                doc.title, style = NoteriTheme.type.label, color = if (PaperColors.isDark(doc.paper.colorIndex)) Color.White else InkColors.all[0], maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(Space.m),
             )
         }

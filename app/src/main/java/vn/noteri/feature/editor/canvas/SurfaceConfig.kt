@@ -55,6 +55,8 @@ interface SurfaceCallbacks {
     fun undo()
     fun redo()
     fun visiblePage(page: Int)
+    /** The reader scrolled to the end of the last page. */
+    fun reachedEnd() {}
     fun stylusSeen()
     /** Drawing started / ended. Only for listeners that need it; the editor chrome never reacts to it. */
     fun drawing(active: Boolean) {}

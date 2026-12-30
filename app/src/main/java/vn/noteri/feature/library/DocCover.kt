@@ -55,7 +55,7 @@ fun kindIcon(k: DocKind): ImageVector = when (k) {
     DocKind.TEXT -> NoteriIcons.TextDoc
 }
 
-private val Book = RoundedCornerShape(CoverDims.bookSpineRound, CoverDims.bookRound, CoverDims.bookRound, CoverDims.bookSpineRound)
+internal val Book = RoundedCornerShape(CoverDims.bookSpineRound, CoverDims.bookRound, CoverDims.bookRound, CoverDims.bookSpineRound)
 private val Sheet = RoundedCornerShape(CoverDims.sheetRound)
 private val Photo = RoundedCornerShape(CoverDims.photoRound)
 
@@ -88,13 +88,13 @@ fun DocCover(doc: Doc, modifier: Modifier = Modifier, page: @Composable () -> Un
 }
 
 @Composable
-private fun Modifier.lift(shape: Shape): Modifier {
+internal fun Modifier.lift(shape: Shape): Modifier {
     val c = NoteriTheme.colors
     // On a dark desk a shadow is invisible; a hairline keeps the shape.
     return if (c.isDark) border(Sizes.hairline, c.line, shape) else shadow(Sizes.shadow / 2, shape, clip = false, ambientColor = c.ink, spotColor = c.ink)
 }
 
-private fun Modifier.spine() = drawWithContent {
+internal fun Modifier.spine() = drawWithContent {
     drawContent()
     drawRect(CoverDims.spineInk, size = Size(CoverDims.spine.toPx(), size.height))
     drawRect(CoverDims.spineInk.copy(alpha = 0.16f), Offset(CoverDims.spine.toPx(), 0f), Size(CoverDims.spineLine.toPx() * 2, size.height))
@@ -114,11 +114,14 @@ private fun Modifier.foldedCorner(): Modifier {
 /** The recording itself: play mark, its real waveform and its length. */
 @Composable
 private fun AudioCover(doc: Doc, modifier: Modifier) {
-    val c = NoteriTheme.colors
     val app = LocalContext.current.applicationContext as? App
     val info = remember(doc.id, doc.updatedAt) { app?.let { vn.noteri.feature.audio.AudioFiles.readInfo(it.container.docFiles.dir(doc.id)) } }
-    AudioFace(info?.wave.orEmpty(), info?.durMs ?: 0L, modifier.fillMaxWidth().aspectRatio(CoverDims.AUDIO_ASPECT).clip(Shapes.pageThumb).background(c.ink))
+    AudioCard(info?.wave.orEmpty(), info?.durMs ?: 0L, modifier)
 }
+
+@Composable
+internal fun AudioCard(wave: List<Int>, durMs: Long, modifier: Modifier) =
+    AudioFace(wave, durMs, modifier.fillMaxWidth().aspectRatio(CoverDims.AUDIO_ASPECT).clip(Shapes.pageThumb).background(NoteriTheme.colors.ink))
 
 @Composable
 fun AudioFace(wave: List<Int>, durMs: Long, modifier: Modifier) {

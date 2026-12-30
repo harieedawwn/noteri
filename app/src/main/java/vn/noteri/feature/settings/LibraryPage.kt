@@ -9,6 +9,8 @@ import androidx.compose.ui.res.stringResource
 import vn.noteri.R
 import vn.noteri.core.data.library.SortMode
 import vn.noteri.core.design.NoteriIcons
+import vn.noteri.core.model.PaperSize
+import vn.noteri.feature.library.PageModePicker
 import vn.noteri.feature.library.PaperPicker
 import vn.noteri.feature.library.paperName
 
@@ -37,6 +39,10 @@ fun LibraryPage(m: SettingsModel, a: SettingsActions) {
         SettingsRow(NoteriIcons.File, stringResource(R.string.settings_paper), value = paperName(m.paper), onClick = { paper = !paper }, last = true, id = SettingsId.PAPER)
     }
     if (paper) ChoiceCard(stringResource(R.string.settings_paper)) { PaperPicker(m.paper, a.setPaper, showSize = true) }
+    ChoiceCard(stringResource(R.string.settings_page_flow), id = SettingsId.PAGE_FLOW) {
+        val long = m.paper.size == PaperSize.INFINITE
+        PageModePicker(long, { if (it != long) a.setPaper(m.paper.withPages(it)) })
+    }
     ChoiceCard(stringResource(R.string.settings_start), id = SettingsId.START) {
         Segmented(listOf(
             0 to stringResource(R.string.tab_library), 1 to stringResource(R.string.tab_today), 2 to stringResource(R.string.settings_start_last),
