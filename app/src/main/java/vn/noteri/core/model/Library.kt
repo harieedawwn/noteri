@@ -13,6 +13,7 @@ enum class PaperStyle(val group: PaperGroup, val form: Boolean = false) {
     IELTS_TASK1(PaperGroup.IELTS, true), IELTS_TASK2(PaperGroup.IELTS, true), IELTS_ANSWERS(PaperGroup.IELTS, true),
     ANSWERS_18(PaperGroup.EXAM, true), ANSWERS_12(PaperGroup.EXAM, true), ANSWERS_HSG(PaperGroup.EXAM, true), ANSWERS_50(PaperGroup.EXAM, true),
 }
+/** Stored by name; append only. [INFINITE] = "Một trang dài", one page that grows; the others are separate pages that follow each other (PageFlow). */
 enum class PaperSize { A4, A5, LETTER, SQUARE, INFINITE }
 /** Spacing of lines, grid and dots (legacy "Thưa / Vừa / Sát"). [factor] scales the base spacing. */
 enum class PaperDensity(val factor: Float) { LOOSE(1.4f), NORMAL(1f), TIGHT(0.7f) }
@@ -27,6 +28,13 @@ data class Paper(
 ) {
     /** This paper with another pattern; a form brings its own size and spacing. */
     fun with(s: PaperStyle): Paper = if (s.form) copy(style = s, size = PaperSize.A4, density = PaperDensity.NORMAL) else copy(style = s)
+
+    /** One long page, or separate pages; a printed form is always separate pages, so it gives way to plain paper. */
+    fun withPages(long: Boolean): Paper = when {
+        !long -> if (size == PaperSize.INFINITE) copy(size = PaperSize.A4) else this
+        style.form -> copy(style = PaperStyle.LINED, size = PaperSize.INFINITE)
+        else -> copy(size = PaperSize.INFINITE)
+    }
 
     /** Width / height of one page. */
     val aspect: Float

@@ -21,7 +21,9 @@ import vn.noteri.core.model.Doc
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.canvas.SurfaceCallbacks
+import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.doc.InkDocument
+import vn.noteri.feature.editor.doc.PageFlow
 import vn.noteri.feature.editor.objects.Crop
 import vn.noteri.feature.editor.objects.ImageStore
 import vn.noteri.feature.editor.objects.ObjectCodec
@@ -239,8 +241,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     fun addPage() {
         val d = document ?: return
-        // PDF: a blank page right after the one being read; notebooks append at the end.
-        val at = if (d.geom != null) (_ui.value.page + 1).coerceAtMost(d.pageCount) else d.pageCount
+        // PDF: a blank page right after the one being read; notebooks append at the end (after a page kept ready, when that is the one in view).
+        val next = _ui.value.page + 1
+        val at = (if (d.geom != null) next else maxOf(d.keptCount, next)).coerceAtMost(d.pageCount)
         push(AddPage(at))
         _ui.update { it.copy(scrollTo = it.scrollTo.first + 1 to at) }
     }
@@ -256,7 +259,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun deletePage(page: Int) {
         val d = document ?: return
         if (page !in 0 until d.pageCount) return
-        if (d.pageCount <= 1) {
+        // The blank page kept ready at the end is not there to delete: go back to the note.
+        if (page >= d.keptCount) return goTo(d.keptCount - 1)
+        if (d.keptCount <= 1) {
             // Last page: clear it (ink and objects, one undo step) instead of leaving a notebook without pages.
             val ink = d.strokes(page).map { Change(it, null) }
             val objs = d.objects(page).filter { it !is PagePaper }.map { Change(it, null) }
@@ -309,6 +314,16 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     }
     fun clearHistoryNote() = _ui.update { it.copy(historyNote = null) }
     override fun visiblePage(page: Int) = _ui.update { it.copy(page = page) }
+    override fun reachedEnd() { readyNext(atEnd = true) }
+
+    /** "Nối trang" ([PageFlow]): one blank page below the last when that one fills up. The surface lays it out by itself. */
+    private fun readyNext(atEnd: Boolean) {
+        val d = document ?: return
+        val paper = _ui.value.paper
+        if (doc?.kind != DocKind.NOTEBOOK || d.geom != null || !PageFlow.flows(paper)) return
+        val last = d.pageCount - 1
+        if (PageFlow.needsNext(d.contentBottom(last), PageLayout.PAGE_W / paper.aspect, atEnd)) d.appendNext()
+    }
     override fun stylusSeen() { viewModelScope.launch { c.inkPrefs.markStylusSeen() } }
 
     private fun push(cmd: vn.noteri.feature.editor.undo.Command) {
@@ -462,8 +477,9 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     private fun changed(scroll: Boolean = true, live: Boolean = false, scrollTo: Int = -1) {
         val d = document ?: return
         val u = undoStack ?: return
+        readyNext(atEnd = false)
         _ui.update {
-            it.copy(canUndo = u.canUndo, canRedo = u.canRedo, pageCount = d.pageCount,
+            it.copy(canUndo = u.canUndo, canRedo = u.canRedo, pageCount = d.keptCount,
                 page = it.page.coerceIn(0, (d.pageCount - 1).coerceAtLeast(0)),
                 tick = if (live) it.tick else it.tick + 1,
                 scrollTo = if (scroll && scrollTo >= 0) it.scrollTo.first + 1 to scrollTo else it.scrollTo)
@@ -489,10 +505,12 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val changes = d.changeCount
         if (changes == savedChanges && !thumbnail && !libraryStale) return
         if (changes == savedChanges && thumbnail && !thumbStale && !libraryStale && d.structureVersion == savedStructure && InkThumbnails.exists(c, docId)) return
-        val dirty = d.dirty.associateWith { d.snapshot(it) }
-        val objectBytes = d.dirty.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
+        // The blank pages kept ready at the end are not saved; a file one of them left behind (ink undone) goes with the page count.
+        val count = d.keptCount
+        val writes = d.dirty.filter { it < count }
+        val dirty = writes.associateWith { d.snapshot(it) }
+        val objectBytes = writes.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
         val erased = d.erased.toSet()
-        val count = d.pageCount
         val firstPage = d.snapshot(0)
         val firstObjects = d.objects(0).toList()
         val links = if (dirty.isNotEmpty()) pageMarks.links() else null
@@ -552,7 +570,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         val d = document ?: return null
         val geom = d.geom
         return vn.noteri.feature.export.ExportSource(
-            paper = _ui.value.paper, pageCount = d.pageCount, geom = geom?.toList(),
+            paper = _ui.value.paper, pageCount = d.keptCount, geom = geom?.toList(),
             strokes = { d.renderStrokes(it) }, objects = { d.renderObjects(it) },
             ctx = images?.worker ?: vn.noteri.feature.editor.objects.ObjectContext.None,
             pdfPage = pdf@{ srcPage, widthPx ->

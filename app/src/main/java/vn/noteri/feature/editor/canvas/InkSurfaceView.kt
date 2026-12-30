@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.view.MotionEvent
+import vn.noteri.core.design.Motion
 import android.widget.FrameLayout
 import androidx.ink.authoring.InProgressStrokesView
 import androidx.ink.brush.Brush
@@ -75,6 +76,10 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private var paper = Paper()
     var layout = PageLayout(paper, 1); private set
     private var structure = -1
+    private var shift = 0
+    /** The page that was just put below the others, fading in since [newAt]. */
+    private var newPage = -1; private var newAt = 0L
+    private var panned = false
     private val density = resources.displayMetrics.density
     private val scope = MainScope()
     private val vector by lazy { PageRenderer() }
@@ -140,7 +145,10 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val pagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val debugPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hideHover = Runnable { hoverRing.hide() }
-    private val settleRunnable = Runnable { settled = true; invalidate() }
+    private val settleRunnable = Runnable {
+        settled = true; invalidate()
+        if (panned) { panned = false; bounds(bounds); if (bounds[2] < bounds[3] && transform.ty <= bounds[2] + 1f) { callbacks?.reachedEnd(); followPages() } }
+    }
     private var lastFrameNs = 0L; private var frameMs = 0f
 
     /** Lean-following matrix for what is not ink: eraser and object tools ([aim]), hover ring ([hoverAim]). */
@@ -179,7 +187,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         }
         layout = PageLayout(paper, document.pageCount)
         document.worldHeights(layout.width)?.let { layout.setCount(document.pageCount, it) }
-        structure = document.structureVersion
+        structure = document.structureVersion; shift = document.shiftVersion; newPage = -1
         startPage = page.coerceIn(0, document.pageCount - 1)
         if (layout.infinite) for (p in 0 until document.pageCount) growForInk(p)
         paperLight = HighlightBlend.isLight(vector.paperLuminance(paper))
@@ -195,11 +203,16 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             structure = d.structureVersion
             layout.setCount(d.pageCount, d.worldHeights(layout.width))
             if (layout.infinite) for (p in 0 until d.pageCount) growForInk(p)
-            cache.clear(); backdrop?.reset()
+            // A page added below the others changes none of them: what is on screen stays, the new one fades in.
+            if (d.shiftVersion == shift) { newPage = d.pageCount - 1; newAt = android.os.SystemClock.uptimeMillis() }
+            else { shift = d.shiftVersion; cache.clear(); backdrop?.reset() }
         }
         objectInput.refresh()
         invalidate()
     }
+
+    /** The document may have put a page below the last one while a stroke or a scroll ended. */
+    private fun followPages() { if (doc?.structureVersion != structure) refresh() }
 
     /** Current camera for [ViewMemory]; null before the first layout. */
     fun viewState(): ViewState? =
@@ -276,6 +289,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             }
             pagePaint.color = config.lineArgb; pagePaint.strokeWidth = 1f
             for (p in first..last) drawPage(canvas, d, p)
+            if (newPage in first..last) fadeIn(canvas)
             // "Chế độ mượt": only the pages on screen stay cached.
             val keep = if (config.smooth) 0 else 1
             cache.trim(first - keep, last + keep)
@@ -325,6 +339,15 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     }
 
     private fun lightPaper(d: InkDocument, p: Int): Boolean = d.ownPaper(p)?.let { HighlightBlend.isLight(vector.paperLuminance(it)) } ?: paperLight
+
+    private fun fadeIn(canvas: Canvas) {
+        val t = if (config.reducedMotion) 1f else (android.os.SystemClock.uptimeMillis() - newAt) / Motion.LONG_MS.toFloat()
+        if (t >= 1f || newPage >= layout.count) { newPage = -1; return }
+        val rest = Motion.exit.transform(1f - t.coerceIn(0f, 1f))
+        debugPaint.color = config.deskArgb; debugPaint.alpha = (255 * rest).toInt()
+        canvas.drawRect(transform.toScreenX(0f) - 1f, transform.toScreenY(layout.top(newPage)) - 1f, transform.toScreenX(layout.width) + 1f, transform.toScreenY(layout.bottom(newPage)) + 1f, debugPaint)
+        postInvalidateOnAnimation()
+    }
 
     private fun drawDebug(canvas: Canvas, d: InkDocument) {
         debugPaint.color = config.accentArgb; debugPaint.textSize = px(EditorTokens.debugText)
@@ -462,6 +485,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         cache.append(page, before, d.version(page), s, layout.width, layout.height(page), light)
         if (WritingFeel.ENABLED && s === raw) postDelayed(RefineLater(page, s), WritingFeel.REFINE_DELAY_MS)
         if (layout.infinite && growForInk(page)) cache.clear()
+        followPages()
         invalidate()
     }
 
@@ -515,7 +539,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     override fun fitScale() = ((width - 2 * px(EditorTokens.pageMargin)) / layout.width).coerceAtLeast(0.1f)
     override fun reducedMotion() = config.reducedMotion
-    override fun onTransform() { settled = false; removeCallbacks(settleRunnable); invalidate() }
+    override fun onTransform() { settled = false; panned = true; removeCallbacks(settleRunnable); invalidate() }
     override fun onSettled() { removeCallbacks(settleRunnable); postDelayed(settleRunnable, SETTLE_MS) }
 
     private fun settle() = onSettled()

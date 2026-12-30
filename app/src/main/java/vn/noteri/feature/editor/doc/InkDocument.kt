@@ -23,6 +23,8 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
     private val objs: MutableList<MutableList<PageObject>> =
         MutableList(pages.size) { i -> initialObjects.getOrNull(i)?.toMutableList() ?: mutableListOf() }
     private val versions = MutableList(pages.size) { 0 }
+    /** Pages put at the end by [appendNext], see [PageFlow]. */
+    private val auto = MutableList(pages.size) { false }
     private var nextId: Long = maxOf(pages.flatten().maxOfOrNull { it.id } ?: 0L, objs.flatten().maxOfOrNull { it.id } ?: 0L) + 1
 
     /** Items being dragged by the selection: hidden from page rendering while the overlay draws them. */
@@ -35,9 +37,13 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
     val erased = HashSet<Int>()
     /** Bumps on any structural change (page added/removed); listeners re-layout. */
     var structureVersion = 0; private set
+    /** Bumps when pages move to another index; unchanged while [structureVersion] grows = a page was only added below the others. */
+    var shiftVersion = 0; private set
     var changeCount = 0L; private set
 
     val pageCount get() = pages.size
+    /** Pages that belong to the note, without the blank ones [appendNext] keeps ready at the end. */
+    val keptCount get() = PageFlow.kept(pages.size) { auto[it] && pages[it].isEmpty() && objs[it].isEmpty() }
     fun strokes(page: Int): List<InkStroke> = pages[page]
     fun version(page: Int) = versions[page]
     fun snapshot(page: Int) = PageInk(pages[page].toList())
@@ -110,14 +116,31 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
     }
 
     /** [g] is the geometry for PDF documents; a blank page defaults to the size of the page before it. */
-    fun insertPage(index: Int, ink: List<InkStroke> = emptyList(), g: PageGeom? = null, objects: List<PageObject> = emptyList()) {
-        pages.add(index, ink.toMutableList()); objs.add(index, objects.toMutableList()); versions.add(index, 0)
+    fun insertPage(index: Int, ink: List<InkStroke> = emptyList(), g: PageGeom? = null, objects: List<PageObject> = emptyList(), ready: Boolean = false) {
+        pages.add(index, ink.toMutableList()); objs.add(index, objects.toMutableList()); versions.add(index, 0); auto.add(index, ready)
         geom?.let { it.add(index, g ?: it.getOrNull(index - 1)?.copy(src = -1) ?: PageGeom(595f, 842f, -1)) }
         markShifted(index)
     }
 
     /** The paper page [page] brings itself ("Thêm trang giấy khác"), or null. */
     fun ownPaper(page: Int): Paper? = PagePaper.own(objs[page])
+
+    /**
+     * Puts a blank page below the last one. Not an edit: nothing is dirty and undo does not know it. Pages at the end never move the
+     * index of another page, so every recorded step stays valid.
+     */
+    fun appendNext() {
+        pages.add(mutableListOf()); objs.add(mutableListOf()); versions.add(0); auto.add(true)
+        structureVersion++
+    }
+
+    /** Lowest point of the ink and objects on [page]; 0 when it is empty. */
+    fun contentBottom(page: Int): Float {
+        var b = 0f
+        for (s in pages[page]) b = maxOf(b, s.bounds[3])
+        if (objs[page].isNotEmpty()) { val q = FloatArray(4); for (o in objs[page]) { o.bounds(q); b = maxOf(b, q[3]) } }
+        return b
+    }
 
     /**
      * Heights of every page laid out [width] wide; null when all pages are alike. PDF pages differ in size; in a notebook
@@ -130,9 +153,10 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
     fun deletePage(index: Int): List<InkStroke> {
         val gone = pages.removeAt(index); versions.removeAt(index)
         lastDeletedObjects = objs.removeAt(index)
+        removedReady = auto.removeAt(index)
         removedGeom = geom?.removeAt(index)
         if (pages.isEmpty()) {
-            pages.add(mutableListOf()); objs.add(mutableListOf()); versions.add(0)
+            pages.add(mutableListOf()); objs.add(mutableListOf()); versions.add(0); auto.add(false)
             geom?.add(removedGeom?.copy(src = -1) ?: PageGeom(595f, 842f, -1))
         }
         markShifted(index)
@@ -140,11 +164,13 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
     }
 
     var lastDeletedObjects: List<PageObject> = emptyList(); private set
+    /** The page [deletePage] removed last was one of [appendNext]'s. */
+    var removedReady = false; private set
 
     /** Pages from [from] on moved: rewrite them all, empty ones included (a delete command). */
     private fun markShifted(from: Int) {
         for (i in from until pages.size) { dirty += i; erased += i; versions[i]++ }
-        structureVersion++; changeCount++
+        structureVersion++; shiftVersion++; changeCount++
     }
 
     private fun touch(page: Int) { versions[page]++; dirty += page; changeCount++ }

@@ -15,7 +15,7 @@ object SettingsId {
     const val RECOGNIZE = "recognize"; const val SMART_REMIND = "smart_remind"; const val AUTO_BACKUP = "auto_backup"
     const val PERMISSIONS = "permissions"; const val VERSION = "version"; const val REPORT = "report"
     const val START = "start"; const val INTRO = "intro"; const val HAPTICS = "haptics"; const val DOCK_SIZE = "dock_size"
-    const val VIEW = "view"; const val FOLDER_PAGES = "folder_pages"; const val PAPER = "paper"
+    const val VIEW = "view"; const val FOLDER_PAGES = "folder_pages"; const val PAPER = "paper"; const val PAGE_FLOW = "page_flow"
 }
 
 /**
@@ -35,6 +35,7 @@ object SettingsIndex {
         SettingsEntry(SettingsId.RECENT, SettingsPage.Library, R.string.settings_show_recent, "gan day,an gan day,mo lai,lon xon"),
         SettingsEntry(SettingsId.FOLDER_PAGES, SettingsPage.Library, R.string.settings_folder_pages, "bia thu muc,giay lo ra,folder"),
         SettingsEntry(SettingsId.PAPER, SettingsPage.Library, R.string.settings_paper, "giay,ke ngang,o ly,mau giay,giay thi"),
+        SettingsEntry(SettingsId.PAGE_FLOW, SettingsPage.Library, R.string.settings_page_flow, "noi trang,vo tan,vo han,trang dai,tu them trang,cuon,giong pdf,het trang,endless"),
         SettingsEntry(SettingsId.START, SettingsPage.Library, R.string.settings_start, "khoi dong,mo dau,trang chu,viet tiep,mo app"),
         SettingsEntry(SettingsId.INTRO, SettingsPage.Library, R.string.settings_intro, "logo,khoi dong,mo nhanh,gioi thieu,animation"),
         SettingsEntry(SettingsId.SMOOTH, SettingsPage.Write, R.string.settings_smoothing, "net run,min,lam min,net chu"),

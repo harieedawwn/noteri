@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -48,17 +46,11 @@ import androidx.compose.ui.text.input.ImeAction
 import vn.noteri.R
 import vn.noteri.core.design.FolderColors
 import vn.noteri.core.design.NoteriTheme
-import vn.noteri.core.design.PaperColors
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.components.PaperPreview
-import vn.noteri.core.model.Paper
-import vn.noteri.core.model.PaperDensity
-import vn.noteri.core.model.PaperSize
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.contentDescription
-import vn.noteri.core.model.PaperStyle
 
 /** Single-line name dialog (rename, new folder). Empty input keeps the dialog open. */
 @Composable
@@ -81,56 +73,6 @@ fun NameDialog(title: String, initial: String, confirm: String, onDone: (String)
         confirmButton = { TextButton(onClick = { if (text.isNotBlank()) onDone(text.trim()) }) { Text(confirm, color = NoteriTheme.colors.accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = NoteriTheme.colors.ink2) } },
     )
-}
-
-/** Paper colour + pattern + size pickers. [showSize] is false when changing an existing doc (size is fixed). */
-@Composable
-fun PaperPicker(paper: Paper, onChange: (Paper) -> Unit, showSize: Boolean, modifier: Modifier = Modifier) {
-    val c = NoteriTheme.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        SectionLabel(stringResource(R.string.paper_color))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-            PaperColors.all.forEachIndexed { i, color ->
-                val on = i == paper.colorIndex
-                Box(
-                    Modifier.size(Sizes.touch).background(color, CircleShape)
-                        .border(if (on) Sizes.ring else Sizes.hairline, if (on) c.accent else c.line, CircleShape)
-                        .clickable { onChange(paper.copy(colorIndex = i)) }
-                        .semantics { role = Role.RadioButton; selected = on },
-                )
-            }
-        }
-        SectionLabel(stringResource(R.string.paper_pattern))
-        PaperStylePicker(paper, onChange)
-        if (paper.style != PaperStyle.BLANK && !paper.style.form) {
-            SectionLabel(stringResource(R.string.paper_density))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                PaperDensity.entries.forEach { d ->
-                    val on = d == paper.density
-                    Box(
-                        Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else c.surface2, Shapes.chip)
-                            .clickable { onChange(paper.copy(density = d)) }.padding(horizontal = Space.gridH)
-                            .semantics { role = Role.RadioButton; selected = on },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(stringResource(densityLabel(d)), style = NoteriTheme.type.label, color = if (on) c.bg else c.ink) }
-                }
-            }
-        }
-        if (showSize && !paper.style.form) {
-            SectionLabel(stringResource(R.string.paper_size))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                PaperSize.entries.forEach { size ->
-                    val on = size == paper.size
-                    Box(
-                        Modifier.heightIn(min = Sizes.touchMin).background(if (on) c.ink else c.surface2, Shapes.chip)
-                            .clickable { onChange(paper.copy(size = size)) }.padding(horizontal = Space.gridH)
-                            .semantics { role = Role.RadioButton; selected = on },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(stringResource(sizeLabel(size)), style = NoteriTheme.type.label, color = if (on) c.bg else c.ink) }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -192,22 +134,4 @@ internal fun PickChip(on: Boolean, onPick: () -> Unit, fill: Color, ring: Color,
             .semantics { role = Role.RadioButton; selected = on; if (label != null) contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { content() }
-}
-
-@Composable
-private fun SectionLabel(text: String) =
-    Text(text, style = NoteriTheme.type.label, color = NoteriTheme.colors.ink2)
-
-private fun densityLabel(d: PaperDensity) = when (d) {
-    PaperDensity.LOOSE -> R.string.density_loose
-    PaperDensity.NORMAL -> R.string.density_normal
-    PaperDensity.TIGHT -> R.string.density_tight
-}
-
-private fun sizeLabel(s: PaperSize) = when (s) {
-    PaperSize.A4 -> R.string.size_a4
-    PaperSize.A5 -> R.string.size_a5
-    PaperSize.LETTER -> R.string.size_letter
-    PaperSize.SQUARE -> R.string.size_square
-    PaperSize.INFINITE -> R.string.size_infinite
 }

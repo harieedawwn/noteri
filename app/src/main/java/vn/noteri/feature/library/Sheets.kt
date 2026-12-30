@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.rememberScrollState
@@ -39,23 +40,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import vn.noteri.R
 import vn.noteri.core.design.NoteriIcons
 import vn.noteri.core.design.NoteriTheme
+import vn.noteri.core.design.PaperDims
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.model.Folder
 
-/** Bottom sheet with the app's surface and a width cap for tablets. */
+/** Bottom sheet with the app's surface and a width cap for tablets. [roomy] = a setup with a picture in it: wider, a slim handle, and in light
+ * looks the desk behind it, so white paper stands out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable () -> Unit) {
+fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = false, content: @Composable () -> Unit) {
     val c = NoteriTheme.colors
     LaunchedEffect(Unit) { UiSound.Sheet.play() }
     // Open fully (no half stop) and scroll when the window is short (P32, QA §I.1/§I.5.3); short windows get a wider
     // sheet so content can sit in columns.
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = state, containerColor = c.surface, shape = Shapes.sheet,
-        sheetMaxWidth = if (isCompactHeight()) WindowDims.sheetMaxWide else Sizes.sheetMaxWidth,
+        onDismissRequest = onDismiss, sheetState = state, containerColor = if (roomy && !c.isDark) c.bg else c.surface, shape = Shapes.sheet,
+        dragHandle = { if (roomy) SlimHandle() else BottomSheetDefaults.DragHandle() },
+        sheetMaxWidth = if (roomy) PaperDims.sheetWide else if (isCompactHeight()) WindowDims.sheetMaxWide else Sizes.sheetMaxWidth,
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().horizontalSafeArea()
@@ -69,6 +73,11 @@ fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, content: @Composab
         }
     }
 }
+
+private const val HANDLE = 0.4f
+
+@Composable
+private fun SlimHandle() = Box(Modifier.padding(vertical = Space.s).size(Space.xxl, Space.xs).background(NoteriTheme.colors.ink2.copy(alpha = HANDLE), Shapes.capsule))
 
 @Composable
 fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boolean = false) {

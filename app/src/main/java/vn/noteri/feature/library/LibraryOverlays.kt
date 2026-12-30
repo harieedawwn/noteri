@@ -30,12 +30,10 @@ import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
-import vn.noteri.core.design.components.PaperPreview
 import vn.noteri.core.design.components.UndoSnack
 import vn.noteri.core.data.library.descendantIds
 import vn.noteri.core.model.Doc
 import vn.noteri.core.model.Folder
-import vn.noteri.core.model.Paper
 
 /** What a ⋯ menu or long-press is about. */
 sealed interface Target {
@@ -112,6 +110,7 @@ fun LibraryOverlays(
             if (recState != vn.noteri.feature.audio.AudioRecorder.State.Idle) {
                 vn.noteri.feature.audio.HoldBar(hold.zone.value, Modifier.padding(bottom = Space.m))
             }
+            val lastPaper = vm.paperDefault.collectAsState().value
             CreateTiles(
                 audioPress = hold.modifier, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
@@ -121,6 +120,7 @@ fun LibraryOverlays(
                 onAudio = { state.open(Overlay.Record()) },
                 onFolder = { state.open(Overlay.NewFolder) },
                 onText = { state.open(Overlay.NewText) },
+                lastPaper = lastPaper, onRepeat = { state.close(); vm.createPage(lastPaper, parentId, onCreated = onOpen) },
             )
         }
         Overlay.NewText -> NoteriSheet(state::close, stringResource(R.string.create_text)) {
@@ -135,17 +135,7 @@ fun LibraryOverlays(
             vn.noteri.feature.audio.RecorderSheet(parentId, ov.next, { state.close(); state.message = saved }, state::close)
         }
         is Overlay.Player -> vn.noteri.feature.audio.PlayerSheet(ov.doc.id, ov.doc.title.ifBlank { stringResource(R.string.audio_record_title) }, state::close)
-        Overlay.NewPage -> {
-            val remembered = vm.paperDefault.collectAsState().value
-            var paper by remember(remembered) { mutableStateOf(remembered) }
-            NoteriSheet(state::close, stringResource(R.string.create_page)) {
-                PaperPicker(paper, { paper = it }, showSize = true)
-                androidx.compose.material3.Button(
-                    onClick = { state.close(); vm.createPage(paper, parentId, onOpen) },
-                    shape = Shapes.button, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
-                ) { Text(stringResource(R.string.create_confirm), style = NoteriTheme.type.headline) }
-            }
-        }
+        Overlay.NewPage -> NewPageSheet(vm.paperDefault.collectAsState().value, { paper, name -> state.close(); vm.createPage(paper, parentId, name, onOpen) }, state::close)
         Overlay.NewFolder -> NewFolderSheet(
             remember { vm.nextFolderColor() }, { name, color, icon -> vm.createFolder(name, parentId, color, icon); state.close() }, state::close,
         )
@@ -159,16 +149,7 @@ fun LibraryOverlays(
                 state.close()
             }, state::close)
         }
-        is Overlay.PaperOf -> {
-            var paper by remember(ov.doc.id) { mutableStateOf(ov.doc.paper) }
-            NoteriSheet(state::close, stringResource(R.string.action_paper)) {
-                PaperPicker(paper, { paper = it }, showSize = false)
-                androidx.compose.material3.Button(
-                    onClick = { vm.setPaper(ov.doc, paper); state.close() },
-                    shape = Shapes.button, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
-                ) { Text(stringResource(R.string.save), style = NoteriTheme.type.headline) }
-            }
-        }
+        is Overlay.PaperOf -> ChangePaperSheet(ov.doc, { vm.setPaper(ov.doc, it); state.close() }, state::close)
         is Overlay.ColorOf -> NoteriSheet(state::close, stringResource(R.string.action_folder_color)) {
             FolderColorPicker(ov.folder.colorIndex, { vm.recolor(ov.folder, it); state.close() })
         }
