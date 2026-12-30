@@ -69,7 +69,7 @@ class AgendaWidget : NoteriWidget<AgendaData>() {
                             Text(dayTitle(d.day, narrow), style = bold(fixed(vn.noteri.core.design.onDayColor(own)), WidgetType.TITLE, s), maxLines = 1)
                         } else Text(dayTitle(d.day, narrow), title, bold(pal.textP(), WidgetType.TITLE, s), maxLines = 1)
                     }
-                    Box(GlanceModifier.size(WidgetDims.d40, head.dp).clickable(actionStartActivity(WidgetIntents.day(context, d.day))), Alignment.CenterEnd) {
+                    Box(GlanceModifier.size(if (narrow) WidgetDims.d26 else WidgetDims.d40, head.dp).clickable(actionStartActivity(WidgetIntents.day(context, d.day))), Alignment.CenterEnd) {
                         Box(GlanceModifier.size(WidgetDims.d22).cornerRadius(WidgetDims.d14).background(pal.accentP()), Alignment.Center) { WidgetGlyph(NoteriIcons.Plus, pal.onAccentP(), WidgetDims.d14, context.getString(R.string.widget_agenda_add)) }
                     }
                 }

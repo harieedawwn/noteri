@@ -86,7 +86,7 @@ class CountdownWidget : NoteriWidget<CountdownData>() {
     private fun Tall(tap: GlanceModifier, d: CountdownData, size: DpSize, number: String, unit: String?, tone: ColorProvider, pal: WidgetPalette, s: Float, days: Int) {
         val bar = size.h >= BAR_MIN; val lines = if (size.h >= BAR_MIN) 2 else 1
         val words = rowDp(WidgetType.SMALL, s) + rowDp(WidgetType.BODY, s, lines) + if (bar) 14f else 0f
-        val sp = minOf((size.h - 16f - words) / 1.25f, size.w * 0.8f / (number.length * 0.6f)).coerceIn(16f, 84f)
+        val sp = minOf((size.h - 16f - words) / 1.42f, size.w * 0.8f / (number.length * 0.6f)).coerceIn(16f, 84f)
         Column(tap.padding(Space.s), Alignment.CenterVertically, Alignment.CenterHorizontally) {
             Text(number, style = bold(tone, sp, 1f), maxLines = 1)
             if (unit != null) Text(unit, style = textStyle(pal.text2P(), WidgetType.SMALL, s), maxLines = 1)

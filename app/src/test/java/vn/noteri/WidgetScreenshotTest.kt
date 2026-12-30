@@ -43,7 +43,8 @@ class WidgetScreenshotTest {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) { NoteriTheme(dark = dark) { content() } }
         }
-        rule.waitForIdle()
+        // The live preview is composed on a worker.
+        rule.waitForIdle(); Thread.sleep(2500); rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 

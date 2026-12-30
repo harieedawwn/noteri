@@ -95,7 +95,7 @@ object SettingsIndex {
 
     /** For a query without a full match: the nearest rows, for "Bạn đang tìm?". */
     fun nearest(query: String, title: (SettingsEntry) -> String, pageTitle: (SettingsPage) -> String, max: Int = 4): List<SettingsEntry> =
-        ranked(query, title, pageTitle) { it.sum() }.take(max)
+        ranked(query, title, pageTitle) { it.max() * BEST + it.sum() }.take(max)
 
     private fun ranked(query: String, title: (SettingsEntry) -> String, pageTitle: (SettingsPage) -> String, total: (List<Int>) -> Int): List<SettingsEntry> {
         val q = fold(query).trim()
@@ -129,6 +129,8 @@ object SettingsIndex {
     }
 
     private const val TITLE = 3
+    /** One sure word beats several half ones. */
+    private const val BEST = 10
     private const val KEYS = 2
     private const val PHRASE = 20
     private val MARKS = Regex("\\p{Mn}+")

@@ -12,5 +12,6 @@
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:configure="vn.noteri.widget.WidgetConfigActivity"
     android:description="@string/widget_month_desc"
-    android:initialLayout="@layout/widget_preview_month"
+    android:initialLayout="@layout/widget_loading"
+    android:previewImage="@drawable/widget_pv_month"
     android:previewLayout="@layout/widget_preview_month" />

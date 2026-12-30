@@ -12,5 +12,6 @@
     android:widgetFeatures="reconfigurable"
     android:configure="vn.noteri.widget.WidgetConfigActivity"
     android:description="@string/widget_sticky_desc"
-    android:initialLayout="@layout/widget_preview_sticky"
+    android:initialLayout="@layout/widget_loading"
+    android:previewImage="@drawable/widget_pv_sticky"
     android:previewLayout="@layout/widget_preview_sticky" />

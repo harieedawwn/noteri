@@ -117,9 +117,10 @@ class QuickNoteWidget : NoteriWidget<List<NoteBrief>>() {
         val line = rowDp(WidgetType.BODY, s)
         val rows = fitRows(free, line + PAD * 2 + GAP, notes.size).coerceAtLeast(1)
         // Few notes get more lines each instead of leaving the box empty.
-        val lines = fitRows(free / rows - PAD * 2 - GAP, line, 4).coerceAtLeast(1)
+        val spare = fitRows(free - rows * (line + PAD * 2 + GAP), line)
         Column(m) {
             notes.take(rows).forEachIndexed { i, n ->
+                val lines = (1 + spare / rows + if (i < spare % rows) 1 else 0).coerceAtMost(5)
                 val paper = PaperColors.all.getOrElse(n.color) { PaperColors.yellow }
                 val ink = fixed(if (PaperColors.isDark(n.color)) Color.White else InkColors.all[0])
                 Box(GlanceModifier.fillMaxWidth().padding(top = if (i == 0) Sizes.none else GAP.dp)) {

@@ -112,8 +112,19 @@ class P41WidgetTest {
             WidgetKind.WEEK -> of(WeekWidget(), WidgetGrid.week(day, day, marks, labels, true, true, 7))
             WidgetKind.MONTH -> of(MonthWidget(), MonthData(month, WidgetGrid.month(month, day, marks, labels, monday = true, attention = true, maxLabels = 7), listOf("Còn 5 ngày: Kiểm tra Lý")))
             WidgetKind.STICKY -> of(StickyWidget(), PageData(note = todo))
-            WidgetKind.PAGE -> of(PageWidget(), PageData())
+            WidgetKind.PAGE -> of(PageWidget(), PageData(page = lesson()), style.copy(bg = vn.noteri.widget.WidgetBg.PAPER))
         }
+    }
+
+    /** A page of physics: heading, a wave, a formula. */
+    private fun lesson(): android.graphics.Bitmap {
+        val w = vn.noteri.feature.editor.canvas.PageLayout.PAGE_W; val h = w / Paper().aspect
+        fun wave(id: Long, argb: Int, amp: Float, y: Float) = vn.noteri.core.model.InkStroke(id, vn.noteri.core.model.InkTool.PEN, argb, 5f,
+            FloatArray(120 * 3) { i -> val t = i / 3; when (i % 3) { 0 -> 60f + t * 4f; 1 -> y + amp * kotlin.math.sin(t / 9f); else -> 0f } })
+        fun text(id: Long, y: Float, s: String, size: Float, argb: Int) = vn.noteri.feature.editor.objects.TextBox(id, vn.noteri.feature.editor.objects.Frame(56f, y, 490f, size * 1.6f), s, argb, size)
+        return vn.noteri.feature.editor.canvas.PageRenderer().renderBitmap(Paper(PaperStyle.LINED, colorIndex = 1), w, h,
+            listOf(wave(1, 0xFF2F4FD0.toInt(), 52f, 300f), wave(2, 0xFFC2412D.toInt(), 28f, 300f)), 700, withPaper = true,
+            objects = listOf(text(11, 70f, "Dao động điều hoà", 46f, 0xFF1E2433.toInt()), text(12, 430f, "x = A cos(ωt + φ)", 42f, 0xFFC2412D.toInt()), text(13, 520f, "Chu kì T = 2π / ω", 34f, 0xFF1E2433.toInt()), text(14, 590f, "Tần số f = 1 / T", 34f, 0xFF1E2433.toInt())))
     }
 
     /** [box] = the space the launcher gives, in dp. */
@@ -142,8 +153,8 @@ class P41WidgetTest {
     private val shown = mutableStateOf<Triple<WidgetKind, Int, Int>?>(null)
     private fun picker(night: Boolean) {
         rule.setContent { shown.value?.let { (k, w, h) -> androidx.compose.runtime.key(k) { Box(Modifier.testTag("pv")) { Real(k, DpSize(w.dp, h.dp)) } } } }
-        val sizes = mapOf(WidgetKind.MONTH to (320 to 300), WidgetKind.COUNTDOWN to (160 to 160), WidgetKind.FOLDER to (160 to 160), WidgetKind.STICKY to (160 to 160), WidgetKind.AGENDA to (160 to 160))
-        for (k in WidgetKind.entries) if (k != WidgetKind.PAGE) {
+        val sizes = mapOf(WidgetKind.MONTH to (320 to 300), WidgetKind.COUNTDOWN to (160 to 160), WidgetKind.FOLDER to (160 to 160), WidgetKind.STICKY to (160 to 160), WidgetKind.PAGE to (150 to 200), WidgetKind.AGENDA to (160 to 160))
+        for (k in WidgetKind.entries) {
             val (w, h) = sizes[k] ?: (320 to 150)
             shown.value = Triple(k, w, h); rule.waitForIdle()
             rule.onNodeWithTag("pv").captureRoboImage("build/outputs/roborazzi/pv_${k.name.lowercase()}${if (night) "_night" else ""}.png")

@@ -12,5 +12,6 @@
     android:widgetFeatures="reconfigurable"
     android:configure="vn.noteri.widget.WidgetConfigActivity"
     android:description="@string/widget_page_desc"
-    android:initialLayout="@layout/widget_preview_page"
+    android:initialLayout="@layout/widget_loading"
+    android:previewImage="@drawable/widget_pv_page"
     android:previewLayout="@layout/widget_preview_page" />
