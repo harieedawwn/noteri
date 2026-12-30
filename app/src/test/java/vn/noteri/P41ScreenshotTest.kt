@@ -27,7 +27,7 @@ import vn.noteri.feature.editor.PageMarks
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.editor.doc.InkDocument
-import vn.noteri.feature.editor.doc.PageInk
+import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.ui.ContentsOps
 import vn.noteri.feature.editor.ui.EditorTopBar
 import vn.noteri.feature.editor.ui.PageContents

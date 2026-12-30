@@ -18,7 +18,7 @@ import vn.noteri.feature.editor.ContentsEntry
 import vn.noteri.feature.editor.PageMarks
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.doc.InkDocument
-import vn.noteri.feature.editor.doc.PageInk
+import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.objects.LinkObj
 import vn.noteri.feature.editor.objects.ObjectCodec
 import vn.noteri.feature.editor.undo.DeletePage
