@@ -12,6 +12,7 @@ import vn.noteri.core.model.Paper
 import vn.noteri.feature.editor.canvas.PageRenderer
 import vn.noteri.feature.editor.objects.ObjectContext
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.PagePaper
 import vn.noteri.feature.editor.objects.TapeObj
 import vn.noteri.feature.pdf.PageGeom
 import java.io.OutputStream
@@ -31,6 +32,8 @@ class ExportSource(
 ) {
     fun hasTape() = (0 until pageCount).any { i -> objects(i).any { it is TapeObj } }
     fun withoutTape() = ExportSource(paper, pageCount, geom, strokes, { i -> objects(i).filter { it !is TapeObj } }, ctx, pdfPage)
+    /** The paper of page [i]: its own, or the document's. */
+    fun paperOf(i: Int) = PagePaper.own(objects(i)) ?: paper
     fun hasContent(i: Int) = strokes(i).isNotEmpty() || objects(i).isNotEmpty()
 }
 
@@ -46,7 +49,7 @@ class PageExporter(private val renderer: PageRenderer = PageRenderer()) {
         var idx = ExportPlan.pages(o, current, src.pageCount)
         if (o.onlyAnnotated && src.geom != null) idx = idx.filter { src.hasContent(it) }
         return idx.map { i ->
-            ExportPlan.page(i, src.paper, src.geom?.getOrNull(i), src.strokes(i), src.objects(i), o.includeOutside)
+            ExportPlan.page(i, src.paperOf(i), src.geom?.getOrNull(i), src.strokes(i), src.objects(i), o.includeOutside)
         }
     }
 
@@ -86,7 +89,8 @@ class PageExporter(private val renderer: PageRenderer = PageRenderer()) {
     private fun drawPage(c: Canvas, src: ExportSource, p: PlannedPage, pdfBitmapWidth: Int) {
         c.scale(p.scale, p.scale)
         c.translate(-p.frameLeft, -p.frameTop)
-        fill.color = PaperColors.all[src.paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
+        val own = PagePaper.own(src.objects(p.index)); val paper = own ?: src.paper
+        fill.color = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)].toArgb()
         val pdfPage = p.pdfSrc >= 0
         if (pdfPage) fill.color = android.graphics.Color.WHITE
         c.drawRect(p.frameLeft, p.frameTop, p.frameRight, p.frameBottom, fill)
@@ -95,9 +99,9 @@ class PageExporter(private val renderer: PageRenderer = PageRenderer()) {
                 c.drawBitmap(b, null, android.graphics.RectF(0f, 0f, p.worldW, p.worldH), bmpPaint)
                 b.recycle()
             }
-        } else renderer.drawPaper(c, src.paper, p.worldW, p.worldH, page = p.index)
+        } else renderer.drawPaper(c, paper, p.worldW, p.worldH, page = if (own != null) 0 else p.index)
         val m = Matrix().apply { setScale(p.scale, p.scale) }
-        renderer.draw(c, src.paper, p.worldW, p.worldH, src.strokes(p.index), m, withPaper = false, objects = src.objects(p.index).filter { it !is vn.noteri.feature.editor.objects.PageMark }, ctx = src.ctx)
+        renderer.draw(c, paper, p.worldW, p.worldH, src.strokes(p.index), m, withPaper = false, objects = src.objects(p.index).filter { it !is vn.noteri.feature.editor.objects.PageMark }, ctx = src.ctx)
     }
 
     companion object {

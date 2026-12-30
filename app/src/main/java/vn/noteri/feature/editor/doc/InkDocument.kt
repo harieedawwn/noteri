@@ -2,8 +2,10 @@ package vn.noteri.feature.editor.doc
 
 import vn.noteri.core.model.InkStroke
 import vn.noteri.core.model.PageInk
+import vn.noteri.core.model.Paper
 import vn.noteri.feature.pdf.PageGeom
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.PagePaper
 
 /**
  * The open notebook in memory: one mutable stroke list per page, touched only on the main thread.
@@ -114,8 +116,15 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
         markShifted(index)
     }
 
-    /** Heights of every page laid out [width] wide (PDF pages differ in size); null when all pages are alike. */
+    /** The paper page [page] brings itself ("Thêm trang giấy khác"), or null. */
+    fun ownPaper(page: Int): Paper? = PagePaper.own(objs[page])
+
+    /**
+     * Heights of every page laid out [width] wide; null when all pages are alike. PDF pages differ in size; in a notebook
+     * only pages with their own paper do, and 0 stands for the others.
+     */
     fun worldHeights(width: Float): FloatArray? = geom?.let { g -> FloatArray(g.size) { g[it].worldHeight(width) } }
+        ?: if (objs.none { PagePaper.own(it) != null }) null else FloatArray(objs.size) { i -> ownPaper(i)?.let { width / it.aspect } ?: 0f }
 
     /** Removes the page; its objects are kept in [lastDeletedObjects] for the undo command. */
     fun deletePage(index: Int): List<InkStroke> {

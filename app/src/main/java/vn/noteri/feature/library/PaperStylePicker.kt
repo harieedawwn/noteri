@@ -45,7 +45,9 @@ internal fun styleLabel(s: PaperStyle): Int = when (s) {
     PaperStyle.MARGIN -> R.string.pattern_margin; PaperStyle.OLY -> R.string.pattern_oly
     PaperStyle.CORNELL -> R.string.pattern_cornell; PaperStyle.MILLI -> R.string.pattern_milli; PaperStyle.MUSIC -> R.string.pattern_music
     PaperStyle.EXAM_THPT -> R.string.pattern_exam_thpt; PaperStyle.EXAM_CLASS -> R.string.pattern_exam_class
-    PaperStyle.ANSWERS_THPT -> R.string.pattern_answers_thpt
+    PaperStyle.ANSWERS_THPT -> R.string.pattern_answers_thpt; PaperStyle.ANSWERS_18 -> R.string.pattern_answers_18
+    PaperStyle.ANSWERS_12 -> R.string.pattern_answers_12; PaperStyle.ANSWERS_HSG -> R.string.pattern_answers_hsg
+    PaperStyle.ANSWERS_50 -> R.string.pattern_answers_50
     PaperStyle.IELTS_TASK1 -> R.string.pattern_ielts_1; PaperStyle.IELTS_TASK2 -> R.string.pattern_ielts_2
     PaperStyle.IELTS_ANSWERS -> R.string.pattern_ielts_answers
 }

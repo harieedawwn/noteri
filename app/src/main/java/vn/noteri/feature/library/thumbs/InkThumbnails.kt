@@ -21,6 +21,7 @@ import vn.noteri.feature.pdf.PdfThumbnails
 import java.io.ByteArrayOutputStream
 import vn.noteri.feature.editor.objects.ObjectCodec
 import vn.noteri.feature.editor.objects.PageObject
+import vn.noteri.feature.editor.objects.PagePaper
 import java.io.File
 
 /**
@@ -84,10 +85,11 @@ class InkThumbnails(private val c: AppContainer) : ThumbnailProvider {
         /** Renders page 0 and stores it atomically. Returns the bitmap, or null for an empty page. */
         suspend fun write(c: AppContainer, doc: Doc, page0: PageInk, objects: List<PageObject> = emptyList()): Bitmap? = withContext(ThumbCache.renderers) {
             val f = file(c, doc.id)
-            if (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE) return@withContext PdfThumbnails.write(c, doc, page0, f, WIDTH_PX, QUALITY)
+            val own = PagePaper.own(objects)
+            if (own == null && (doc.kind == DocKind.PDF || doc.kind == DocKind.IMAGE)) return@withContext PdfThumbnails.write(c, doc, page0, f, WIDTH_PX, QUALITY)
             if (page0.isEmpty && objects.isEmpty()) { f.delete(); ThumbCache.remove(doc.id); return@withContext null }
             val w = PageLayout.PAGE_W
-            val h = w / doc.paper.aspect
+            val h = w / (own ?: doc.paper).aspect
             val bmp = PageRenderer().renderBitmap(doc.paper, w, h, page0.strokes, WIDTH_PX, objects = objects)
             val out = ByteArrayOutputStream()
             @Suppress("DEPRECATION")

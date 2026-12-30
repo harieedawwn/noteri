@@ -87,6 +87,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override val mainContext get() = objectCtx
         override val workerContext get() = images?.worker ?: ObjectContext.None
     }
+    private val sheets = SheetTaps(cache)
     private val frame = PageFrame().also { it.source = source }
     private var paperLight = true
     private val wet: InProgressStrokesView? =
@@ -113,7 +114,11 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override val renderer get() = vector
         override val objectContext get() = objectCtx
         override val tapes get() = this@InkSurfaceView.tapes
-        override val rowStep get() = if (backdrop != null) 0f else PageRenderer.rowStep(paper)
+        override fun rowStep(page: Int): Float {
+            val own = doc?.ownPaper(page)
+            return if (own == null && backdrop != null) 0f else PageRenderer.rowStep(own ?: paper)
+        }
+        override fun tickSheet(page: Int, x: Float, y: Float) = tick(page, x, y, x, y, stylus = false, tap = true)
         override fun pageAt(sx: Float, sy: Float) = this@InkSurfaceView.pageAt(sx, sy)
         override fun offset(stylus: Boolean) = this@InkSurfaceView.aimed(stylus)
         override fun invalidateView() = invalidate()
@@ -176,7 +181,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         document.worldHeights(layout.width)?.let { layout.setCount(document.pageCount, it) }
         structure = document.structureVersion
         startPage = page.coerceIn(0, document.pageCount - 1)
-        if (layout.infinite) growForInk(0)
+        if (layout.infinite) for (p in 0 until document.pageCount) growForInk(p)
         paperLight = HighlightBlend.isLight(vector.paperLuminance(paper))
         cache.clear(); placed = false
         objectInput.refresh()
@@ -189,6 +194,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         if (d.structureVersion != structure) {
             structure = d.structureVersion
             layout.setCount(d.pageCount, d.worldHeights(layout.width))
+            if (layout.infinite) for (p in 0 until d.pageCount) growForInk(p)
             cache.clear(); backdrop?.reset()
         }
         objectInput.refresh()
@@ -297,7 +303,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         f.toScreen.setScale(transform.scale, transform.scale); f.toScreen.postTranslate(f.l, f.t)
         val bd = backdrop
         f.pdf = bd?.draw(canvas, p, f.l, f.t, f.r, f.b) == true
-        f.light = if (f.pdf) HighlightBlend.isLight(bd!!.luminance(p)) else paperLight
+        f.light = if (f.pdf) HighlightBlend.isLight(bd!!.luminance(p)) else lightPaper(d, p)
         if (f.pdf) {
             canvas.save()
             canvas.clipRect(f.l, f.t, f.r, f.b)
@@ -311,11 +317,14 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             canvas.save()
             canvas.clipRect(f.l, f.t, f.r, f.b)
             canvas.concat(f.toScreen)
+            if (sheets.draw(canvas, p)) postInvalidateOnAnimation()
             ObjectRegistry.drawOver(canvas, objects, objectCtx, tapes.lifted)
             canvas.restore()
         }
         canvas.drawRect(f.l, f.t, f.r, f.b, pagePaint)
     }
+
+    private fun lightPaper(d: InkDocument, p: Int): Boolean = d.ownPaper(p)?.let { HighlightBlend.isLight(vector.paperLuminance(it)) } ?: paperLight
 
     private fun drawDebug(canvas: Canvas, d: InkDocument) {
         debugPaint.color = config.accentArgb; debugPaint.textSize = px(EditorTokens.debugText)
@@ -384,6 +393,31 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         tapes.toggle(o.id)
         return true
     }
+    override fun tapSheet(l: Float, t: Float, r: Float, b: Float, stylus: Boolean, tap: Boolean): Boolean {
+        hoverPt[0] = (l + r) / 2; hoverPt[1] = (t + b) / 2
+        aimed(stylus)?.mapPoints(hoverPt)
+        val p = pageAt(hoverPt[0], hoverPt[1])
+        if (p < 0) return false
+        val x = transform.toWorldX(hoverPt[0]); val y = transform.toWorldY(hoverPt[1]) - layout.top(p)
+        val w = (r - l) / 2 / transform.scale; val h = (b - t) / 2 / transform.scale
+        return tick(p, x - w, y - h, x + w, y + h, stylus, tap)
+    }
+
+    /** Fills the bubble a touch spanning ([l],[t])–([r],[b]) (page points) means. False = the touch is not for the answer sheet. */
+    private fun tick(p: Int, l: Float, t: Float, r: Float, b: Float, stylus: Boolean, tap: Boolean): Boolean {
+        val d = doc ?: return false
+        if (p !in 0 until d.pageCount || backdrop != null && d.ownPaper(p) == null) return false
+        // What lies under a closed strip of tape cannot be ticked: the tap is for the tape.
+        if (TapeState.at(d.objects(p), (l + r) / 2, (t + b) / 2, 0f)?.let { it.id !in tapes.lifted } == true) return false
+        val on = SheetTaps.paperOf(d, p, paper)
+        val bubble = sheets.find(on, l, t, r, b, stylus, tap) ?: return false
+        val scribble = !(tap && !stylus) && maxOf(r - l, b - t) > bubble.r * SheetTaps.MM
+        if (sheets.choose(d, p, on, bubble, keep = scribble, pop = !config.reducedMotion) { callbacks?.edit(it) })
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        invalidate()
+        return true
+    }
+
     override fun drawing(active: Boolean) {
         if (active) { hoverRing.hide(); removeCallbacks(hideHover) }
         callbacks?.drawing(active)
@@ -423,7 +457,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val before = d.version(page)
         if (s === raw) vector.painter.seed(s, stroke)
         callbacks?.commit(page, s)
-        val light = if (backdrop != null) HighlightBlend.isLight(backdrop!!.luminance(page)) else paperLight
+        val light = if (backdrop != null && d.ownPaper(page) == null) HighlightBlend.isLight(backdrop!!.luminance(page)) else lightPaper(d, page)
         // Objects sit under the ink, so a new stroke is drawn on top whether or not the page has any (QA §I.6.2).
         cache.append(page, before, d.version(page), s, layout.width, layout.height(page), light)
         if (WritingFeel.ENABLED && s === raw) postDelayed(RefineLater(page, s), WritingFeel.REFINE_DELAY_MS)
@@ -489,6 +523,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     private fun growForInk(page: Int): Boolean {
         val d = doc ?: return false
+        if (d.ownPaper(page) != null) return false
         var bottom = 0f
         for (s in d.strokes(page)) bottom = maxOf(bottom, s.bounds[3])
         val screen = if (height > 0) height / transform.scale.coerceAtLeast(0.1f) else layout.width

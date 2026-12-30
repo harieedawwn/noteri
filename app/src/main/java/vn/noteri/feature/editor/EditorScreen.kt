@@ -144,7 +144,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
             cropStart = { (vm.selectionSingle() as? vn.noteri.feature.editor.objects.ImageObj)?.crop ?: vn.noteri.feature.editor.objects.Crop() },
             onCrop = vm::selectionCrop, onCropClose = { vm.openCrop(false) },
             onLockCenter = vm::setLockCenter, onFit = vm::fitPage, onRename = vm::rename, onToggleSaved = vm::toggleSavedColor, onEraserWhole = vm::setEraserWhole,
-            onDockPos = vm::setDockPos, dock = vm.dock.ops, onMindEdge = vm::setMindEdge,
+            onDockPos = vm::setDockPos, dock = vm.dock.ops, onMindEdge = vm::setMindEdge, onAddPaper = vm::addPaperPage,
             contents = vn.noteri.feature.editor.ui.ContentsOps(vm.pageMarks::toggle, vm.pageMarks::rename),
             links = vn.noteri.feature.links.LinkOps(vm::linkable, vm::backlinks, vm::openLink, vm::insertLink),
             options = vn.noteri.feature.editor.select.ObjectOptionOps(
@@ -323,9 +323,10 @@ fun EditorContent(
             calibrationStatus = vn.noteri.feature.calibrate.penStatusText(ui.ink.stylusOffset, ui.ink.fingerOffset),
             onCoverTapes = if (strips.isEmpty()) null else ({ tapes.coverAll(); sheet = Sheet.NONE }),
             onOpenTapes = if (strips.isEmpty()) null else ({ tapes.openAll(strips); sheet = Sheet.NONE }),
-            marked = contents.any { it.page == ui.page }, onMark = { actions.contents.onToggle(ui.page); sheet = Sheet.NONE }, onLink = { sheet = Sheet.LINK },
+            marked = contents.any { it.page == ui.page }, onMark = { actions.contents.onToggle(ui.page); sheet = Sheet.NONE }, onLink = { sheet = Sheet.LINK }, onAddPaper = { sheet = Sheet.PAPER },
         ) { sheet = Sheet.NONE }
         }
+        Sheet.PAPER -> vn.noteri.feature.editor.ui.AddPaperSheet(ui.paper, ui.page, { sheet = Sheet.NONE; actions.onAddPaper(it) }) { sheet = Sheet.NONE }
         Sheet.EXPORT -> exportSource()?.let { src ->
             vn.noteri.feature.export.ExportSheet(src, ui.page, ui.title, ui.pdf) { sheet = Sheet.NONE }
         } ?: run { sheet = Sheet.NONE }
@@ -348,4 +349,4 @@ fun EditorContent(
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
-private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME, LINK }
+private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME, LINK, PAPER }

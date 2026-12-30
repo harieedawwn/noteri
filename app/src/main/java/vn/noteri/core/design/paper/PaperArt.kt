@@ -12,7 +12,7 @@ import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperStyle
 
 /** How strong a printed line or word is: ruling stays far behind the ink, forms read like a real form. */
-enum class Print { FAINT, RULE, STRONG, FORM, TEXT, RED }
+enum class Print { FAINT, RULE, STRONG, FORM, TEXT, RED, SOFT, HEAD, BUBBLE, TINT }
 
 /**
  * One sheet being printed. Everything is measured in millimetres of an A4 page (210 wide); the canvas is in page points.
@@ -23,7 +23,7 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
     val height = h / mm
     val density = paper.density.factor
     private val dark = PaperColors.isDark(paper.colorIndex)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val type = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
@@ -34,19 +34,24 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
         Print.FORM -> (if (dark) Color.White else INK).copy(alpha = 0.42f)
         Print.TEXT -> (if (dark) Color.White else INK).copy(alpha = 0.62f)
         Print.RED -> RED.copy(alpha = if (dark) 0.7f else 0.45f)
+        Print.SOFT -> (if (dark) Color.White else INK).copy(alpha = 0.5f)
+        Print.HEAD -> (if (dark) Color.White else INK).copy(alpha = 0.9f)
+        // Answer sheets are printed in rose, so that filled bubbles and ink stand out.
+        Print.BUBBLE -> (if (dark) ROSE_DARK else ROSE).copy(alpha = 0.8f)
+        Print.TINT -> (if (dark) ROSE_DARK else ROSE).copy(alpha = if (dark) 0.1f else 0.07f)
     }.toArgb()
 
-    private fun pen(p: Print, width: Float) { line.color = argb(p); line.strokeWidth = maxOf(width * mm, hair); line.pathEffect = null }
+    private fun pen(p: Print, width: Float) { stroke.color = argb(p); stroke.strokeWidth = maxOf(width * mm, hair); stroke.pathEffect = null }
 
     fun hLine(y: Float, x0: Float = 0f, x1: Float = WIDTH, p: Print = Print.RULE, width: Float = 0.2f) {
         val yy = y * mm
         if (clip != null && (yy < clip.top - PAD || yy > clip.bottom + PAD)) return
-        pen(p, width); canvas.drawLine(x0 * mm, yy, x1 * mm, yy, line)
+        pen(p, width); canvas.drawLine(x0 * mm, yy, x1 * mm, yy, stroke)
     }
     fun vLine(x: Float, y0: Float = 0f, y1: Float = height, p: Print = Print.RULE, width: Float = 0.2f) {
         val xx = x * mm
         if (clip != null && (xx < clip.left - PAD || xx > clip.right + PAD)) return
-        pen(p, width); canvas.drawLine(xx, y0 * mm, xx, y1 * mm, line)
+        pen(p, width); canvas.drawLine(xx, y0 * mm, xx, y1 * mm, stroke)
     }
     /** Ruling on whole multiples of [step], so written rows keep one rhythm on every page of a set. */
     fun rules(step: Float, from: Float, to: Float = height, x0: Float = 0f, x1: Float = WIDTH, p: Print = Print.RULE) {
@@ -68,11 +73,11 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
         }
     }
     fun box(x: Float, y: Float, bw: Float, bh: Float, p: Print = Print.FORM, width: Float = 0.3f, r: Float = 0f) {
-        pen(p, width); canvas.drawRoundRect(x * mm, y * mm, (x + bw) * mm, (y + bh) * mm, r * mm, r * mm, line)
+        pen(p, width); canvas.drawRoundRect(x * mm, y * mm, (x + bw) * mm, (y + bh) * mm, r * mm, r * mm, stroke)
     }
     /** [n] joined squares, for a candidate number. */
     fun cells(x: Float, y: Float, n: Int, size: Float = 6.5f) { box(x, y, n * size, size); for (i in 1 until n) vLine(x + i * size, y, y + size, Print.FORM) }
-    fun dashed(y: Float) { pen(Print.FORM, 0.3f); line.pathEffect = DashPathEffect(floatArrayOf(2.4f * mm, 1.6f * mm), 0f); canvas.drawLine(0f, y * mm, w, y * mm, line); line.pathEffect = null }
+    fun dashed(y: Float) { pen(Print.FORM, 0.3f); stroke.pathEffect = DashPathEffect(floatArrayOf(2.4f * mm, 1.6f * mm), 0f); canvas.drawLine(0f, y * mm, w, y * mm, stroke); stroke.pathEffect = null }
     /** [size] = letter height class in mm; [align] -1 left, 0 centre, 1 right of [x]; [y] = baseline. */
     fun text(x: Float, y: Float, s: String, size: Float = 3.6f, align: Int = -1, bold: Boolean = false, p: Print = Print.TEXT) {
         type.color = argb(p); type.textSize = size * mm; type.typeface = if (bold) BOLD else REGULAR
@@ -84,18 +89,31 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
         text(x, y, label, size)
         hLine(y + 0.9f, x + type.measureText(label) / mm + 1.5f, x1, Print.FORM, 0.18f)
     }
-    /** A circle to fill in, with its letter. */
-    fun bubble(x: Float, y: Float, s: String, r: Float = 2.05f) {
-        pen(Print.RED, 0.25f); canvas.drawCircle(x * mm, y * mm, r * mm, line)
-        text(x, y + r * 0.45f, s, r * 1.3f, align = 0)
+    fun panel(x: Float, y: Float, bw: Float, bh: Float, p: Print = Print.TINT, r: Float = 1.6f) {
+        fill.color = argb(p); canvas.drawRoundRect(x * mm, y * mm, (x + bw) * mm, (y + bh) * mm, r * mm, r * mm, fill)
+    }
+    fun line(x0: Float, y0: Float, x1: Float, y1: Float, p: Print = Print.TEXT, width: Float = 0.35f) { pen(p, width); canvas.drawLine(x0 * mm, y0 * mm, x1 * mm, y1 * mm, stroke) }
+    fun ring(x: Float, y: Float, r: Float, p: Print) { pen(p, 0.26f); canvas.drawCircle(x * mm, y * mm, r * mm, stroke) }
+    fun disc(x: Float, y: Float, r: Float, p: Print = Print.HEAD) { fill.color = argb(p); canvas.drawCircle(x * mm, y * mm, r * mm, fill) }
+    /** Whether this part of the page (mm) has to be drawn at all. */
+    fun shows(x0: Float, y0: Float, x1: Float, y1: Float) = clip == null || y1 * mm >= clip.top - PAD && y0 * mm <= clip.bottom + PAD && x1 * mm >= clip.left - PAD && x0 * mm <= clip.right + PAD
+    /** A circle to fill in, with its letter; tiny previews show the circle alone. */
+    fun bubble(x: Float, y: Float, s: String, r: Float) {
+        pen(Print.BUBBLE, 0.26f); canvas.drawCircle(x * mm, y * mm, r * mm, stroke)
+        if (r * mm < MIN_LETTER) return
+        // A comma sits low and small in its line: larger and higher, it reads as one.
+        if (s == ",") text(x, y + r * 0.3f, s, r * 2.2f, align = 0) else text(x, y + r * 0.44f, s, r * 1.24f, align = 0)
     }
 
     companion object {
         const val WIDTH = 210f
         private const val PAD = 2f
+        private const val MIN_LETTER = 3f
         private val BLUE = Color(0xFF2F4FD0)
         private val INK = Color(0xFF1B2440)
         private val RED = Color(0xFFC63D2F)
+        private val ROSE = Color(0xFFC2486A)
+        private val ROSE_DARK = Color(0xFFF0A3B8)
         private val REGULAR: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         private val BOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
@@ -142,7 +160,7 @@ object PaperArt {
             }
             PaperStyle.EXAM_THPT -> Forms.essayExam(s, page)
             PaperStyle.EXAM_CLASS -> Forms.classTest(s, page)
-            PaperStyle.ANSWERS_THPT -> Forms.choiceSheet(s)
+            PaperStyle.ANSWERS_THPT, PaperStyle.ANSWERS_18, PaperStyle.ANSWERS_12, PaperStyle.ANSWERS_HSG, PaperStyle.ANSWERS_50 -> AnswerArt.print(s, AnswerLayouts.of(paper.style)!!)
             PaperStyle.IELTS_TASK1 -> Forms.ieltsWriting(s, 1, page)
             PaperStyle.IELTS_TASK2 -> Forms.ieltsWriting(s, 2, page)
             PaperStyle.IELTS_ANSWERS -> Forms.ieltsAnswers(s)
@@ -151,7 +169,8 @@ object PaperArt {
 
     /** Height of a written row in mm, 0 where there are none (blank, staves, forms with their own boxes). */
     fun rowMm(paper: Paper): Float = when (paper.style) {
-        PaperStyle.BLANK, PaperStyle.MUSIC, PaperStyle.MILLI, PaperStyle.ANSWERS_THPT, PaperStyle.IELTS_ANSWERS -> 0f
+        PaperStyle.BLANK, PaperStyle.MUSIC, PaperStyle.MILLI, PaperStyle.IELTS_ANSWERS,
+        PaperStyle.ANSWERS_THPT, PaperStyle.ANSWERS_18, PaperStyle.ANSWERS_12, PaperStyle.ANSWERS_HSG, PaperStyle.ANSWERS_50 -> 0f
         PaperStyle.GRID, PaperStyle.DOTS -> GRID_MM * paper.density.factor
         PaperStyle.OLY -> OLY_ROW_MM * paper.density.factor
         else -> LINE_MM * paper.density.factor

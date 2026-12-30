@@ -103,7 +103,8 @@ private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int, ctx: Objec
     val objects = doc.objects(page).toList()
     val geom = doc.geom?.getOrNull(page)
     val w = PageLayout.PAGE_W
-    val h = geom?.worldHeight(w) ?: (w / paper.aspect)
+    val own = vn.noteri.feature.editor.objects.PagePaper.own(objects) ?: paper
+    val h = geom?.worldHeight(w) ?: (w / own.aspect)
     val bmp by produceState<ImageBitmap?>(null, page, version) {
         value = withContext(Dispatchers.Default) {
             val bg = background?.let { runCatching { it(page, THUMB_PX) }.getOrNull() }
@@ -122,7 +123,7 @@ private fun PageThumbImage(doc: InkDocument, paper: Paper, page: Int, ctx: Objec
     }
     val b = bmp
     val ratio = w / h
-    if (b == null) { if (geom == null) PaperPreview(paper) else Box(Modifier.aspectRatio(ratio).background(NoteriTheme.colors.surface2)) }
+    if (b == null) { if (geom == null) PaperPreview(own) else Box(Modifier.aspectRatio(ratio).background(NoteriTheme.colors.surface2)) }
     else Image(b, null, Modifier.aspectRatio(ratio).fillMaxSize())
 }
 

@@ -22,8 +22,9 @@ class PageLayout(val paper: Paper, pageCount: Int, val gap: Float = GAP_PT) {
     fun bottom(i: Int) = tops[i] + heights[i]
     val totalHeight get() = if (count == 0) 0f else bottom(count - 1)
 
+    /** [keepHeights]: known page heights, 0 = the height of the paper (endless paper: as far as it has grown). */
     fun setCount(n: Int, keepHeights: FloatArray? = null) {
-        heights = FloatArray(n) { i -> keepHeights?.getOrNull(i) ?: heights.getOrNull(i) ?: baseHeight }
+        heights = FloatArray(n) { i -> keepHeights?.getOrNull(i)?.takeIf { it > 0f } ?: heights.getOrNull(i)?.takeIf { infinite } ?: baseHeight }
         tops = FloatArray(n)
         relayout()
     }

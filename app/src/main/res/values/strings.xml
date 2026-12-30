@@ -596,7 +596,13 @@
     <string name="pattern_milli">Kẻ milimét</string>
     <string name="pattern_music">Khuông nhạc</string>
     <string name="pattern_exam_thpt">Thi THPT, tự luận</string>
-    <string name="pattern_answers_thpt">Thi THPT, trắc nghiệm</string>
+    <string name="pattern_answers_thpt">Bộ GDĐT 40 / 8 / 6</string>
+    <string name="pattern_answers_18">Tốt nghiệp THPT 18 / 4 / 6</string>
+    <string name="pattern_answers_12">Toán THPT 12 / 4 / 6</string>
+    <string name="pattern_answers_hsg">Học sinh giỏi 40 / 16 / 12</string>
+    <string name="pattern_answers_50">50 câu A B C D</string>
+    <string name="editor_add_paper">Thêm trang giấy khác</string>
+    <string name="editor_add_paper_done">Thêm sau trang %d</string>
     <string name="pattern_exam_class">Kiểm tra trên lớp</string>
     <string name="pattern_ielts_1">Writing Task 1</string>
     <string name="pattern_ielts_2">Writing Task 2</string>

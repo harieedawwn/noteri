@@ -82,7 +82,7 @@ fun EditorMenu(
     calibrationStatus: String? = null,
     /** Null = no tape in the document. */
     onCoverTapes: (() -> Unit)? = null, onOpenTapes: (() -> Unit)? = null,
-    marked: Boolean = false, onMark: (() -> Unit)? = null, onLink: (() -> Unit)? = null,
+    marked: Boolean = false, onMark: (() -> Unit)? = null, onLink: (() -> Unit)? = null, onAddPaper: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     NoteriSheet(onDismiss) {
@@ -91,6 +91,7 @@ fun EditorMenu(
         if (onCoverTapes != null) ActionRow(NoteriIcons.EyeOff, stringResource(R.string.tape_cover_all), onCoverTapes)
         if (onOpenTapes != null) ActionRow(NoteriIcons.Eye, stringResource(R.string.tape_open_all), onOpenTapes)
         ActionRow(NoteriIcons.Plus, stringResource(if (pdf) R.string.pdf_new_blank else R.string.editor_new_page), onNewPage)
+        if (onAddPaper != null) ActionRow(NoteriIcons.TextDoc, stringResource(R.string.editor_add_paper), onAddPaper)
         ActionRow(NoteriIcons.Trash, stringResource(if (single) R.string.editor_clear_page else R.string.editor_delete_page),
             onDeletePage, danger = true)
         ActionRow(NoteriIcons.File, stringResource(R.string.editor_export), onExport)

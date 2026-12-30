@@ -18,6 +18,7 @@ data class PageMark(
     override val id: Long, val title: String = "",
     override val locked: Boolean = true, override val meta: ObjMeta = ObjMeta(),
 ) : PageObject() {
+    override val ofPage get() = true
     override fun bounds(out: FloatArray) { out[0] = X; out[1] = 0f; out[2] = X + W; out[3] = H }
     override fun hit(x: Float, y: Float, pad: Float) = false
     override fun samples(out: FloatArray) = out.fill(FAR, 0, minOf(out.size, 10))

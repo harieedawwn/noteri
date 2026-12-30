@@ -23,6 +23,8 @@ object ObjectRegistry {
     private val types = LinkedHashMap<String, ObjectType<*>>()
 
     init {
+        register(PagePaperType)
+        register(AnswersType)
         register(MindNodeType)
         register(ShapeType)
         register(ArrowType)
@@ -119,5 +121,7 @@ object ObjectRegistry {
         is LinkObj -> LinkType.id
         is PageMark -> PageMarkType.id
         is TapeObj -> TapeType.id
+        is PagePaper -> PagePaperType.id
+        is Answers -> AnswersType.id
     }
 }

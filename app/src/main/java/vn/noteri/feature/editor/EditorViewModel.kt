@@ -52,7 +52,9 @@ import vn.noteri.feature.library.thumbs.InkThumbnails
 import vn.noteri.core.model.DocKind
 import vn.noteri.feature.pdf.Backdrop
 import vn.noteri.feature.pdf.ImageBackdrop
+import vn.noteri.feature.pdf.PageGeom
 import vn.noteri.feature.pdf.PdfBackdrop
+import vn.noteri.feature.editor.objects.PagePaper
 
 @Immutable
 data class EditorUi(
@@ -243,13 +245,21 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         _ui.update { it.copy(scrollTo = it.scrollTo.first + 1 to at) }
     }
 
+    /** "Thêm trang giấy khác": a page on [paper] right after the one being read, in any document. */
+    fun addPaperPage(paper: Paper) {
+        val d = document ?: return
+        val at = (_ui.value.page + 1).coerceAtMost(d.pageCount)
+        push(AddPage(at, PageGeom(PAGE_PT, PAGE_PT / paper.aspect, -1), listOf(PagePaper.of(d.newId(), paper))))
+        _ui.update { it.copy(scrollTo = it.scrollTo.first + 1 to at) }
+    }
+
     fun deletePage(page: Int) {
         val d = document ?: return
         if (page !in 0 until d.pageCount) return
         if (d.pageCount <= 1) {
             // Last page: clear it (ink and objects, one undo step) instead of leaving a notebook without pages.
             val ink = d.strokes(page).map { Change(it, null) }
-            val objs = d.objects(page).map { Change(it, null) }
+            val objs = d.objects(page).filter { it !is PagePaper }.map { Change(it, null) }
             if (ink.isNotEmpty() || objs.isNotEmpty()) { selection.clear(); updateSelection(); push(EditItems(page, ink, objs)) }
             return
         }
@@ -581,6 +591,8 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         const val AUTOSAVE_MS = 1000L
         const val RECENT = 6
         const val CURSOR_ID = "cursor"
+        /** Width of a page in points (the height of an inserted one follows its paper). */
+        private const val PAGE_PT = 595f
         /** Giấy note types 1.5× larger (old behaviour). */
         const val NOTE_TEXT_SCALE = 1.5f
 

@@ -20,6 +20,8 @@ import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.PageInk
 import vn.noteri.feature.editor.canvas.PageLayout
 import vn.noteri.feature.editor.canvas.PageRenderer
+import vn.noteri.feature.editor.objects.ObjectCodec
+import vn.noteri.feature.editor.objects.PagePaper
 import vn.noteri.feature.library.thumbs.InkThumbnails
 import vn.noteri.feature.library.thumbs.PaperThumbnails
 import vn.noteri.feature.library.thumbs.ThumbCache
@@ -45,7 +47,10 @@ object PdfThumbnails {
         if (f.exists() && f.lastModified() >= doc.updatedAt) {
             BitmapFactory.decodeFile(f.path)?.let { return@withContext ThumbCache.put(doc.id, it, f) }
         }
-        write(c, doc, c.pages.read(doc.id, 0), f, WIDTH_PX, QUALITY)?.let { ThumbCache.put(doc.id, it, f) }
+        // The first page may have become one with its own paper (the PDF page before it was deleted).
+        val objects = c.pages.readObjectBytes(doc.id, 1).firstOrNull()?.let { ObjectCodec.decode(it).objects }.orEmpty()
+        val ink = c.pages.read(doc.id, 0)
+        (if (PagePaper.own(objects) != null) InkThumbnails.write(c, doc, ink, objects) else write(c, doc, ink, f, WIDTH_PX, QUALITY))?.let { ThumbCache.put(doc.id, it, f) }
     }
 
     /** Renders page 0 (PDF + ink) into [file]. Returns null when the PDF cannot be rendered. */
