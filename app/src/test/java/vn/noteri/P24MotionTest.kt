@@ -44,31 +44,16 @@ class P24MotionTest {
     /** Frame 0 is the static splash icon on blue: nothing moved, nothing contracted. */
     @Test fun introFrameZeroMatchesSplash() {
         val t = 0f
-        assertEquals(0f, IntroTimeline.bagLift(t), 1e-4f)
-        assertEquals(1f, IntroTimeline.bagSx(t), 1e-4f)
-        assertEquals(1f, IntroTimeline.bagSy(t), 1e-4f)
-        assertEquals(0f, IntroTimeline.paperSink(t), 1e-4f)
         assertEquals(0f, IntroTimeline.contract(t), 1e-4f)
         assertEquals(1f, IntroTimeline.tileAlpha(t), 1e-4f)
         assertEquals(1f, IntroTimeline.tileScale(t), 1e-4f)
         assertEquals(0f, IntroTimeline.wordAlpha(t), 1e-4f)
-        // Still holding at 120 ms.
-        assertEquals(0f, IntroTimeline.bagLift(IntroTimeline.HOLD_END.toFloat()), 1e-4f)
     }
 
     @Test fun introBeatsFollowSpec() {
-        assertEquals(1680, IntroTimeline.TOTAL_MS)
-        assertEquals(IntroTimeline.HOP_DP, IntroTimeline.bagLift(IntroTimeline.HOP_PEAK.toFloat()), 1e-3f)
-        assertEquals(0.92f, IntroTimeline.bagSx(240f), 1e-3f)
-        assertEquals(1.06f, IntroTimeline.bagSy(240f), 1e-3f)
-        assertEquals(1.05f, IntroTimeline.bagSx(560f), 1e-3f)
-        assertEquals(0.95f, IntroTimeline.bagSy(560f), 1e-3f)
+        assertEquals(1240, IntroTimeline.TOTAL_MS)
         val end = IntroTimeline.TOTAL_MS.toFloat()
-        assertEquals(0f, IntroTimeline.bagLift(end), 1e-4f)
-        assertEquals(1f, IntroTimeline.bagSx(end), 1e-4f)
-        assertEquals(0f, IntroTimeline.paperSink(end), 1e-3f)
         assertEquals(1f, IntroTimeline.wordAlpha(end), 1e-4f)
-        assertEquals(1f, IntroTimeline.lineGrow(end), 1e-4f)
         assertEquals(1f, IntroTimeline.contract(end), 1e-4f)
         assertEquals(1f, IntroTimeline.reveal(end), 1e-4f)
         assertEquals(0f, IntroTimeline.tileAlpha(end), 1e-4f)

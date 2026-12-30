@@ -45,10 +45,7 @@ class BrandSoundTest {
     @Test fun introFitsBudgetAndSettles() {
         assertTrue(IntroTimeline.TOTAL_MS <= 1700)
         val end = IntroTimeline.TOTAL_MS.toFloat()
-        assertEquals(0f, IntroTimeline.bagLift(end), 1e-3f)
-        assertEquals(0f, IntroTimeline.paperSink(end), 1e-3f)
         assertEquals(1f, IntroTimeline.wordAlpha(end), 1e-3f)
-        assertEquals(1f, IntroTimeline.lineGrow(end), 1e-3f)
         assertEquals(0f, IntroTimeline.wordAlpha(0f), 1e-3f)
     }
 }

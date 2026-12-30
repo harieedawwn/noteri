@@ -49,7 +49,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val note = mark.note?.takeIf { it.isNotBlank() } ?: context.getString(R.string.important_default_note)
                 val text = if (before == 0) context.getString(R.string.important_today, note) else context.getString(R.string.important_in_days, before, note)
                 val n = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
-                    .setSmallIcon(R.drawable.ic_launcher_monochrome).setContentTitle(text)
+                    .setSmallIcon(R.drawable.ic_notification).setContentTitle(text)
                     .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER).setAutoCancel(true)
                     .setContentIntent(PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
                 context.getSystemService(NotificationManager::class.java).notify(ImportantDays.requestCode(ImportantAlarm(java.time.LocalDate.parse(date), before)), n)
@@ -59,7 +59,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun build(c: Context, id: Long, text: String, time: Int?) =
         NotificationCompat.Builder(c, NotificationChannels.REMINDERS)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setContentText(time?.let { c.getString(R.string.reminder_at, "%02d:%02d".format(it / 60, it % 60)) })
             .setPriority(NotificationCompat.PRIORITY_HIGH)

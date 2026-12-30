@@ -50,7 +50,7 @@ See `docs/INBOX.md`.
 - Runs work by typing `chạy` (or `chạy P38`) in a new Claude Code cloud session with the model/effort the manager names. At most 2 sessions in parallel (HTTP 429 otherwise).
 - Cost-aware: dislikes Opus/high everywhere, also dislikes quality drops from cheap models. Mix per phase, each with a reason.
 - Taste: Apple-Music-like "expensive", clean, creative UI; smooth animation; no AI-looking UI (no gradients outside
-  DESIGN.md, no emoji, no ALL-CAPS labels, no hint text); warm short UI sounds (set A). Logo is being chosen again (v6). Design canvas: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy (compare screenshots with it).
+  DESIGN.md, no emoji, no ALL-CAPS labels, no hint text); warm short UI sounds (set A). Logo: "Khối" (N cut from a square, `docs/spec/brand-and-sound.md`). Design canvas: https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy (compare screenshots with it).
 - Loves and must KEEP: low ink latency and the writing feel, smart pen offset, nice-looking handwriting, 2/3-finger
   undo/redo, Lịch tab, quick capture, handwriting search, in-app update, sounds, widgets.
 - Real usage: subject folders (Toán, Hoá, Lý, Sinh, Sử, Văn) full of formula pages, PDFs and quick notes.

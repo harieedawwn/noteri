@@ -77,7 +77,7 @@ ML Kit handwriting model download (~20 MB, P25).
 - `feature/export/` pages → PDF/PNG · `feature/text/` text documents (`DocKind.TEXT`): Markdown parser + live editor, "Học", DOCX/PDF writers
 - `feature/settings/` · `feature/update/` update check + install · `feature/onboarding/` first-run permissions
 - `feature/reminders/` alarms + notifications · `widget/` Glance widgets, config activity, `peek/` popup viewer
-- `feature/intro/` animated logo on cold start · `core/sound/` UI sounds (SoundPool) · logo/sound sources in `assets-src/`
+- `feature/intro/` still logo on cold start · `core/sound/` UI sounds (SoundPool) · logo/sound sources in `assets-src/`
 
 ### Where to change what
 | Symptom or wish | Start here |

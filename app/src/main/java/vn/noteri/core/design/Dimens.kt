@@ -91,6 +91,4 @@ object Dimens {
     val introLogo = 240.dp
     val introLift = 24.dp
     val introWordLift = 10.dp
-    val introUnderline = 72.dp
-    val introUnderlineH = 4.dp
 }

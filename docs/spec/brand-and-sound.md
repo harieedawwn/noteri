@@ -1,35 +1,19 @@
-# Logo, launcher icon, animated intro, UI sounds
+# Logo, launcher icon, intro, UI sounds
 
-Preview canvas page "Logo và âm thanh": https://claude.ai/artifact/JX9trPiJ951i1EVExzYnCy (artboards LogoA, LogoB,
-LogoC, Sounds). Sources in `assets-src/` (SVGs, sound sets, generator `tools/make_ui_kit.py`).
+Sound set: **A "Gỗ ấm"** (picked); sources in `assets-src/`, generator `tools/make_ui_kit.py`.
 
-## Picks
-- Logo: **C** (picked 2026-12-01), changed: no highlighter, no ink squiggle; the paper is plain white with 5 very light
-  ruled lines (#E4E8F4, 3 units); wordmark underline sits 1dp under the wordmark (was 8dp). Source: assets-src/logo/*-C.svg.
-- Sound set: **A "Gỗ ấm"** (picked). Set B was rejected and deleted.
+## Logo: "Khối" (picked 2026-12-30; the backpack and every other candidate are out)
+An N left standing in a square after two quarter discs are taken out. The light turns around the corner of each cut, from dawn (peach) through
+sky to ink blue. Lettering next to it: "noteri", lowercase, Google Sans Flex bold.
+- `assets-src/logo/khoi.py` writes every form: `ic_launcher_foreground.xml` and `ic_logo.xml` (vectors with sweep gradients, so edges are sharp
+  at any size), `drawable-nodpi/ic_launcher_bg.webp` (only soft colour and shadow, nothing that could look blurred), `ic_launcher_monochrome.xml`
+  (themed icon), `ic_notification.xml`, `khoi-1024.png`, `khoi-mono.svg`. Change numbers there, run it, never edit the outputs.
+- App blue: `SignatureBlue` #243BB2 (docs/spec/v6/look.md). The icon's ground is brighter on purpose.
+- The user wants no logo animation yet.
 
-## Logo
-All three keep the old app's backpack (same geometry: viewBox 512, body x147 y173 217×236 rx58, flap, straps, clasp,
-front pocket with zip) with a sheet of paper sticking out. Accent per option:
-- A "Nét mực xanh": terracotta bag (#C8643F / flap #A9502F, clasp #E9B44C, pocket #5F8E78), white paper, blue ink
-  squiggle #2F4FD0. Icon background #EDE6DA (light), wordmark underline #2F4FD0.
-- B "Bút chì vàng": navy bag (#33457A / #26365F), terracotta pocket, yellow pencil (#E9B44C, pink eraser #E58C8C) leaning
-  on the paper. Icon background #1C1F26 (dark), underline #E9B44C.
-- C "Vệt dạ quang": cream bag (#FBF3DC / #E6D8B8) on an ink-blue tile #2F4FD0, yellow highlighter stripe #FFD640 under
-  the squiggle. Underline #FFD640.
-Launcher icon: adaptive icon, foreground = the art scaled 1.22× around (256,262) inside the 66dp safe zone, background
-= the icon colour; monochrome layer = single-colour silhouette (bag + paper) for themed icons. Vector drawables only.
-
-## Animated intro (cold start only)
-Timeline (ms): 0 disk scales 0.86→1 with fade · 0–560 bag drops 46dp + scale 0.86→1, spring (≈cubic .34,1.45,.64,1) ·
-300–820 paper slides up 96 units from inside the bag (slight overshoot, settles) · 980–1400 wordmark "noteri"
-fades up 10dp · 1150–1570 underline grows from left. Then exit: circular reveal (clip circle shrinking from the logo
-centre, 450ms emphasized) into Home. Total ≤ 1.6s; tap anywhere skips; if data is ready earlier it still finishes the
-current beat (no cut mid-stroke) but never waits for data longer than 2s.
-Implementation: Android 12+ system splash shows the static icon on the bg colour for the shortest time
-(`setKeepOnScreenCondition { false }`), then `IntroScreen` (Compose) draws the logo from `LogoPaths.kt` (paths converted
-from the SVG, PathParser) with Animatable per part; Reduced motion / animator scale 0:
-show the final frame for 300ms, crossfade to Home. Plays once per process start, never on returning from background.
+## Intro (cold start only, can be switched off in Cài đặt › Thư viện)
+`IntroTimeline`: frame 0 = system splash (still mark on `icon_bg`), the name rises in, the blue contracts into the icon tile and fades over the
+library: 1.24 s. Tap skips, "Giảm chuyển động" cross-fades. Once per process.
 
 ## UI sounds
 Slots (file → when): `ui_tap` any normal button · `ui_page` pager swipe settles on the other page, tab tap · `ui_open`

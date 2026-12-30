@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -35,12 +36,12 @@ import vn.noteri.feature.intro.IntroFrame
 class BrandScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
-    /** Intro v3 key frames: splash match, hop peak, paper out, wordmark + line, contracting, fading (each a phone column). */
+    /** Intro key frames: splash match, name coming in, rest, contracting, fading (each a phone column). */
     @Test fun introFrames() {
         rule.setContent {
             NoteriTheme(dark = false) {
                 Row(Modifier.background(Color.Gray)) {
-                    listOf(0f, 360f, 820f, 1060f, 1300f, 1560f).forEach { t ->
+                    listOf(0f, 200f, 500f, 800f, 960f, 1100f).forEach { t ->
                         Box(Modifier.size(240.dp, 520.dp).padding(2.dp).background(Color.White)) { IntroFrame({ t }) }
                     }
                 }
@@ -54,8 +55,10 @@ class BrandScreenshotTest {
         rule.setContent {
             Row(Modifier.background(Color(0xFFDDDDDD)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(CircleShape, RoundedCornerShape(30.dp), RoundedCornerShape(6.dp)).forEach { shape ->
-                    Box(Modifier.size(108.dp).clip(shape).background(Color(0xFF2F4FD0))) {
-                        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(108.dp))
+                    Box(Modifier.size(108.dp).clip(shape)) {
+                        // The launcher shows the middle 72 of the 108 units.
+                        Image(painterResource(R.drawable.ic_launcher_bg), null, Modifier.requiredSize(162.dp))
+                        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(162.dp))
                     }
                 }
                 Box(Modifier.size(108.dp).clip(CircleShape).background(Color(0xFFBFC8F0))) {

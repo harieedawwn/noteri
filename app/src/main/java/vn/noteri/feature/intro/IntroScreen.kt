@@ -79,6 +79,8 @@ fun IntroFrame(time: () -> Float, modifier: Modifier = Modifier) {
     val text = stringResource(R.string.app_wordmark)
     val word = remember(text, style, measurer) { measurer.measure(text, style) }
     val clip = remember { Path() }
+    val mark = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground)
+    val tile = androidx.compose.ui.res.colorResource(R.color.icon_bg)
     Spacer(
         modifier.fillMaxSize()
             .graphicsLayer {
@@ -87,6 +89,6 @@ fun IntroFrame(time: () -> Float, modifier: Modifier = Modifier) {
                 val s = IntroTimeline.tileScale(t)
                 scaleX = s; scaleY = s
             }
-            .drawBehind { drawIntro(time(), word, clip) },
+            .drawBehind { drawIntro(time(), mark, word, tile, clip) },
     )
 }
