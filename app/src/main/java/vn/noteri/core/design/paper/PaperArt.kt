@@ -109,7 +109,8 @@ class Sheet(private val canvas: Canvas, private val w: Float, h: Float, private 
     companion object {
         const val WIDTH = 210f
         private const val PAD = 2f
-        private const val MIN_LETTER = 3f
+        /** Bubbles smaller than this (canvas units) have no readable letter. */
+        private const val MIN_LETTER = 5f
         private val BLUE = Color(0xFF2F4FD0)
         private val INK = Color(0xFF1B2440)
         private val RED = Color(0xFFC63D2F)
