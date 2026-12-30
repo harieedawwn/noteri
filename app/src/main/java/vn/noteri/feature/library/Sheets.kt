@@ -46,7 +46,8 @@ import vn.noteri.core.design.Sizes
 import vn.noteri.core.design.Space
 import vn.noteri.core.model.Folder
 
-/** Bottom sheet with the app's surface and a width cap for tablets. [roomy] = a setup with a picture in it: wider, and a slim handle. */
+/** Bottom sheet with the app's surface and a width cap for tablets. [roomy] = a setup with a picture in it: wider, a slim handle, and the desk
+ * behind it, so white paper stands out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = false, content: @Composable () -> Unit) {
@@ -56,7 +57,7 @@ fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = f
     // sheet so content can sit in columns.
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = state, containerColor = c.surface, shape = Shapes.sheet,
+        onDismissRequest = onDismiss, sheetState = state, containerColor = if (roomy) c.bg else c.surface, shape = Shapes.sheet,
         dragHandle = { if (roomy) SlimHandle() else BottomSheetDefaults.DragHandle() },
         sheetMaxWidth = if (roomy) PaperDims.sheetWide else if (isCompactHeight()) WindowDims.sheetMaxWide else Sizes.sheetMaxWidth,
     ) {
@@ -73,8 +74,10 @@ fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = f
     }
 }
 
+private const val HANDLE = 0.4f
+
 @Composable
-private fun SlimHandle() = Box(Modifier.padding(vertical = Space.s).size(Space.xxl, Space.xs).background(NoteriTheme.colors.line, Shapes.capsule))
+private fun SlimHandle() = Box(Modifier.padding(vertical = Space.s).size(Space.xxl, Space.xs).background(NoteriTheme.colors.ink2.copy(alpha = HANDLE), Shapes.capsule))
 
 @Composable
 fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit, danger: Boolean = false) {

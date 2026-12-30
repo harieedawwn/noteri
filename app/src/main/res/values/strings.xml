@@ -628,6 +628,7 @@
     <string name="create_note_l1">Mua cho lớp</string>
     <string name="create_note_l2">Giấy A4</string>
     <string name="create_note_l3">Bút dạ xanh</string>
+    <string name="create_note_l4">In đề cương</string>
     <string name="page_name_hint">Đặt tên (tuỳ ý)</string>
     <string name="paper_form_hint">Mẫu in sẵn, khổ A4</string>
     <string name="short_margin">Có lề</string>

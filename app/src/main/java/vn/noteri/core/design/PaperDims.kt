@@ -23,13 +23,14 @@ object PaperDims {
     val thumbWidth = 50.dp
     val thumbHeight = 64.dp
     val thumbCell = 66.dp
+    val stripHair = 0.5.dp
     val dot = 28.dp
     val control = 44.dp
-    val spacingCell = 46.dp
+    val spacingCell = 40.dp
     val glyphWidth = 18.dp
     val glyphHeight = 16.dp
     val modeIcon = 18.dp
-    val modePicture = 78.dp
+    val modePicture = 84.dp
     val button = 52.dp
     /** The controls beside the book, and the button beside the name on a phone held sideways. */
     val controls = 360.dp

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -35,6 +37,7 @@ import vn.noteri.R
 import vn.noteri.core.design.Motion
 import vn.noteri.core.design.NoteriTheme
 import vn.noteri.core.design.PaperDims
+import vn.noteri.core.design.Shapes
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.components.bleed
 import vn.noteri.core.design.isCompactHeight
@@ -68,7 +71,7 @@ fun PaperStudio(
     val window = LocalConfiguration.current.screenHeightDp.dp
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (maxWidth >= PaperDims.twoPane) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.CenterVertically) {
-            PaperCarousel(styles, paper, title, of, pick, Modifier.weight(1f).clipToBounds().height(bookHeight ?: (window - PaperDims.restWide).coerceIn(PaperDims.bookMin, PaperDims.bookMax)))
+            PaperCarousel(styles, paper, title, of, pick, Modifier.weight(1f).clip(Shapes.card).background(NoteriTheme.colors.surface2).height(bookHeight ?: (window - PaperDims.restWide).coerceIn(PaperDims.bookMin, PaperDims.bookMax)))
             Column(Modifier.width(PaperDims.controls)) {
                 // On its side a phone has no height for a button row: it sits beside the name.
                 val short = isCompactHeight()
@@ -103,7 +106,7 @@ private fun Controls(styles: List<PaperStyle>, paper: Paper, showSize: Boolean, 
             (if (reduced) fadeIn(snap()) togetherWith fadeOut(snap()) else fadeIn(Motion.standard()) togetherWith fadeOut(Motion.exit())).using(SizeTransform(clip = false) { _, _ -> snap() })
         }) { choosing ->
             if (choosing) PagesPanel(paper, plain, onChange) else Column {
-                PaperStrip(styles, paper, of, pick)
+                PaperStrip(styles, paper, of, pick, Space.screen)
                 PaperDots(paper.colorIndex, { onChange(paper.copy(colorIndex = it)) }, Modifier.padding(top = Space.s))
             }
         }

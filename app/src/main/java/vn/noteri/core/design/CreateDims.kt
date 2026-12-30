@@ -12,7 +12,7 @@ object CreateDims {
     /** Height all miniatures of a row stand in, bottoms on one line. */
     val stage = 66.dp
     val stageCompact = 52.dp
-    val note = 62.dp
+    val note = 66.dp
     val sheet = 46.dp
     val photo = 66.dp
     val audio = 80.dp

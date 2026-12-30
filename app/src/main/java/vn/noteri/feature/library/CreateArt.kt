@@ -40,7 +40,7 @@ fun CreateArt(kind: CreateKind, scale: Float = 1f) {
     fun at(w: Dp) = Modifier.mini(n, w * scale)
     when (kind) {
         CreateKind.NOTE -> {
-            val lines = listOf(NoteLine(stringResource(R.string.create_note_l1)), NoteLine(stringResource(R.string.create_note_l2), true), NoteLine(stringResource(R.string.create_note_l3), false))
+            val lines = listOf(NoteLine(stringResource(R.string.create_note_l1)), NoteLine(stringResource(R.string.create_note_l2), true), NoteLine(stringResource(R.string.create_note_l3), false), NoteLine(stringResource(R.string.create_note_l4), false))
             NoteCover(lines, NOTE_YELLOW, at(CreateDims.note))
         }
         CreateKind.AUDIO -> AudioCard(WAVE, AUDIO_MS, at(CreateDims.audio))

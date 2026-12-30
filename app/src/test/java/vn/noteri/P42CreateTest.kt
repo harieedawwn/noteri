@@ -1,6 +1,6 @@
 package vn.noteri
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -8,9 +8,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import vn.noteri.core.model.DocKind
 import vn.noteri.core.model.InkStroke
@@ -35,8 +35,6 @@ import vn.noteri.feature.library.restyled
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
 class P42CreateTest {
-    @get:Rule val rule = createComposeRule()
-
     private fun stroke(id: Long, y: Float) = InkStroke(id, InkTool.PEN, 0xFF112233.toInt(), 2f,
         FloatArray(InkStroke.STRIDE * 3) { i -> when (i % InkStroke.STRIDE) { 0 -> 100f + i; 1 -> y; 2 -> i.toFloat(); 3 -> 0.5f; else -> -1f } })
 
@@ -106,9 +104,13 @@ class P42CreateTest {
     // ---- the editor, down to the files ----
 
     private fun app() = ApplicationProvider.getApplicationContext<App>()
-    private fun until(what: String, ok: () -> Boolean) = rule.waitUntil(what, 10_000) { ok() }
+    /** The test runs on the main thread: let it work off what the file and database threads hand back. */
+    private fun until(what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!ok()) { assertTrue("timed out: $what", System.currentTimeMillis() < end); Thread.sleep(10); shadowOf(Looper.getMainLooper()).idle() }
+    }
     private fun open(id: String): EditorViewModel {
-        val vm = rule.runOnUiThread<EditorViewModel> { EditorViewModel(app().container, id, 0) }
+        val vm = EditorViewModel(app().container, id, 0)
         until("open") { !vm.ui.value.loading }
         return vm
     }
@@ -121,19 +123,19 @@ class P42CreateTest {
         val c = app().container
         val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", Paper(PaperStyle.LINED)).id }
         val vm = open(id)
-        rule.runOnUiThread { vm.commit(0, stroke(1, 100f)) }
+        vm.commit(0, stroke(1, 100f))
         assertEquals("the upper part changes nothing", 1, vm.document!!.pageCount)
-        rule.runOnUiThread { vm.commit(0, stroke(2, 700f)); vm.save() }
+        vm.commit(0, stroke(2, 700f)); vm.save()
         assertEquals(2, vm.document!!.pageCount); assertEquals(1, vm.ui.value.pageCount)
         assertEquals(1, vm.exportSource()!!.pageCount)
         saved(id, 1, 2)
-        rule.runOnUiThread { vm.commit(1, stroke(3, 100f)); vm.save() }
+        vm.commit(1, stroke(3, 100f)); vm.save()
         assertEquals(2, vm.ui.value.pageCount)
         saved(id, 2, 2, 1)
         // Undo empties page 2: it leaves the note. Redo brings page and ink back, also on disk.
-        rule.runOnUiThread { vm.undo(); vm.save() }
+        vm.undo(); vm.save()
         saved(id, 1, 2, 0)
-        rule.runOnUiThread { vm.redo(); vm.save() }
+        vm.redo(); vm.save()
         saved(id, 2, 2, 1)
         assertEquals(1, open(id).document!!.strokes(1).size)
     }
@@ -143,7 +145,7 @@ class P42CreateTest {
         val paper = Paper(PaperStyle.LINED, PaperSize.INFINITE)
         val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", paper).id }
         val vm = open(id)
-        rule.runOnUiThread { vm.commit(0, stroke(1, 3000f)); vm.reachedEnd() }
+        vm.commit(0, stroke(1, 3000f)); vm.reachedEnd()
         assertEquals(1, vm.document!!.pageCount)
         val l = PageLayout(paper, 1); val before = l.height(0)
         assertTrue(l.growTo(0, 3000f, 900f)); assertTrue(l.height(0) > before)
@@ -153,11 +155,11 @@ class P42CreateTest {
         val c = app().container
         val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", Paper()).id }
         val vm = open(id)
-        rule.runOnUiThread { vm.reachedEnd() }
+        vm.reachedEnd()
         assertEquals("an empty note stays one page", 1, vm.document!!.pageCount)
-        rule.runOnUiThread { vm.commit(0, stroke(1, 60f)) }
+        vm.commit(0, stroke(1, 60f))
         val edits = vm.document!!.changeCount
-        rule.runOnUiThread { vm.reachedEnd(); vm.reachedEnd() }
+        vm.reachedEnd(); vm.reachedEnd()
         assertEquals("one ready page at most", 2, vm.document!!.pageCount); assertEquals(edits, vm.document!!.changeCount)
     }
 
@@ -165,9 +167,9 @@ class P42CreateTest {
         val c = app().container
         val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", Paper()).id }
         val vm = open(id)
-        rule.runOnUiThread { vm.commit(0, stroke(1, 700f)); vm.addPage() }
+        vm.commit(0, stroke(1, 700f)); vm.addPage()
         assertEquals("the ready page is behind the new one", 2, vm.ui.value.pageCount); assertEquals(1, vm.ui.value.scrollTo.second)
-        rule.runOnUiThread { vm.undo(); vm.visiblePage(1); vm.addPage() }
+        vm.undo(); vm.visiblePage(1); vm.addPage()
         assertEquals(2, vm.ui.value.scrollTo.second); assertEquals(3, vm.ui.value.pageCount)
     }
 

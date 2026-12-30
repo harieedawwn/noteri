@@ -11,13 +11,14 @@ import kotlin.math.sin
  * can be judged. Letters are single pen moves: e n u l g, "i" with its dot, "^" and "'" are Vietnamese marks above the letter before.
  */
 object SampleInk {
-    private val LINES = listOf(
-        listOf("den", "l^e'n", "nue"), listOf("une", "gie^n", "lue'n", "en", "nhe"), listOf("li^en", "nu", "elu^e", "gen'"),
-        listOf("nen", "ule'", "nien", "ne^u"), listOf("gu^en", "le", "nuel"), listOf("ene", "lu'n", "ge^ne", "uln"), listOf("nie^n", "gle"),
-    )
-    private const val LETTER_MM = 2.7f
+    private val WORDS = listOf("den", "le^n", "nu'e", "un", "gie^n", "lue'n", "en", "nhe", "li^en", "nu", "elu^e", "gen'", "hien", "ule'", "nie^n", "ne^u", "gu^en", "le", "dun'", "ene")
+    /** How far each line runs: a paragraph, its short end, the start of another. */
+    private val RUN = floatArrayOf(0.96f, 0.9f, 0.98f, 0.52f, 0.94f, 0.7f)
+    private const val LETTER_MM = 3.3f
+    /** Writing starts below the place of the title, on the first ruled line past this. */
+    private const val TOP_MM = 34f
 
-    /** Null where writing would say nothing (printed forms). [dots] receives small filled marks. */
+    /** Null where writing would say nothing (printed forms). */
     fun path(paper: Paper, heightMm: Float): Path? {
         val row = PaperArt.rowMm(paper)
         val p = Path()
@@ -25,15 +26,15 @@ object SampleInk {
             PaperStyle.MILLI -> graph(p)
             PaperStyle.MUSIC -> return null
             PaperStyle.CORNELL -> {
-                text(p, row, 5, 6, PaperArt.CUE_MM + 6f, 200f, heightMm)
-                line(p, listOf("nie", "en"), 8f, 5 * row, letter(row), PaperArt.CUE_MM - 4f)
-                line(p, listOf("lu^en"), 8f, 8 * row, letter(row), PaperArt.CUE_MM - 4f)
+                text(p, row, 5, PaperArt.CUE_MM + 6f, 200f, heightMm)
+                val y = first(row) * row
+                line(p, 4, 8f, y, letter(row), PaperArt.CUE_MM - 12f); line(p, 12, 8f, y + row * 3, letter(row), PaperArt.CUE_MM - 6f)
             }
-            PaperStyle.BLANK -> text(p, 11f, 3, 5, 18f, 182f, heightMm)
-            PaperStyle.OLY -> text(p, row, 3, 5, row * 2.25f, 200f, heightMm)
-            PaperStyle.MARGIN -> text(p, row, 4, 6, PaperArt.MARGIN_MM + 5f, 198f, heightMm)
-            PaperStyle.LINED -> text(p, row, 4, 6, 16f, 194f, heightMm)
-            PaperStyle.GRID, PaperStyle.DOTS -> text(p, row * 2, 3, 5, row * 2, 196f, heightMm)
+            PaperStyle.BLANK -> text(p, 11f, 5, 18f, 190f, heightMm)
+            PaperStyle.OLY -> text(p, row, 5, row * 2.25f, 200f, heightMm)
+            PaperStyle.MARGIN -> text(p, row, 6, PaperArt.MARGIN_MM + 5f, 200f, heightMm)
+            PaperStyle.LINED -> text(p, row, 6, 18f, 198f, heightMm)
+            PaperStyle.GRID, PaperStyle.DOTS -> text(p, row * 2, 5, maxOf(row * 2, 16f), 198f, heightMm)
             else -> return null
         }
         return p
@@ -43,17 +44,22 @@ object SampleInk {
     fun notes(paper: Paper): List<Offset> = if (paper.style != PaperStyle.MUSIC) emptyList()
         else listOf(6f, 5f, 4f, 2f, 3f, 5f, 7f, 4f).mapIndexed { i, step -> Offset(32f + i * 19f, 43f + step) }
 
-    private fun letter(row: Float) = minOf(LETTER_MM, row * 0.4f)
+    private fun letter(row: Float) = minOf(LETTER_MM, row * 0.42f)
+    private fun first(row: Float) = kotlin.math.ceil(TOP_MM / row).toInt()
 
-    private fun text(p: Path, row: Float, from: Int, count: Int, x0: Float, x1: Float, heightMm: Float) {
-        for (i in 0 until count) { val y = (from + i) * row; if (y < heightMm - row) line(p, LINES[i % LINES.size], x0 + if (i == 0) 0f else 0.4f * (i % 3), y, letter(row), x1) }
+    private fun text(p: Path, row: Float, count: Int, x0: Float, x1: Float, heightMm: Float) {
+        var n = 0
+        for (i in 0 until count) { val y = (first(row) + i) * row; if (y < heightMm - row) n = line(p, n, x0 + 0.5f * (i % 3), y, letter(row), x0 + (x1 - x0) * RUN[i % RUN.size]) }
     }
 
-    private fun line(p: Path, words: List<String>, x0: Float, y: Float, h: Float, x1: Float) {
-        var x = x0
-        for (w in words) {
-            if (x + w.length * h * 0.9f > x1) return
-            x = word(p, w, x, y - h * 0.06f, h) + h * 1.5f
+    /** Words from number [n] on until [x1]; returns the number of the next one. */
+    private fun line(p: Path, n: Int, x0: Float, y: Float, h: Float, x1: Float): Int {
+        var x = x0; var i = n
+        while (true) {
+            val w = WORDS[i % WORDS.size]
+            if (x + w.length * h > x1) return if (i == n) n + 1 else i
+            x = word(p, w, x, y - h * 0.06f, h) + h * 1.4f
+            i++
         }
     }
 

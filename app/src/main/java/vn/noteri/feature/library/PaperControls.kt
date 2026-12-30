@@ -97,7 +97,7 @@ internal fun SpacingControl(value: PaperDensity, onPick: (PaperDensity) -> Unit,
 internal fun PagesButton(size: PaperSize, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = NoteriTheme.colors; val long = size == PaperSize.INFINITE
     Row(
-        modifier.height(PaperDims.control).clip(Shapes.button).background(c.surface2).soundClick(UiSound.Tool).clickable(onClick = onClick).padding(horizontal = Space.m).semantics { role = Role.Button },
+        modifier.height(PaperDims.control).clip(Shapes.button).background(c.surface2).soundClick(UiSound.Tool).clickable(onClick = onClick).padding(horizontal = Space.s + Space.xs / 2).semantics { role = Role.Button },
         Arrangement.spacedBy(Space.s), Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(PaperDims.modeIcon)) { pages(long, c.surface, c.ink, small = true) }
@@ -136,7 +136,7 @@ private fun DrawScope.pages(long: Boolean, sheet: Color, ink: Color, small: Bool
     val w = if (small) size.width * 0.72f else size.height * 0.92f
     val x = (size.width - w) / 2; val r = CornerRadius(w * 0.07f); val line = w * if (small) 0.12f else 0.022f
     val top = if (small) 0f else size.height * 0.14f; val gap = w * if (small) 0.16f else 0.09f
-    val pageH = if (long) size.height * 2 else if (small) size.height * 0.62f else size.height * 0.56f
+    val pageH = if (long) size.height * 2 else if (small) size.height * 0.62f else size.height * 0.5f
     var y = top
     repeat(if (long) 1 else 2) {
         if (small) drawRoundRect(ink, Offset(x + line / 2, y + line / 2), Size(w - line, pageH), r, style = Stroke(line)) else {

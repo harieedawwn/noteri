@@ -36,6 +36,7 @@ import vn.noteri.core.design.paper.SampleInk
 import vn.noteri.core.design.paper.Sheet
 import vn.noteri.core.model.Paper
 import vn.noteri.core.model.PaperSize
+import vn.noteri.core.model.PaperStyle
 
 /**
  * The notebook this paper makes, as it will stand in the library: bound cover, the real ruling, a few lines of sample ink and the [title].
@@ -68,12 +69,14 @@ internal fun Modifier.paperFace(paper: Paper, ink: Boolean, zoom: Float = 1f): M
     val h = if (zoom > 1f) w / paper.aspect else size.height
     val sample = if (ink) SampleInk.path(paper, h / mm) else null
     val notes = if (ink) SampleInk.notes(paper) else emptyList()
+    val hair = if (zoom > 1f) PaperDims.stripHair.toPx() else HAIR_PX
     val pen = Stroke(maxOf(SAMPLE_MM, 1f / mm), cap = StrokeCap.Round, join = StrokeJoin.Round)
     val color = inkOn(paper).copy(alpha = PaperDims.SAMPLE_ALPHA)
     val fill = PaperColors.all[paper.colorIndex.coerceIn(0, PaperColors.all.lastIndex)]
     onDrawBehind {
         drawRect(fill)
-        drawIntoCanvas { PaperArt.draw(it.nativeCanvas, paper, w, h, hair = HAIR_PX) }
+        // Dots are the faintest print there is: at strip size they need a second and third coat to be seen at all.
+        drawIntoCanvas { for (n in 0 until if (zoom > 1f && paper.style == PaperStyle.DOTS) 4 else 1) PaperArt.draw(it.nativeCanvas, paper, w, h, hair = hair) }
         if (sample != null) scale(mm, mm, Offset.Zero) { drawPath(sample, color, style = pen) }
         for (n in notes) scale(mm, mm, Offset.Zero) {
             drawOval(color, Offset(n.x - 1.7f, n.y - 1.2f), Size(3.4f, 2.4f)); drawLine(color, Offset(n.x + 1.6f, n.y), Offset(n.x + 1.6f, n.y - 7f), 0.4f)
