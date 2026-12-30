@@ -24,7 +24,7 @@ import androidx.glance.text.Text
 import kotlinx.coroutines.flow.first
 import vn.noteri.R
 import vn.noteri.core.data.today.TimetableSlot
-import vn.noteri.core.data.today.slotsOn
+import vn.noteri.feature.calendar.slotsOn
 import vn.noteri.core.design.DayColors
 import vn.noteri.core.design.Space
 import vn.noteri.core.design.WidgetDims
