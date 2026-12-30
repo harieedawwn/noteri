@@ -1,0 +1,2 @@
+commit 50a83a6d1344cede1f38e71ab233838f25546f76 exit 0
+12-30 11:31:52.716  2491  2650 I HWUI    : Using FreeType backend (prop=Auto)
