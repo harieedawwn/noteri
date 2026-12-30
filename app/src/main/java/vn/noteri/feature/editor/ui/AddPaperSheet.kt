@@ -1,5 +1,7 @@
 package vn.noteri.feature.editor.ui
 
+import vn.noteri.core.design.PaperDims
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -25,7 +27,7 @@ fun AddPaperSheet(current: Paper, page: Int, onAdd: (Paper) -> Unit, onDismiss: 
     var paper by remember { mutableStateOf(if (current.size == PaperSize.INFINITE) current.copy(size = PaperSize.A4) else current) }
     NoteriSheet(onDismiss, roomy = true) {
         PaperStudio(paper, { paper = it }, showSize = false, name = { Text(stringResource(R.string.editor_add_paper), style = NoteriTheme.type.title, color = NoteriTheme.colors.ink) }) {
-            Button({ onAdd(paper) }, Modifier.fillMaxWidth(), shape = Shapes.button) { Text(stringResource(R.string.editor_add_paper_done, page + 1), style = NoteriTheme.type.headline, maxLines = 1) }
+            Button({ onAdd(paper) }, Modifier.fillMaxWidth().heightIn(min = PaperDims.button), shape = Shapes.button) { Text(stringResource(R.string.editor_add_paper_done, page + 1), style = NoteriTheme.type.headline, maxLines = 1) }
         }
     }
 }
