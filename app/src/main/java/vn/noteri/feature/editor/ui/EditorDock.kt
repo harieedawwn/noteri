@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -62,6 +63,7 @@ import vn.noteri.core.design.isCompactHeight
 import vn.noteri.core.model.PenGrips
 import vn.noteri.core.model.PenOffset
 import vn.noteri.feature.editor.EditorUi
+import vn.noteri.feature.editor.tools.CursorTool
 import vn.noteri.feature.editor.tools.ToolSpec
 import kotlin.math.exp
 
@@ -85,7 +87,7 @@ enum class DockPanel { TOOL, MORE }
 /** The tool dock with its popovers, the "Ẩn" zone, the lifted tile and the size bubble. */
 @Composable
 fun EditorDock(
-    ui: EditorUi, layout: DockLayout, pos: DockPos, bottomMargin: Dp, ops: DockOps,
+    ui: EditorUi, layout: DockLayout, pos: DockPos, fold: DockFold, bottomMargin: Dp, ops: DockOps,
     panel: DockPanel?, onPanel: (DockPanel?) -> Unit, onPos: (DockPos) -> Unit, onTool: (ToolSpec) -> Unit,
     toolPanel: @Composable () -> Unit,
 ) {
@@ -103,7 +105,8 @@ fun EditorDock(
             else -> { onPanel(null); onTool(t.spec) }
         }
     }
-    DockPlacement(pos, onPos, bottomMargin = bottomMargin,
+    val scope = rememberCoroutineScope(); val reduced = NoteriTheme.reducedMotion
+    DockPlacement(pos, onPos, fold, bottomMargin = bottomMargin,
         beside = {
             if (lift.key != null) HideZone(lift, layout.canHide(lift.key!!))
             else Popover(panel) { p -> if (p == DockPanel.TOOL) toolPanel() else MorePanel(items.filter { it.key in layout.hidden }, active, { use(it) }) { ops.onLayout(layout.show(it.key), true) } }
@@ -117,7 +120,8 @@ fun EditorDock(
         DockSized { ToolDock(
             items = items.filter { it.key !in layout.hidden }, activeKey = active, flat = ui.ink.smooth, vertical = vertical,
             hasHidden = layout.hidden.isNotEmpty(), lift = lift, move = remember(move) { RootDrag(move::start, move::by, move::end) },
-            onTap = { use(it) }, onMore = { onPanel(if (panel == DockPanel.MORE) null else DockPanel.MORE) }, onPlace = onPos,
+            onTap = { use(it) }, onMore = { onPanel(if (panel == DockPanel.MORE) null else DockPanel.MORE) }, onPlace = { move.onDrop(it) }, fold = fold,
+            onCursor = { onPanel(null); onTool(CursorTool); fold.toggle(scope, pos.edge, move.box, reduced) },
             resize = { t ->
                 if (t.pen == null) null else {
                     var from = Offset.Zero; var base = t.pen.size

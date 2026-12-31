@@ -22,6 +22,9 @@ class EditItems(
 
     fun objectChanges(): List<Change<PageObject>> = objects
 
+    /** A copy of [list] with the object changes made. */
+    fun appliedTo(list: List<PageObject>): List<PageObject> = list.toMutableList().also { forward(it, objects) { o -> o.id } }
+
     val isEmpty get() = strokes.isEmpty() && objects.isEmpty()
 
     override fun redo(doc: InkDocument) = doc.edit(page) { s, o ->

@@ -6,7 +6,9 @@ import vn.noteri.feature.editor.objects.Crop
 class ObjectActions(
     val onSelection: (SelAction) -> Unit = {},
     val onRecolor: (Int) -> Unit = {},
-    val onTextDone: (TextEdit, String, Int, Float, Boolean) -> Unit = { _, _, _, _, _ -> },
+    /** New colour, size or weight of the text being typed. */
+    val onTextStyle: (Int, Float, Boolean) -> Unit = { _, _, _ -> },
+    val onTextEnd: () -> Unit = {},
     val onShapeMode: (Int) -> Unit = {},
     val onSnap: (Int) -> Unit = {},
     val onGallery: () -> Unit = {},

@@ -19,6 +19,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,7 +87,8 @@ fun HomeScreen(
     Desk(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { it }, beyondViewportPageCount = if (keepBoth) 1 else 0) { page ->
             // Shared X axis: the pager slides; each page also fades and parallaxes a little with its distance.
-            Box(Modifier.fillMaxSize().graphicsLayer {
+            // The clip is the page's own slot: the parallax pulls a page back over its neighbour, which has no ground of its own.
+            Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer {
                 if (!reduced) {
                     val d = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
                     val f = kotlin.math.abs(d).coerceIn(0f, 1f)

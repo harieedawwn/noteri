@@ -54,6 +54,13 @@ data class Frame(val x: Float, val y: Float, val w: Float, val h: Float, val rot
         return Frame(ncx - nw / 2, ncy - nh / 2, nw, nh, rot + t.a)
     }
 
+    /** New size with the (rotated) top-left corner kept in place, so text does not move while more is typed below it. */
+    fun grown(nw: Float, nh: Float): Frame {
+        val c = cos(rot); val s = sin(rot); val dx = (nw - w) / 2; val dy = (nh - h) / 2
+        val ncx = cx + dx * c - dy * s; val ncy = cy + dx * s + dy * c
+        return Frame(ncx - nw / 2, ncy - nh / 2, nw, nh, rot)
+    }
+
     fun withSize(nw: Float, nh: Float) = Frame(cx - nw / 2, cy - nh / 2, nw, nh, rot)
     fun withTopLeft(nx: Float, ny: Float) = Frame(nx, ny, w, h, rot)
 }

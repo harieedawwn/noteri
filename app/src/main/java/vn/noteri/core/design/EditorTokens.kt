@@ -16,6 +16,8 @@ object EditorTokens {
     /** Dock tiles in a short window (phone landscape). */
     val dockTileCompact = 40.dp
     val dockRadius = 24.dp
+    /** Folded into the cursor: as round as it gets. */
+    val dockRadiusFolded = 28.dp
     val dockTileRadius = 13.dp
     val dockIcon = 25.dp
     /** The tinted circle of the cursor, which is also the dock's handle. */
@@ -28,6 +30,8 @@ object EditorTokens {
     val inkBarMax = 6.dp
     val inkBarGap = 1.dp
     val dockPad = 5.dp
+    /** The line being typed stays this far from the keyboard bar and the sides of the screen. */
+    val typingRoom = 16.dp
     val dockBottom = 20.dp
     val dockBottomCompact = 6.dp
     val dockDivider = 26.dp

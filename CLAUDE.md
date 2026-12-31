@@ -87,6 +87,8 @@ ML Kit handwriting model download (~20 MB, P25).
 | Cold start, intro | `MainActivity.kt`, `App.kt`, `feature/intro/` |
 | Dock, colours, sizes | `feature/editor/ui/`, `feature/editor/tools/ToolRegistry.kt`, `core/data/settings/InkPrefs.kt` |
 | Ink lands in the wrong place | `core/model/PenOffset.kt`, `feature/editor/input/InputFeed.kt`, `feature/calibrate/` |
+| Typing in stickies, text boxes, mind-map nodes | `feature/editor/TypingController.kt`, `select/Typing.kt`, `canvas/TypingLayer.kt` |
+| Dock folding, dragging | `feature/editor/ui/DockFold.kt`, `DockPlacement.kt`, `DockMath.kt` |
 | Lag while writing or zooming | `feature/editor/canvas/` (`TileLayers`, `RenderCache`, `StrokeMeshCache`) |
 | Page opens/closes badly, lost ink | `EditorViewModel.save`, `SaveQueue.kt`, `feature/library/DocTransition.kt` |
 | Typing lag or wrong styling in text documents | `feature/text/` (`MdBuffer`, `MdStyler`, `MdEditText`), `TextPatch.kt` for list and format rules |

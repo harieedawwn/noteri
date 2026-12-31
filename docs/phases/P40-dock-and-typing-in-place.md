@@ -28,14 +28,21 @@ Three things the user met on his phone (30–31/12):
 - `TextEditSheet` goes away once nothing uses it. Quick notes from the library and text documents are not part of this.
 
 ## Done when
-- [ ] Screenshot test of Home at rest on Thư viện with the calendar page composed: the right edge has no pixel of it (fails before the fix)
-- [ ] Tests: fold, unfold, drag while folded, reopen near each edge, new page starts open; the old test that forbids folding is replaced
-- [ ] Tests: new sticky/text/mind node → typed → saved; left empty → gone; edit existing → one undo restores the old text; rotated and zoomed object lines up
-- [ ] Contact sheet: dock open/folded in Sáng, Dịu, Tối; typing in a sticky, a text box and a mind node with the keyboard area shown
-- [ ] `docs/spec/v6/design.md` Dock section says what is true now
+- [x] Screenshot test of Home at rest on Thư viện with the calendar page composed: the right edge has no pixel of it (fails before the fix)
+- [x] Tests: fold, unfold, drag while folded, reopen near each edge, new page starts open; the old test that forbids folding is replaced
+- [x] Tests: new sticky/text/mind node → typed → saved; left empty → gone; edit existing → one undo restores the old text; rotated and zoomed object lines up
+- [x] Contact sheet: dock open/folded in Sáng, Dịu, Tối; typing in a sticky, a text box and a mind node with the keyboard area shown
+- [x] `docs/spec/v6/design.md` Dock section says what is true now
 - [ ] CI green, `release/notes.md` rewritten
 
 ## Not now
 - Create menu and wording (P41)
 
 ## Log
+- Calendar leak: each pager page is clipped to its own slot. `DockFoldTest.theWaitingCalendar…` failed without the clip and passes with it.
+- Dock: `DockFold` + `DockShape`; the fold only changes outline, alpha and offset. Dropping a folded dock saves where the open dock will stand. "Newly opened page" was read as a newly opened document: turning pages keeps the dock as it is.
+- Typing: `TypingController` (sessions, undo, draft for autosave), `Typing` (live objects), `TypingLayer` + `TypingField` (caret, keyboard, camera), `TypingBar`. `TextEditSheet` and the text tool's two-tap ghost are gone.
+- Chosen: under the cursor, and for mind-map nodes with their own tool, the first tap selects (drag, "+", colours) and the second types. A tap outside only ends typing, it starts nothing new. Stickies have no bold and nodes only a colour, as before.
+- Rotated text now grows from its first line instead of from its centre, so the line being typed does not walk away.
+- Gotcha: an editable layout rounds the first line's extra spacing down where StaticLayout rounds up, so the caret can sit 1 pt higher than the letters below line 1. The letters come from the canvas and do not move.
+- Not testable here: a real keyboard (its animation, Telex composing, stylus handwriting into the field), feel on the phone. Keyboard insets were simulated.

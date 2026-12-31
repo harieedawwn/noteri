@@ -15,7 +15,7 @@ import vn.noteri.feature.editor.ui.DockOps
  * Favourite pens and dock order of the open editor. Changes show at once ([EditorUi.dockLocal], [EditorUi.toolBrushes])
  * and are written to [InkPrefs] behind them, so the next stroke never waits for the disk.
  */
-class DockController(private val ui: MutableStateFlow<EditorUi>, private val prefs: InkPrefs, private val scope: CoroutineScope) {
+class DockController(private val ui: MutableStateFlow<EditorUi>, private val prefs: InkPrefs, private val scope: CoroutineScope, private val onSwitch: () -> Unit = {}) {
     private val layout get() = ui.value.dockLayout
 
     val ops = DockOps(
@@ -27,6 +27,7 @@ class DockController(private val ui: MutableStateFlow<EditorUi>, private val pre
 
     private fun usePen(key: String) {
         val p = layout.pen(key) ?: return
+        onSwitch()
         val tool = ToolRegistry.forInk(p.tool)
         freeze()
         ui.update { it.copy(toolId = tool.id, lastInk = tool.id, penKey = key, toolBrushes = it.toolBrushes + (tool.id to BrushPref(p.argb, p.size))) }

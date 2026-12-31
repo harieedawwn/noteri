@@ -173,5 +173,8 @@ class InkDocument(initial: List<PageInk>, pdfPages: List<PageGeom>? = null, init
         structureVersion++; shiftVersion++; changeCount++
     }
 
+    /** Text is being typed on [page]: nothing changed yet, but the page has to be written. */
+    fun draft(page: Int) { if (page in pages.indices) { dirty += page; changeCount++ } }
+
     private fun touch(page: Int) { versions[page]++; dirty += page; changeCount++ }
 }

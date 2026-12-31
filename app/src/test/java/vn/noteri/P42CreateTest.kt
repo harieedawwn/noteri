@@ -119,6 +119,25 @@ class P42CreateTest {
         until("saved $pages pages") { runBlocking { c.library.getDoc(id)!!.pageCount == pages && ink.withIndex().all { (i, n) -> c.pages.read(id, i).strokes.size == n } } }
     }
 
+    /** v6 P40: text is on disk while it is still being typed; the session is one undo step; an emptied one leaves nothing. */
+    @Test fun typingOnThePageReachesTheFilesBeforeItEnds() {
+        val c = app().container
+        val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", Paper(PaperStyle.LINED)).id }
+        val vm = open(id)
+        fun onDisk() = runBlocking { c.pages.readObjectBytes(id, 1)[0] }?.let { vn.noteri.feature.editor.objects.ObjectCodec.decode(it).objects }.orEmpty().filterIsInstance<vn.noteri.feature.editor.objects.TextBox>().map { it.text }
+        vm.requestSticky(0, 200f, 200f); vm.typed("Mua"); vm.typed("Mua sữa")
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(EditorViewModel.AUTOSAVE_MS + 100))
+        until("draft written") { onDisk() == listOf("Mua sữa") }
+        assertTrue("still typing", vm.text.typing.active); assertTrue(!vm.ui.value.canUndo)
+        vm.typed("Mua sữa tươi"); vm.selectTool("pen"); vm.save()
+        until("final text written") { onDisk() == listOf("Mua sữa tươi") }
+        vm.undo(); assertTrue(vm.document!!.objects(0).isEmpty()); assertTrue("one step", !vm.ui.value.canUndo)
+        vm.save(); until("undone on disk") { onDisk().isEmpty() }
+        vm.requestText(0, 0L, 100f, 100f); vm.typed("x"); vm.save(); until("draft again") { onDisk() == listOf("x") }
+        vm.typed(""); vm.typingDone(); vm.save(); until("gone again") { onDisk().isEmpty() }
+        assertTrue(!vm.ui.value.canUndo)
+    }
+
     @Test fun writingDownThePageKeepsOneReadyAndSavesOnlyWhatIsWritten() {
         val c = app().container
         val id = runBlocking { c.library.createDoc(DocKind.NOTEBOOK, "", Paper(PaperStyle.LINED)).id }

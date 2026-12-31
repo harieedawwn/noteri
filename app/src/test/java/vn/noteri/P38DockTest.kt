@@ -132,12 +132,12 @@ class P38DockTest {
         assertTrue("the dock is a column on the left: $b", b.left.value < 40f)
     }
 
-    @Test fun cursorIsOnlyACursor() {
+    /** Folding itself: [DockFoldTest]. */
+    @Test fun cursorHasNoSeparateGrip() {
         val h = P38Harness(P38Harness.ui()); show(h)
         rule.onAllNodesWithContentDescription("Dời thanh công cụ").assertCountEquals0()
-        repeat(2) { rule.onNodeWithContentDescription("Con trỏ").performClick(); rule.waitForIdle() }
+        rule.onNodeWithContentDescription("Con trỏ").performClick(); rule.waitForIdle()
         assertEquals("cursor", h.state.value.toolId); assertNull(h.savedPos)
-        rule.onNodeWithContentDescription("Tẩy").assertIsDisplayed()
     }
 
     @Test fun cursorLongPressStillMovesTheDockAndAStillOneDoesNot() {

@@ -50,7 +50,7 @@ import kotlin.math.min
  */
 @Composable
 fun DockPlacement(
-    pos: DockPos, onDrop: (DockPos) -> Unit, modifier: Modifier = Modifier, bottomMargin: Dp = EditorTokens.dockBottom,
+    pos: DockPos, onDrop: (DockPos) -> Unit, fold: DockFold, modifier: Modifier = Modifier, bottomMargin: Dp = EditorTokens.dockBottom,
     beside: @Composable () -> Unit = {}, over: @Composable (origin: () -> androidx.compose.ui.geometry.Offset) -> Unit = {},
     content: @Composable (DockMove, Boolean) -> Unit,
 ) {
@@ -58,13 +58,19 @@ fun DockPlacement(
     val move = remember { DockMove(scope) }
     val d = LocalDensity.current
     val reduced = NoteriTheme.reducedMotion
-    SideEffect { move.pos = pos; move.onDrop = onDrop }
     move.feel = remember(d, reduced) {
         with(d) { DockFeel(EditorTokens.dockEdgeZone.toPx(), EditorTokens.dockEdgeStick.toPx(), EditorTokens.dockFling.toPx(), EditorTokens.dockStill.toPx(), reduced) }
     }
     val margin = with(d) { EditorTokens.dockSideMargin.roundToPx() }
     val bottom = with(d) { bottomMargin.roundToPx() }
     val gap = with(d) { Space.s.roundToPx() }
+    SideEffect {
+        move.pos = pos
+        move.onDrop = { p ->
+            if (fold.at == null) onDrop(p)
+            else { fold.moveTo(p); onDrop(DockMath.unfold(p, fold.small, if (p.vertical) fold.column else fold.row, move.box, margin, bottom)) }
+        }
+    }
     val panelMax = with(d) { EditorTokens.dockPanelWidth.roundToPx() }
     // Size of the resting dock, lying down (long × thick): the outline needs it for either direction.
     var lying by remember { mutableStateOf(IntSize.Zero) }
@@ -86,7 +92,18 @@ fun DockPlacement(
         val p = dock.first().measure(Constraints(maxWidth = (w - 2 * margin).coerceAtLeast(0), maxHeight = (h - 2 * margin).coerceAtLeast(0)))
         val size = if (pos.vertical) IntSize(p.height, p.width) else IntSize(p.width, p.height)
         if (size != lying) lying = size
-        DockMath.place(pos, p.width, p.height, w, h, margin, bottom, xy)
+        // The lone cursor; turning the screen may have put the dock on another edge meanwhile.
+        fun lone(at: DockPos) = DockMath.place(if (at.edge == pos.edge) at else pos, fold.small.width, fold.small.height, w, h, margin, bottom, xy)
+        val folded = fold.at
+        var fromX = 0; var fromY = 0
+        if (!fold.tiles && folded != null) lone(folded)
+        else {
+            fold.last?.let { lone(it); fromX = xy[0]; fromY = xy[1] }
+            DockMath.place(pos, p.width, p.height, w, h, margin, bottom, xy)
+            fold.homeX = xy[0]; fold.homeY = xy[1]
+            if (fold.last == null) { fromX = xy[0]; fromY = xy[1] }
+            fromX -= xy[0]; fromY -= xy[1]
+        }
         val dx = xy[0]; val dy = xy[1]
         val roomW = if (pos.vertical) w - p.width - gap - 2 * margin else w - 2 * margin
         val roomH = when (pos.edge) { -1, 1 -> h - 2 * margin; DockPos.FLOAT -> max(dy, h - dy - p.height) - gap - margin; else -> h - p.height - gap - bottom - margin }
@@ -97,7 +114,8 @@ fun DockPlacement(
         layout(w, h) {
             lines.forEach { it.place(0, 0) }
             p.placeWithLayer(dx, dy) {
-                val s = move.shrink.value
+                val s = move.shrink.value; val f = fold.progress.value
+                translationX = fromX * f; translationY = fromY * f
                 if (s != 0f) {
                     val k = 1f + (EditorTokens.dockCapsule.toPx() / max(p.width, p.height) - 1f) * s
                     scaleX = k; scaleY = k; alpha = (1f - s * 1.4f).coerceIn(0f, 1f)

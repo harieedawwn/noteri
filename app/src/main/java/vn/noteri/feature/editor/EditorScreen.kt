@@ -9,7 +9,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import vn.noteri.core.design.components.UndoSnack
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import vn.noteri.R
 import androidx.compose.foundation.background
@@ -65,7 +72,8 @@ import vn.noteri.feature.editor.select.SelAction
 import vn.noteri.feature.editor.select.SelectionBar
 import vn.noteri.feature.editor.select.SelectionModel
 import vn.noteri.feature.editor.select.SnapLevel
-import vn.noteri.feature.editor.select.TextEditSheet
+import vn.noteri.feature.editor.select.Typing
+import vn.noteri.feature.editor.select.TypingBar
 import vn.noteri.feature.editor.tools.ImageSourceSheet
 import vn.noteri.feature.editor.tools.ShapeMode
 import vn.noteri.feature.editor.tools.ShapeSheet
@@ -92,14 +100,14 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
     val scope = rememberCoroutineScope()
     // Pause (also the start of a swipe home / to recents) only writes ink; the thumbnail is drawn at stop, after the
     // system animation, so its CPU work does not compete with that animation's frames.
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.save() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.text.end(); vm.save() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.save(thumbnail = true) }
     // Back (arrow or gesture, same path) starts the exit transition: save the ink now, but quietly; the library row
     // and thumbnail update in onCleared, after the transition, so the grid does not re-sort under the moving page.
     val anim = vn.noteri.feature.library.LocalAnimatedScope.current
     if (anim != null) LaunchedEffect(anim) {
         androidx.compose.runtime.snapshotFlow { anim.transition.targetState }
-            .collect { if (it == androidx.compose.animation.EnterExitState.PostExit) vm.save(quiet = true) }
+            .collect { if (it == androidx.compose.animation.EnterExitState.PostExit) { vm.text.end(); vm.save(quiet = true) } }
     }
     val keepOn by remember { container.settings.flow.map { it.keepScreenOn } }.collectAsState(false)
     val view = androidx.compose.ui.platform.LocalView.current
@@ -137,7 +145,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
                     SelAction.COLOR, SelAction.MORE -> Unit
                 }
             },
-            onRecolor = vm::selectionRecolor, onTextDone = vm::confirmText, onShapeMode = vm::setShape, onSnap = vm::setSnap,
+            onRecolor = vm::selectionRecolor, onTextStyle = vm.text::style, onTextEnd = vm.text::end, onShapeMode = vm::setShape, onSnap = vm::setSnap,
             onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onCamera = { val u = vm.cameraUri(); cameraTarget = u; camera.launch(u) },
             onImageDismiss = vm::dismissImage,
@@ -163,7 +171,7 @@ fun EditorHost(docId: String, page: Int, onBack: () -> Unit, onCalibrate: () -> 
         onPalm = { scope.launch { container.inkPrefs.setPalmRejection(it) } },
         onDismissNote = vm::clearHistoryNote, onShowChrome = { vm.showChrome() },
         exportSource = vm::exportSource,
-        tapes = vm.tapes, resume = vm.resumeView, thumbBackground = vm::stripBackground,
+        tapes = vm.tapes, typing = vm.text.typing, resume = vm.resumeView, thumbBackground = vm::stripBackground,
         // Read the page at call time from the view model: the effect that calls this outlives the composition it started in.
         onSaveView = { s -> container.viewMemory.put(docId, s); val page = vm.ui.value.page; container.appScope.launch { container.library.markOpened(docId, page) } },
     )
@@ -196,6 +204,7 @@ fun EditorContent(
     onSaveView: (vn.noteri.feature.editor.canvas.ViewState) -> Unit = {},
     thumbBackground: (suspend (page: Int, widthPx: Int) -> android.graphics.Bitmap?)? = null,
     tapes: TapeState = remember { TapeState() },
+    typing: Typing = remember { Typing() },
 ) {
     val c = NoteriTheme.colors
     val ctx = LocalContext.current
@@ -214,6 +223,7 @@ fun EditorContent(
     var dockPos by remember(landscape, defaultSide, ui.ink.dockPortrait, ui.ink.dockLandscape) {
         mutableStateOf<DockPos>(if (defaultSide) DockPos(-1, 0.5f) else if (landscape) ui.ink.dockLandscape else ui.ink.dockPortrait)
     }
+    val dockFold = vn.noteri.feature.editor.ui.rememberDockFold(docId)
     val dockBottom = if (short) EditorTokens.dockBottomCompact else EditorTokens.dockBottom
     val dockTile = if (short) EditorTokens.dockTileCompact else EditorTokens.dockTile
     val snackTop = if (dockPos.edge == DockPos.TOP) dockTile + Space.xxl else EditorTokens.pageMargin
@@ -229,7 +239,7 @@ fun EditorContent(
         accentArgb = c.accent.toArgb(), debugOverlay = debug,
         shape = ShapeMode.of(ui.shapeIndex), snap = SnapLevel.of(ui.snap), bold = ui.bold,
         lockCenter = ui.lockCenter, magnet = ui.pdf,
-        gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, ghostText = stringResource(R.string.text_ghost),
+        gestures = remember(ui.ink.gestureMap) { GestureMap.parse(ui.ink.gestureMap) }, textHint = stringResource(R.string.text_ghost),
         smooth = ui.ink.smooth, holdToShape = ui.ink.holdToShape,
     )
     val contents = remember(ui.tick, ui.pageCount, document) { vn.noteri.feature.editor.PageMarks({ document }, {}).contents() }
@@ -244,7 +254,7 @@ fun EditorContent(
                 val moving = vn.noteri.feature.library.LocalAnimatedScope.current?.isMoving() == true
                 val snap = rememberSurfaceSnapshot(view, moving)
                 AndroidView(
-                    factory = { InkSurfaceView(it).also { v -> v.restore = resume; v.callbacks = callbacks; v.selection = selection; v.images = images; v.tapes = tapes; view = v } },
+                    factory = { InkSurfaceView(it).also { v -> v.restore = resume; v.callbacks = callbacks; v.selection = selection; v.images = images; v.tapes = tapes; v.typing = typing; view = v } },
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (snap != null) 0f else 1f },
                     update = { v ->
                         v.config = config
@@ -272,7 +282,7 @@ fun EditorContent(
             }
             val info = ui.selection
             val selectable = tool.kind == ToolKind.LASSO || tool.kind == ToolKind.CURSOR || tool.kind == ToolKind.MIND || tool.kind == ToolKind.TAPE
-            if (info != null && selectable && !ui.chromeHidden) {
+            if (info != null && selectable && ui.textEdit == null && !ui.chromeHidden) {
                 val onSel = { a: SelAction -> when (a) { SelAction.COLOR -> sheet = Sheet.COLOR; SelAction.MORE -> sheet = Sheet.OBJECT; else -> actions.onSelection(a) } }
                 // Above a bottom dock; beside it (clear of its column) when the dock sits on the left or right edge.
                 val side = EditorTokens.dockSideMargin + dockTile + EditorTokens.dockPad * 2 + Space.s
@@ -288,7 +298,7 @@ fun EditorContent(
             if (!ui.chromeHidden) Box(Modifier.fillMaxSize().navigationBarsPadding().horizontalSafeArea()) {
                 val layout = remember(ui.dockLocal, ui.ink, ui.toolBrushes) { ui.dockLayout }
                 EditorDock(
-                    ui, layout, dockPos, dockBottom, actions.dock, panel, { panel = it }, { p -> dockPos = p; actions.onDockPos(landscape, p) },
+                    ui, layout, dockPos, dockFold, dockBottom, actions.dock, panel, { panel = it }, { p -> dockPos = p; actions.onDockPos(landscape, p) },
                     onTool = { UiSound.Tool.play(); onTool(it.id) },
                 ) { ToolPanel(ui, layout, { onBrush(tool, it) }, actions, onAim = { panel = null; aiming = true }, onClose = { panel = null }) }
                 if (aiming) QuickAim(ui.ink, onCancel = { aiming = false }, onDone = { stylus, o ->
@@ -298,6 +308,10 @@ fun EditorContent(
                     UndoSnack(stringResource(R.string.aim_done), stringResource(R.string.undo), { actions.dock.onGrips(stylus, before); aimed = null }, { aimed = null },
                         Modifier.align(Alignment.TopCenter).padding(top = snackTop))
                 }
+            }
+            ui.textEdit?.let { e ->
+                val under = if (dockPos.edge == 0 && !ui.chromeHidden) dockBottom + dockTile + EditorTokens.dockPad * 2 + Space.s else Space.s
+                TypingOverlay(e, actions, under) { y -> view?.typingEdge = y }
             }
             if (ui.chromeHidden) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onShowChrome)
@@ -344,9 +358,24 @@ fun EditorContent(
         }) { sheet = Sheet.NONE }
         Sheet.NONE -> Unit
     }
-    ui.textEdit?.let { e -> TextEditSheet(e, { t, col, size, bold -> actions.onTextDone(e, t, col, size, bold) }, {}) }
+    LaunchedEffect(sheet) { if (sheet != Sheet.NONE) actions.onTextEnd() }
     if (ui.imagePrompt != null) ImageSourceSheet(actions.onGallery, actions.onCamera, actions.onImageDismiss)
     if (ui.cropOpen) CropSheet(actions.cropStart(), actions.onCrop, actions.onCropClose)
 }
 
 private enum class Sheet { NONE, PAGES, MENU, SHAPE, COLOR, EXPORT, OBJECT, RENAME, LINK, PAPER }
+
+/** The typing bar on top of the keyboard, or [under] above the bottom edge without one. Closing the keyboard or going back ends typing. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.TypingOverlay(e: vn.noteri.feature.editor.select.TextEdit, actions: ObjectActions, under: androidx.compose.ui.unit.Dp, onEdge: (Float) -> Unit) {
+    androidx.activity.compose.BackHandler { actions.onTextEnd() }
+    val ime = WindowInsets.ime
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(e.id) {
+        var shown = false
+        androidx.compose.runtime.snapshotFlow { ime.getBottom(density) > 0 }.collect { up -> if (shown && !up) actions.onTextEnd(); shown = up }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onEdge(0f) } }
+    TypingBar(e, actions.onTextStyle, Modifier.align(Alignment.BottomCenter).onGloballyPositioned { onEdge(it.parentLayoutCoordinates?.let { p -> p.localPositionOf(it).y } ?: 0f) }
+        .windowInsetsPadding(ime.union(WindowInsets.navigationBars.add(WindowInsets(bottom = under)))).horizontalSafeArea().padding(horizontal = Space.s).padding(bottom = Space.xs))
+}

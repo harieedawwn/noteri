@@ -52,6 +52,7 @@ class TileLayers(
         var old: SparseArray<Tile>? = null
         var oldPxW = 0; var oldPxH = 0
         var highlights = true; var light = true
+        var fresh = true
         /** Bumps when what the tiles must show changes; snapshots for workers follow it. */
         var gen = 0; var snapGen = -1
         var snapStrokes: List<InkStroke> = emptyList(); var snapObjects: List<PageObject> = emptyList()
@@ -90,6 +91,7 @@ class TileLayers(
         val sx = (f.r - f.l) / e.pxW; val sy = (f.b - f.t) / e.pxH
         val vectorOk = f.source.strokes(f.page).size <= VECTOR_LIMIT
         var allCurrent = true
+        e.fresh = true
         for (row in r0..r1) for (col in c0..c1) {
             val t = tile(e, col, row)
             dst.set(f.l + t.x * sx, f.t + t.y * sy, f.l + (t.x + t.w) * sx, f.t + (t.y + t.h) * sy)
@@ -97,13 +99,16 @@ class TileLayers(
             when {
                 bmp != null && t.ver == e.version -> drawTile(canvas, t, bmp, f, e)
                 vectorOk -> drawVector(canvas, f, e, t)
-                bmp != null -> drawTile(canvas, t, bmp, f, e)
+                bmp != null -> { drawTile(canvas, t, bmp, f, e); e.fresh = false }
                 !drawOld(canvas, e, f) -> drawVector(canvas, f, e, t)
+                else -> e.fresh = false
             }
             if (bmp == null || t.ver != e.version) allCurrent = false
         }
         if (allCurrent && e.old != null) dropOld(e)
     }
+
+    override fun fresh(page: Int) = entries[page]?.fresh != false
 
     private fun drawTile(canvas: Canvas, t: Tile, bmp: Bitmap, f: PageFrame, e: Entry) {
         canvas.drawBitmap(bmp, null, dst, paint)

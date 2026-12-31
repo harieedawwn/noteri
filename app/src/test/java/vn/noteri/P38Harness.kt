@@ -54,7 +54,7 @@ class P38Harness(start: EditorUi) {
     )
 
     @Composable
-    fun Content(ui: EditorUi) = EditorContent(ui, doc, callbacks, "d1", {}, { id -> state.value = state.value.copy(toolId = id) }, { _, _ -> }, {}, {}, {}, {}, {}, {},
+    fun Content(ui: EditorUi, id: String = "d1") = EditorContent(ui, doc, callbacks, id, {}, { id -> state.value = state.value.copy(toolId = id) }, { _, _ -> }, {}, {}, {}, {}, {}, {},
         actions = ObjectActions(dock = ops, onDockPos = { _, p -> savedPos = p }))
 
     companion object {

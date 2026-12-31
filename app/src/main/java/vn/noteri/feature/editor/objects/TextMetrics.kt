@@ -7,6 +7,11 @@ import android.text.TextPaint
 
 /** Wrapped text layout shared by text boxes and mind-map nodes. Layouts are cached per thread (draw runs off the main thread too). */
 object TextMetrics {
+    /** Line height as a multiple of the font's own. */
+    const val LINE = 1.1f
+
+    fun face(bold: Boolean): Typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+
     private class Key(val text: String, val size: Float, val bold: Boolean, val width: Int) {
         override fun equals(other: Any?) = other is Key && other.text == text && other.size == size && other.bold == bold && other.width == width
         override fun hashCode() = ((text.hashCode() * 31 + size.hashCode()) * 31 + bold.hashCode()) * 31 + width
@@ -25,10 +30,10 @@ object TextMetrics {
         return map.getOrPut(key) {
             val p = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
             p.textSize = size
-            p.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            p.typeface = face(bold)
             StaticLayout.Builder.obtain(text, 0, text.length, p, w)
                 .setAlignment(if (center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(0f, 1.1f).build()
+                .setLineSpacing(0f, LINE).build()
         }
     }
 

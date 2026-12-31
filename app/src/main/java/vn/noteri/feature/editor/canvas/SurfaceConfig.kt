@@ -35,9 +35,9 @@ data class SurfaceConfig(
     /** "Khóa trang vào giữa" and the PDF page magnet (P11). */
     val lockCenter: Boolean = false,
     val magnet: Boolean = false,
-    /** Multi-finger tap actions (P20) and the text tool's ghost label. */
+    /** Multi-finger tap actions (P20) and the hint in an empty text box. */
     val gestures: vn.noteri.feature.editor.input.GestureMap = vn.noteri.feature.editor.input.GestureMap.Default,
-    val ghostText: String = "",
+    val textHint: String = "",
     /** "Chế độ mượt": only on-screen pages cached, no tile fades. */
     val smooth: Boolean = false,
     /** "Giữ bút để nắn hình": a stroke that ends with the pen resting 500 ms is snapped to a line or shape (never the highlighter). */
@@ -74,6 +74,10 @@ interface SurfaceCallbacks {
     fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {}
     /** Sticky tool: tap at ([x],[y]) on [page] puts a paper there. */
     fun requestSticky(page: Int, x: Float, y: Float) {}
+    /** The text being typed on the page is now [text]. */
+    fun typed(text: String) {}
+    /** A tap beside the text being typed: keep it and stop. */
+    fun typingDone() {}
     /** A multi-finger tap resolved to [action] (undo, hide the dock…). True when it changed something (light haptic). */
     fun gesture(action: vn.noteri.feature.editor.input.GestureAction): Boolean = false
     /** Tap on an audio mark: play recording [audioId] from [posMs]. */

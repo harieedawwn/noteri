@@ -74,6 +74,8 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     private var downAt = 0L
     /** A finger is on a strip of tape that was not selected: a tap lifts it, a drag or a hold selects it. */
     private var quiet = false
+    /** The finger that is down selected what lies under it: its tap is for that, the next one types into it. */
+    private var fresh = false
     private var tapeRow = 0f to 0f
     private var ax = 0f; private var ay = 0f; private var bx = 0f; private var by = 0f
     private val pt = FloatArray(2)
@@ -82,8 +84,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     private var heldObjects: List<PageObject> = emptyList()
     private var stylusDown = false
     private var linkX = 0f; private var linkY = 0f
-    /** Text tool ghost "Nhập văn bản…": placed by the first tap, typed into by a tap on it. */
-    private var ghostOn = false; private var ghostPage = -1; private var ghostX = 0f; private var ghostY = 0f
     private val handlePt = FloatArray(2)
 
     private val base = Matrix(); private val live = Matrix(); private val xfm = Matrix()
@@ -91,7 +91,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     private val corners = FloatArray(8)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     // ---- InputRouter.Objects ----
 
@@ -159,6 +158,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         if (d == null || page !in 0 until d.pageCount) { h.invalidateView(); return }
         val tap = !moved && SystemClock.uptimeMillis() - downAt < InputRouter.TAP_MS
         val wasQuiet = quiet; quiet = false
+        val picked = fresh; fresh = false
         if (wasQuiet) {
             gesture.finish(); gesture.xf.reset(); heldObjects = emptyList(); heldStrokes = emptyList()
             if (tap) { h.selection.clear(); toggleTape(d, px, py) }
@@ -168,6 +168,11 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         if (tap && m != M.PLUS && m != M.LINK && m != M.TAPE && h.config.kind != ToolKind.TAPE && toggleTape(d, px, py)) {
             if (m == M.MANIP) d.hold(page, emptySet())
             gesture.finish(); gesture.xf.reset(); n = 0; h.invalidateView()
+            return
+        }
+        if (tap && m == M.MANIP && !picked) textAt(d, px, py)?.let { o ->
+            d.hold(page, emptySet()); gesture.finish(); gesture.xf.reset(); heldStrokes = emptyList(); heldObjects = emptyList()
+            h.callbacks?.requestText(page, o.id, px, py); h.invalidateView()
             return
         }
         // A bubble of an answer sheet, unless something lies on it.
@@ -190,6 +195,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
     }
 
     override fun cancel() {
+        fresh = false
         if (quiet) { quiet = false; mode = M.NONE; gesture.finish(); gesture.xf.reset(); h.selection.clear(); refresh(); h.callbacks?.selectionChanged() }
         if (mode == M.MANIP) { h.doc?.hold(page, emptySet()); gesture.finish(); gesture.xf.reset() }
         mode = M.NONE; n = 0
@@ -219,6 +225,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         // Lifting tape must not bring up handles and the action bar each time: the selection shows once the strip is dragged.
         val ok = grabProbe(d, sel, px, py)
         quiet = ok && hit is TapeObj
+        fresh = ok
         if (!quiet) h.callbacks?.selectionChanged()
         return ok
     }
@@ -310,7 +317,7 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         val hit = d.objects(page).lastOrNull { it.hit(px, py, reach) }
         if (hit is vn.noteri.feature.editor.objects.LinkObj) { cb.openLink(hit.docId); return }
         when (h.config.kind) {
-            ToolKind.TEXT -> textTap(cb, hit, px, py, reach)
+            ToolKind.TEXT -> cb.requestText(page, if (hit is TextBox || hit is MindNode) hit.id else 0L, px, py)
             ToolKind.IMAGE -> cb.requestImage(page, px, py)
             ToolKind.STICKY -> if (hit is TextBox && hit.isSticky) cb.requestText(page, hit.id, px, py) else cb.requestSticky(page, px, py)
             ToolKind.MIND -> if (hit is MindNode) selectOnly(hit) else { h.selection.clear(); h.callbacks?.selectionChanged(); cb.requestMind(page, 0L, px, py) }
@@ -318,15 +325,12 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         }
     }
 
-    /** First tap leaves a ghost box; a tap on the ghost starts typing there, a tap elsewhere moves it (no accidental boxes). */
-    private fun textTap(cb: SurfaceCallbacks, hit: PageObject?, px: Float, py: Float, reach: Float) {
-        if (hit is TextBox || hit is MindNode) { ghostOn = false; cb.requestText(page, hit.id, px, py); return }
-        val onGhost = ghostOn && ghostPage == page && px >= ghostX - reach && px <= ghostX + GHOST_W + reach && py >= ghostY - reach && py <= ghostY + GHOST_H + reach
-        if (onGhost) { ghostOn = false; cb.requestText(page, 0L, ghostX, ghostY) }
-        else { ghostOn = true; ghostPage = page; ghostX = px; ghostY = py }
+    /** The selected text box or node, when it is the only thing selected and ([px],[py]) lies in it. */
+    private fun textAt(d: InkDocument, px: Float, py: Float): PageObject? {
+        val sel = h.selection
+        if (sel.strokes.isNotEmpty() || sel.objects.size != 1) return null
+        return sel.selectedObjects(d).firstOrNull()?.takeIf { (it is TextBox || it is MindNode) && !it.locked && it.hit(px, py, 0f) }
     }
-
-    fun clearGhost() { if (ghostOn) { ghostOn = false; h.invalidateView() } }
 
     private fun selectOnly(o: PageObject) {
         val r = Lasso.withGroups(Lasso.Result(emptySet(), setOf(o.id)), h.doc?.objects(page).orEmpty())
@@ -419,7 +423,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         }
         if (mode == M.SHAPE) drawPreview(canvas, buildShape(-1L))
         if (mode == M.TAPE && moved) drawPreview(canvas, tape(-1L))
-        if (ghostOn && h.config.kind == ToolKind.TEXT && ghostPage in 0 until d.pageCount) drawGhost(canvas, dp)
         val sel = h.selection
         if (sel.isEmpty || quiet || !gesture.has || sel.page !in 0 until d.pageCount) return
         pageMatrix(sel.page)
@@ -438,17 +441,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         }
         drawFrame(canvas, dp)
         drawMindHandles(canvas, d, dp)
-    }
-
-    private fun drawGhost(canvas: Canvas, dp: Float) {
-        pageMatrix(ghostPage)
-        canvas.save(); canvas.concat(base)
-        line.strokeWidth = 1.5f * dp / h.transform.scale; line.pathEffect = DASH
-        canvas.drawRoundRect(ghostX, ghostY, ghostX + GHOST_W, ghostY + GHOST_H, 6f, 6f, line)
-        line.pathEffect = null
-        textPaint.color = h.config.accentArgb; textPaint.alpha = GHOST_ALPHA; textPaint.textSize = GHOST_TEXT
-        canvas.drawText(h.config.ghostText, ghostX + 8f, ghostY + GHOST_H / 2 + GHOST_TEXT * 0.35f, textPaint)
-        canvas.restore()
     }
 
     /** "+" under and link handle on the right edge of the selected mind-map node; a rubber line while linking. */
@@ -556,10 +548,6 @@ class ObjectInput(private val h: Host, private val slop: Float) : InputRouter.Ob
         const val KNOB_DP = 34f
         const val HANDLE_HIT_DP = 22f
         const val PLUS_GAP_DP = 26f
-        const val GHOST_W = 150f
-        const val GHOST_H = 32f
-        const val GHOST_TEXT = 15f
-        const val GHOST_ALPHA = 170
         const val PICK_DP = 10f
         val DASH = DashPathEffect(floatArrayOf(10f, 8f), 0f)
     }

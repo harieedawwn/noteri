@@ -6,8 +6,16 @@
 - New icon: a line in `tools/icons/*.tsv`, run `gen.py`, one line in `Icons.kt`. Never read or edit `core/design/icons/*.kt`.
 
 ## Dock
-- The cursor is a circle at the start of the dock: tap = cursor tool, drag = move the dock. Nothing else hangs on it and there is no grip.
+- The cursor is a circle at the start of the dock and also its handle; there is no other grip. Tap = cursor tool, and the dock folds until only the cursor is left; tap again = it opens, still with the cursor tool. Drag = the dock moves, open or folded.
+- Folding never moves the cursor. An opening dock starts at the cursor and shifts only as far as the screen edge needs; that place is what is saved. Every newly opened document starts with the full dock (`DockFold`, `DockMath.fold` / `unfold`).
+- The dock keeps its full layout while it folds: only outline, alpha and offset follow `DockFold.progress`; the tiles leave once it rests.
 - The chosen tool sits in a strong rounded square. Size (small / normal / large) is a setting, applied as a density around the dock (`DockSized`).
+
+## Typing on the page (`TypingController`, `Typing`, `TypingLayer`)
+- Text tool, sticky and mind-map node: one tap puts the object there with the caret in it and the keyboard up. A tap on an existing one with its tool types into it at the tapped letter; under the cursor (and for mind-map nodes) the first tap selects and the second types.
+- The canvas draws the text all the time; an invisible `TypingField` over it only holds caret, selection and keyboard, so nothing can jump. The document changes when the session ends: one undo step, none for an object left empty or untouched. Autosave writes the text meanwhile.
+- A tap beside it, back, closing the keyboard, another tool, a sheet or leaving ends the session. A drag beside it moves the page.
+- `TypingBar` sits on the keyboard: size and bold (a node has neither), then colours with the current one first. The page moves just enough to show the whole object, or the caret's line when it is too big, and goes back afterwards unless the user moved it.
 
 ## Library
 - Sections fold ("Thư mục", "Ghi chú"); "Mở lại" is off unless the user wants it. Grid or list. A folder shows its shape, icon and name, no counts.

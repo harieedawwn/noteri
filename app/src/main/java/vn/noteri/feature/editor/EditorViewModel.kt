@@ -68,7 +68,6 @@ data class EditorUi(
     val toolId: String = ToolRegistry.all.first().id,
     /** The last pen or highlighter, so "Đổi bút ↔ tẩy" can go back. */
     val lastInk: String = "pen",
-    /** Cursor tool tapped again: the dock shows only the cursor button (legacy `compact`). */
     /** "Ẩn thanh công cụ" gesture: dock and top bar hidden. */
     val chromeHidden: Boolean = false,
     /** Counts "Mở bảng màu" gestures; the screen opens the colour sheet when it grows. */
@@ -193,18 +192,19 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         } }
     }
 
-    /** Every tool, the cursor included, only selects itself. */
-    fun selectTool(id: String) = _ui.update {
-        it.copy(toolId = id, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk)
+    fun selectTool(id: String) {
+        text.end()
+        _ui.update { it.copy(toolId = id, lastInk = if (ToolRegistry.byId(id).kind == ToolKind.INK) id else it.lastInk) }
     }
 
-    val dock = DockController(_ui, c.inkPrefs, viewModelScope)
+    val dock = DockController(_ui, c.inkPrefs, viewModelScope) { text.end() }
 
     fun setDockPos(landscape: Boolean, pos: DockPos) { viewModelScope.launch { c.inkPrefs.setDockPos(landscape, pos) } }
     fun setMindEdge(e: EdgeSpec) = _ui.update { it.copy(mindEdge = e) }
 
     /** Runs a resolved multi-finger tap, silently. True when it changed something (the surface then buzzes lightly). */
     override fun gesture(action: GestureAction): Boolean {
+        text.end()
         when (action) {
             GestureAction.UNDO -> return stepHistory(true)
             GestureAction.REDO -> return stepHistory(false)
@@ -271,7 +271,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         push(DeletePage(page))
     }
 
-    fun goTo(page: Int) = _ui.update { it.copy(scrollTo = it.scrollTo.first + 1 to page) }
+    fun goTo(page: Int) { text.end(); _ui.update { it.copy(scrollTo = it.scrollTo.first + 1 to page) } }
 
     // ---- SurfaceCallbacks ----
     override fun commit(page: Int, stroke: InkStroke) {
@@ -305,6 +305,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     override fun redo() { stepHistory(false) }
 
     private fun stepHistory(undo: Boolean): Boolean {
+        text.end()
         val page = (if (undo) undoStack?.undo() else undoStack?.redo()) ?: return false
         selection.prune(document ?: return false)
         changed(scroll = false)
@@ -327,6 +328,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     override fun stylusSeen() { viewModelScope.launch { c.inkPrefs.markStylusSeen() } }
 
     private fun push(cmd: vn.noteri.feature.editor.undo.Command) {
+        text.end()
         undoStack?.push(cmd) ?: return
         changed(scroll = false, scrollTo = cmd.page)
         updateSelection()
@@ -338,24 +340,13 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     private fun updateSelection() { _ui.update { it.copy(selection = SelectionInfo.of(selection, document)) } }
 
-    override fun requestText(page: Int, objectId: Long, x: Float, y: Float) {
-        val e = editing ?: return
-        val u = _ui.value; val t = ToolRegistry.byId("text"); val b = u.brushFor(t)
-        val size = if (u.noteKind) b.size * NOTE_TEXT_SCALE else b.size
-        _ui.update { it.copy(textEdit = e.textEditFor(page, objectId, x, y, b.argb, size, u.bold)) }
-    }
-
-    override fun requestMind(page: Int, parentId: Long, x: Float, y: Float) {
-        val e = editing ?: return
-        val b = _ui.value.brushFor(MindTool)
-        _ui.update { it.copy(textEdit = e.mindEditFor(page, parentId, x, y, b.argb)) }
-    }
-
-    override fun requestSticky(page: Int, x: Float, y: Float) {
-        val e = editing ?: return
-        val b = _ui.value.brushFor(StickyTool)
-        _ui.update { it.copy(textEdit = e.stickyEditFor(page, x, y, b.argb, b.size)) }
-    }
+    /** Text boxes, stickies and mind-map nodes are typed on the page itself. */
+    val text = TypingController(_ui, { document }, { editing }, ::push) { scheduleSave() }
+    override fun requestText(page: Int, objectId: Long, x: Float, y: Float) = text.text(page, objectId, x, y)
+    override fun requestMind(page: Int, parentId: Long, x: Float, y: Float) = text.mind(page, parentId, x, y)
+    override fun requestSticky(page: Int, x: Float, y: Float) = text.sticky(page, x, y)
+    override fun typed(text: String) = this.text.typed(text)
+    override fun typingDone() = text.end()
 
     private val pendingMarks = ArrayList<Long>()
     private val _marks = MutableStateFlow(0)
@@ -380,6 +371,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     /** Notes to open because their label was tapped; null = that note is gone. */
     val openDoc: kotlinx.coroutines.flow.Flow<String?> = _openDoc.receiveAsFlow()
     override fun openLink(docId: String) {
+        text.end()
         save()
         viewModelScope.launch { _openDoc.send(docId.takeIf { c.library.getDoc(it)?.deletedAt == null && c.library.getDoc(it) != null }) }
     }
@@ -408,12 +400,6 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     override fun requestImage(page: Int, x: Float, y: Float) = _ui.update { it.copy(imagePrompt = ImagePrompt(page, x, y)) }
 
-    fun confirmText(e: TextEdit, text: String, argb: Int, size: Float, bold: Boolean) {
-        editing?.confirmText(e, text, argb, size, bold)
-        _ui.update { it.copy(textEdit = null, bold = bold) }
-    }
-
-    fun dismissText() = _ui.update { it.copy(textEdit = null) }
     fun dismissImage() = _ui.update { it.copy(imagePrompt = null) }
 
     /** Imports the picked/captured picture and places it where the image tool was tapped. */
@@ -465,8 +451,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     fun selectionEditText() {
         val o = editing?.single() ?: return
         val page = selection.page
-        val b = o.let { if (it is vn.noteri.feature.editor.objects.TextBox) it.frame.x to it.frame.y else 0f to 0f }
-        requestText(page, o.id, b.first, b.second)
+        requestText(page, o.id, Float.NaN, Float.NaN)
     }
     fun selectionSingle() = editing?.single()
     fun setShape(i: Int) = _ui.update { it.copy(shapeIndex = i) }
@@ -484,6 +469,10 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
                 tick = if (live) it.tick else it.tick + 1,
                 scrollTo = if (scroll && scrollTo >= 0) it.scrollTo.first + 1 to scrollTo else it.scrollTo)
         }
+        scheduleSave()
+    }
+
+    private fun scheduleSave() {
         saveJob?.cancel()
         // "Chế độ mượt": autosave writes the pages only; library row, widgets and thumbnail wait until the editor closes.
         saveJob = viewModelScope.launch { delay(AUTOSAVE_MS); save(quiet = _ui.value.ink.smooth) }
@@ -506,13 +495,13 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         if (changes == savedChanges && !thumbnail && !libraryStale) return
         if (changes == savedChanges && thumbnail && !thumbStale && !libraryStale && d.structureVersion == savedStructure && InkThumbnails.exists(c, docId)) return
         // The blank pages kept ready at the end are not saved; a file one of them left behind (ink undone) goes with the page count.
-        val count = d.keptCount
+        val count = maxOf(d.keptCount, text.page + 1)
         val writes = d.dirty.filter { it < count }
         val dirty = writes.associateWith { d.snapshot(it) }
-        val objectBytes = writes.associateWith { n -> d.objects(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
+        val objectBytes = writes.associateWith { n -> text.applied(n).takeIf { it.isNotEmpty() }?.let { ObjectCodec.encode(it) } }
         val erased = d.erased.toSet()
         val firstPage = d.snapshot(0)
-        val firstObjects = d.objects(0).toList()
+        val firstObjects = text.applied(0).toList()
         val links = if (dirty.isNotEmpty()) pageMarks.links() else null
         val geomNow = if (d.structureVersion != savedStructure) d.geom?.toList() else null
         savedStructure = d.structureVersion
@@ -567,6 +556,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
 
     /** Snapshot-free view of the open document for the export sheet (reads the live in-memory state). */
     fun exportSource(): vn.noteri.feature.export.ExportSource? {
+        text.end()
         val d = document ?: return null
         val geom = d.geom
         return vn.noteri.feature.export.ExportSource(
@@ -596,6 +586,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
     }
 
     override fun onCleared() {
+        text.end()
         save(thumbnail = true)
         markPlayer?.release()
         // PDF sources close off the main thread: a stuck sandbox service must not freeze the exit.

@@ -55,6 +55,8 @@ interface PageCache {
     fun advance(page: Int, from: Int, to: Int)
     /** Content inside ([l],[t])–([r],[b]) (page points) changed without a version bump (eraser preview). */
     fun invalidate(page: Int, l: Float, t: Float, r: Float, b: Float)
+    /** The last [draw] of [page] showed its newest content everywhere (no older picture standing in). */
+    fun fresh(page: Int): Boolean = true
     /** Frame done: frees pages outside [first]..[last]. */
     fun trim(first: Int, last: Int)
     /** Page indices shifted (page added/deleted): drop everything. */

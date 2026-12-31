@@ -36,6 +36,6 @@ drag a node onto another = group with a name ("Tên nhóm…", group colour). To
 colours, duplicate, front/back, lock, delete (as legacy). MindNode/MindEdge models + layout already exist: wire them.
 
 ## Other legacy behaviours to match
-Text tool shows a ghost "Nhập văn bản…" where you tap; tap the ghost to start typing (prevents accidental boxes).
+Text tool: one tap starts typing there; a box left empty disappears (docs/spec/v6/design.md "Typing on the page").
 Giấy note object (sticky) tool. "Khóa trang vào giữa" and "Vừa khung" in the top bar. Hold-to-shape for pen and
 highlighter. PDF magnet snap after fling. Two-finger pan always available.

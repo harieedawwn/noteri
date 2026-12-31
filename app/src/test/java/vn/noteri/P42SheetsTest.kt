@@ -236,7 +236,7 @@ class P42SheetsTest {
             assertTrue(r.v.selection.isEmpty)
             r.undo.undo(); r.v.refresh(); assertEquals(dark, r.pixel(b1)); r.tap(b1, pen); assertTrue(r.doc.objects(0).isEmpty())
         }
-        val text = Rig(ToolKind.TEXT); text.tap(b1); assertTrue("the text tool writes", text.marks.isEmpty()); text.tap(b1); assertEquals("a finger tap reaches the text tool", 1, text.asked)
+        val text = Rig(ToolKind.TEXT); text.tap(b1); assertTrue("the text tool writes", text.marks.isEmpty()); assertEquals("a finger tap reaches the text tool", 1, text.asked)
         val rub = Rig(ToolKind.ERASER); rub.tap(b1, true); assertTrue(rub.marks.isEmpty())
     }
 

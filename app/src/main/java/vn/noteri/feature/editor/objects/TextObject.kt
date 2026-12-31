@@ -45,7 +45,7 @@ data class TextBox(
         val f = if (frame.rot == 0f) {
             val x = if (w > frame.w && frame.x + w > pageW - EDGE) (pageW - EDGE - w).coerceAtLeast(EDGE) else frame.x
             Frame(x, frame.y, w, h)
-        } else Frame(frame.cx - w / 2, frame.cy - h / 2, w, h, frame.rot)
+        } else frame.grown(w, h)
         return copy(frame = f)
     }
 

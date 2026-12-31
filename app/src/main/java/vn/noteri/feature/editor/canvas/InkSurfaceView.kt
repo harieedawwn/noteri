@@ -53,13 +53,20 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     /** Which strips of tape are lifted; shared with the ⋯ menu. */
     var tapes = TapeState().also { it.onChange = ::invalidate }
         set(v) { field = v; v.onChange = ::invalidate }
+    /** The text being typed on the page; shared with the view model. */
+    var typing: vn.noteri.feature.editor.select.Typing
+        get() = typingLayer.typing
+        set(v) { typingLayer.typing = v }
+    /** Everything below this y (px) is covered by the keyboard and the typing bar; 0 = nothing is. */
+    var typingEdge: Float
+        get() = typingLayer.edge
+        set(v) { typingLayer.edge = v }
     /** Set from Compose on every recomposition: a no-op unless something changed (QA §I.6.6). */
     var config = SurfaceConfig()
         set(v) {
             if (field == v) return
             val old = field
             if (old.kind != v.kind) {
-                objectInput.clearGhost()
                 if (v.kind != ToolKind.LASSO && v.kind != ToolKind.CURSOR && v.kind != ToolKind.MIND && v.kind != ToolKind.TAPE && !selection.isEmpty) { selection.clear(); callbacks?.selectionChanged() }
             }
             field = v
@@ -129,6 +136,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         override fun invalidateView() = invalidate()
     }
     private val objectInput = ObjectInput(objectHost, android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+    private val typingLayer = TypingLayer(this, objectHost, zoomPan) { cache }
     private val router = InputRouter(context, zoomPan, inkInput, eraser, this, objectInput) { config.gestures }
 
     private val stylusM = Matrix(); private val fingerM = Matrix()
@@ -147,7 +155,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
     private val hideHover = Runnable { hoverRing.hide() }
     private val settleRunnable = Runnable {
         settled = true; invalidate()
-        if (panned) { panned = false; bounds(bounds); if (bounds[2] < bounds[3] && transform.ty <= bounds[2] + 1f) { callbacks?.reachedEnd(); followPages() } }
+        if (panned && !typingLayer.active) { panned = false; bounds(bounds); if (bounds[2] < bounds[3] && transform.ty <= bounds[2] + 1f) { callbacks?.reachedEnd(); followPages() } }
     }
     private var lastFrameNs = 0L; private var frameMs = 0f
 
@@ -250,6 +258,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         } else {
             if (oldw > 0 && oldw != w) refit(oldw, oldh, w, h)
             clampNow(); settle()
+            typingLayer.resized()
         }
     }
 
@@ -295,7 +304,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             cache.trim(first - keep, last + keep)
         }
         reportPage()
-        objectInput.draw(canvas)
+        if (!typingLayer.draw(canvas)) objectInput.draw(canvas)
         if (config.debugOverlay) drawDebug(canvas, d)
     }
 
@@ -370,6 +379,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
             aimM = aim.begin(offset(downStylus), tilt(downStylus), event, 0)
             onTouched?.invoke()
         } else aimM = aim.next(event, 0)
+        if (typingLayer.onTouch(event)) return true
         eraser.cancelNext = event.actionMasked == MotionEvent.ACTION_CANCEL
         router.onTouch(event)
         return true
@@ -509,6 +519,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
         val extra = px(EditorTokens.pageBottom) / transform.scale
         transform.bounds(layout.width, layout.totalHeight + extra, width.toFloat(), height.toFloat(),
             px(EditorTokens.pageMargin), px(EditorTokens.pageTop), out)
+        out[2] -= typingLayer.extraRoom
     }
 
     override fun lockCenter() = config.lockCenter
@@ -539,7 +550,7 @@ class InkSurfaceView(context: Context) : FrameLayout(context), ZoomPan.Host, Ink
 
     override fun fitScale() = ((width - 2 * px(EditorTokens.pageMargin)) / layout.width).coerceAtLeast(0.1f)
     override fun reducedMotion() = config.reducedMotion
-    override fun onTransform() { settled = false; panned = true; removeCallbacks(settleRunnable); invalidate() }
+    override fun onTransform() { typingLayer.place(); settled = false; panned = true; removeCallbacks(settleRunnable); invalidate() }
     override fun onSettled() { removeCallbacks(settleRunnable); postDelayed(settleRunnable, SETTLE_MS) }
 
     private fun settle() = onSettled()

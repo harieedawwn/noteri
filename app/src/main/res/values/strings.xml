@@ -157,12 +157,8 @@
     <string name="sel_neaten">Làm gọn</string>
     <string name="crop_h">Ngang</string>
     <string name="crop_v">Dọc</string>
-    <string name="text_sheet_title">Chữ</string>
-    <string name="mind_sheet_title">Nhánh sơ đồ</string>
-    <string name="text_hint">Gõ nội dung…</string>
     <string name="text_bold">In đậm</string>
     <string name="text_size">Cỡ chữ</string>
-    <string name="text_done">Xong</string>
     <string name="image_source_title">Thêm ảnh</string>
     <string name="image_gallery">Từ thư viện ảnh</string>
     <string name="image_camera">Chụp ảnh</string>

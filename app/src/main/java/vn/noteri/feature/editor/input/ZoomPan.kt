@@ -137,6 +137,9 @@ class ZoomPan(private val view: View, private val t: ViewTransform, private val 
         run(ViewTransform(t.scale, t.tx, t.ty), ViewTransform(scale, tx, ty))
     }
 
+    /** Puts the page there at once (it follows the keyboard, which is itself moving). */
+    fun jumpTo(tx: Float, ty: Float) { stopMotion(); t.tx = tx; t.ty = ty; host.onTransform(); host.onSettled() }
+
     /** Springs back inside the bounds (rubber band) and then reports settled. */
     fun settle() {
         host.bounds(b)

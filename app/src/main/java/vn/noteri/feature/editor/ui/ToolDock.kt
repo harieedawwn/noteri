@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -23,7 +22,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +42,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -62,13 +66,13 @@ import vn.noteri.feature.editor.tools.CursorTool
  * Floating tool dock (docs/spec/v6/design.md "Dock"): the cursor in its tinted circle first, then the favourite pens and
  * tools in the user's order, "Thêm" when some are hidden. A tap picks a tool; the active tile opens its popover.
  * The cursor is also the handle: dragging it moves the dock at once ([move]). Other tiles are picked up with a
- * long-press ([lift]). [vertical] = a column on the left or right edge; [flat] drops the shadow ("Chế độ mượt").
+ * long-press ([lift]). Tapping the cursor folds the dock into it and opens it again ([fold]). [vertical] = a column on the left or right edge; [flat] drops the shadow ("Chế độ mượt").
  */
 @Composable
 fun ToolDock(
     items: List<DockItem>, activeKey: String, flat: Boolean, vertical: Boolean, hasHidden: Boolean,
     lift: TileLift, move: RootDrag, onTap: (DockItem) -> Unit, onMore: () -> Unit, onPlace: (DockPos) -> Unit,
-    resize: (DockItem) -> RootDrag?, modifier: Modifier = Modifier,
+    resize: (DockItem) -> RootDrag?, fold: DockFold, onCursor: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val reduced = NoteriTheme.reducedMotion
     val scroll = rememberScrollState()
@@ -82,7 +86,7 @@ fun ToolDock(
     }
     if (lift.key != null) LaunchedEffect(Unit) { lift.edgeScroll(scroll, tilePx) }
     val handle: @Composable () -> Unit = {
-        items.firstOrNull { it.spec.id == CursorTool.id }?.let { t -> CursorHandle(t, t.key == activeKey, move, onPlace) { onTap(t) } }
+        items.firstOrNull { it.spec.id == CursorTool.id }?.let { t -> CursorHandle(t, t.key == activeKey, fold.at != null, move, onPlace, onCursor) }
     }
     val tiles: @Composable () -> Unit = {
         for (t in rest) key(t.key) {
@@ -94,33 +98,46 @@ fun ToolDock(
     }
     // Outside the scrolling strip, so it is always in reach.
     val more: @Composable () -> Unit = { if (hasHidden) MoreTile(items.none { it.key == activeKey }, vertical, onMore) }
-    val shape = RoundedCornerShape(EditorTokens.dockRadius)
+    val shape = remember(fold) { DockShape(fold) }
+    with(LocalDensity.current) {
+        val pad = 2 * EditorTokens.dockPad.roundToPx(); val gap = Space.xs.roundToPx(); val n = rest.size + if (hasHidden) 1 else 0
+        val tw = (if (short) EditorTokens.dockTileCompact else EditorTokens.dockTile).roundToPx()
+        val th = (if (short) EditorTokens.dockTileCompact else EditorTokens.dockTileHeight).roundToPx()
+        SideEffect { fold.small = IntSize(tw + pad, th + pad); fold.row = IntSize(tw * (n + 1) + gap + pad, th + pad); fold.column = IntSize(tw + pad, th * (n + 1) + gap + pad) }
+    }
     // The empty pointer input keeps touches on the dock's own padding away from the page below.
-    val base = modifier.surface(shape, flat).pointerInput(Unit) {}.padding(EditorTokens.dockPad)
+    val base = modifier.testTag("dock").surface(shape, flat).graphicsLayer { clip = fold.progress.value > 0f; this.shape = shape }.pointerInput(Unit) {}.padding(EditorTokens.dockPad)
+    val fade = Modifier.graphicsLayer { alpha = (1f - fold.progress.value * TILES_FADE).coerceIn(0f, 1f) }
     val strip = Modifier.onGloballyPositioned { lift.view = it.boundsInRoot() }
     if (vertical) Column(base, horizontalAlignment = Alignment.CenterHorizontally) {
         handle()
-        Spacer(Modifier.height(Space.xs))
-        Column(strip.weight(1f, fill = false).edgeFade(scroll, vertical = true).verticalScroll(scroll)) { tiles() }
-        more()
+        if (fold.tiles) {
+            Spacer(Modifier.height(Space.xs))
+            Column(strip.weight(1f, fill = false).then(fade).edgeFade(scroll, vertical = true).verticalScroll(scroll)) { tiles() }
+            Box(fade) { more() }
+        }
     } else Row(base, verticalAlignment = Alignment.CenterVertically) {
         handle()
-        Spacer(Modifier.width(Space.xs))
-        Row(strip.weight(1f, fill = false).edgeFade(scroll).horizontalScroll(scroll)) { tiles() }
-        more()
+        if (fold.tiles) {
+            Spacer(Modifier.width(Space.xs))
+            Row(strip.weight(1f, fill = false).then(fade).edgeFade(scroll).horizontalScroll(scroll)) { tiles() }
+            Box(fade) { more() }
+        }
     }
 }
 
 /** The cursor: always a circle, softly tinted so it reads as the dock's handle, solid while it is the active tool. */
 @Composable
-private fun CursorHandle(t: DockItem, on: Boolean, move: RootDrag, onPlace: (DockPos) -> Unit, onTap: () -> Unit) {
+private fun CursorHandle(t: DockItem, on: Boolean, folded: Boolean, move: RootDrag, onPlace: (DockPos) -> Unit, onTap: () -> Unit) {
     val c = NoteriTheme.colors
     val label = t.label()
     val places = listOf(R.string.dock_to_bottom to 0, R.string.dock_to_top to DockPos.TOP, R.string.dock_to_left to -1, R.string.dock_to_right to 1)
         .map { (l, e) -> CustomAccessibilityAction(stringResource(l)) { onPlace(DockPos(e)); true } }
     Box(
-        Modifier.size(if (isCompactHeight()) EditorTokens.dockTileCompact else EditorTokens.dockTile).handleDrag(move, onTap)
-            .semantics { contentDescription = label; selected = on; role = Role.Button; onClick { onTap(); true }; customActions = places },
+        (if (isCompactHeight()) Modifier.size(EditorTokens.dockTileCompact) else Modifier.size(EditorTokens.dockTile, EditorTokens.dockTileHeight)).handleDrag(move, onTap)
+            .semantics { contentDescription = label; selected = on; role = Role.Button; onClick { onTap(); true }
+                if (folded) expand { onTap(); true } else collapse { onTap(); true }
+                customActions = places },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -197,6 +214,8 @@ fun Modifier.surface(shape: androidx.compose.ui.graphics.Shape, flat: Boolean): 
 }
 
 private const val HANDLE_TINT = 0.2f
+/** The tiles are gone after 1/this of the fold, before the outline reaches the last of them. */
+private const val TILES_FADE = 1.2f
 private const val SELECT_FILL = 0.3f
 private const val REST_ALPHA = 0.72f
 private const val BAR_EDGE = 0.45f
