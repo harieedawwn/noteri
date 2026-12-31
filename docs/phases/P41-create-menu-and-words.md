@@ -43,7 +43,7 @@ He called the current create menu tidy but without any style. Rebuild it to the 
 - [x] Contact sheet beside the reference: menu in Sáng, Dịu, Tối, landscape, tablet, font 1.3
 - [x] Script check: every key still exists and placeholders match the old text
 - [x] No "Trang vở", "Ghi nhanh", "Giấy note" left in `res/values`; captions of the menu and other unused strings removed
-- [ ] CI green, `release/notes.md` rewritten
+- [x] CI green, `release/notes.md` rewritten
 
 ## Not now
 - New features
@@ -55,3 +55,4 @@ He called the current create menu tidy but without any style. Rebuild it to the 
 - Giả định: tờ menu bỏ tiêu đề như ảnh mẫu; máy ngang xếp 4 + 3 ô đứng thấp; máy hẹp / chữ to thì 4 hình lớn cùng thu nhỏ.
   Khóa `text_hint` trong `words.txt` không còn trong app nên bỏ qua. Không dòng nào mất placeholder.
 - Chưa thử trên máy thật: chuyển động nhấn / nổi lên, giữ Ghi âm.
+- CI xanh (run 52894535154); lần đầu đỏ vì một test còn tìm chữ "Nhắc tôi". APK và `update.json` đã đăng.
