@@ -85,7 +85,7 @@ class P42KindsScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h460dp-xxhdpi") fun noteHint() {
         val d = LocalDate.of(2027, 1, 1)
         card("5_note_hint", "Nộp bài Văn thứ 6 7h", 3, NoteHint("Nộp bài Văn", d, 420))
-        rule.onNodeWithText("Nhắc tôi", substring = true).performClick()
+        rule.onNodeWithText("Đặt nhắc", substring = true).performClick()
     }
     @Test @Config(qualifiers = "w360dp-h460dp-xxhdpi") fun noteList() { card("6_note_list_dark", notes.getValue("n1"), 6, null, "Đã thêm vào việc: Đề cương", dark = true) }
 
