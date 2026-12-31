@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-31T02:13Z
 Needs: none
 Touches: nav/home/**, feature/editor/**
 Model: Opus 5.6 · medium — gestures, keyboard and canvas meet here; feel decides
