@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-31T03:05Z
 Needs: P40
 Touches: feature/library/Create*, core/design/CreateDims.kt, res/values/strings*.xml
 Model: Sonnet 5.6 · medium — picture is locked, wording is a merge, tests prove it
