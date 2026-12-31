@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-31T02:13Z
+Status: DONE
 Needs: none
 Touches: nav/home/**, feature/editor/**
 Model: Opus 5.6 · medium — gestures, keyboard and canvas meet here; feel decides
@@ -33,7 +33,7 @@ Three things the user met on his phone (30–31/12):
 - [x] Tests: new sticky/text/mind node → typed → saved; left empty → gone; edit existing → one undo restores the old text; rotated and zoomed object lines up
 - [x] Contact sheet: dock open/folded in Sáng, Dịu, Tối; typing in a sticky, a text box and a mind node with the keyboard area shown
 - [x] `docs/spec/v6/design.md` Dock section says what is true now
-- [ ] CI green, `release/notes.md` rewritten
+- [x] CI green, `release/notes.md` rewritten
 
 ## Not now
 - Create menu and wording (P41)
@@ -46,3 +46,9 @@ Three things the user met on his phone (30–31/12):
 - Rotated text now grows from its first line instead of from its centre, so the line being typed does not walk away.
 - Gotcha: an editable layout rounds the first line's extra spacing down where StaticLayout rounds up, so the caret can sit 1 pt higher than the letters below line 1. The letters come from the canvas and do not move.
 - Not testable here: a real keyboard (its animation, Telex composing, stylus handwriting into the field), feel on the phone. Keyboard insets were simulated.
+
+**Báo cáo**
+- Đã làm: Thư viện hết lộ mép Lịch. Chạm con trỏ thì dock gấp lại, chạm nữa thì mở, kéo được ở cả hai trạng thái. Giấy note, chữ và nhánh sơ đồ gõ ngay trên trang, có thanh cỡ/đậm/màu trên bàn phím.
+- Đã kiểm tra: 500 test máy qua, CI xanh, APK đã phát hành; bảng ảnh dock ở Sáng, Dịu, Tối và ba kiểu gõ.
+- Chưa thử được: bàn phím thật (Telex, nhịp trượt), bút viết vào ô chữ, cảm giác trên máy.
+- Tiếp theo: P41 · Create menu with character, one voice for all words · Sonnet 5.6 · medium
