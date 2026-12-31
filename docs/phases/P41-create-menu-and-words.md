@@ -18,7 +18,7 @@ He called the current create menu tidy but without any style. Rebuild it to the 
 - Seven kinds, all equal in rank: Trang, Note, Ghi âm, PDF (two per row), Ảnh, Văn bản, Thư mục (three in the last row). Names only, no captions, no "Viết ngay / Chọn giấy" pair.
 - Icons are ready: `res/drawable-nodpi/create3d_*.webp` (448 px, transparent; source `assets-src/create3d/icons.py`). Do not redraw them as vectors.
   Decode them once off the main thread at the shown size, before the menu can open, so the sheet never pops in empty.
-- Tile numbers (dp). Wide tile: height 122, radius 24, name left 16 centred, 20 sp w650; icon 122 at the right, 3 above the top (Ghi âm: 104, 8 from the right, 9 down).
+- Tile numbers (dp). Wide tile: height 122, radius 24, name left 16 centred, 20 sp w650; icon 122 at the right, 3 above the top (Ghi âm: 104, 4 past the right edge of the tile box, 9 down; its name keeps at least 10 clear of the icon).
   Small tile: height 150, icon 118 centred at the top, name 18 sp at the bottom. Gap 12, sheet padding 16.
 - Tile fill: radial gradient centred at 82 % / 62 %, dark themes `centre → edge` with a 1 dp light top hairline, light theme `centre → edge` with the name in the dark edge colour.
   | | dark centre | dark edge | light centre | light edge |
