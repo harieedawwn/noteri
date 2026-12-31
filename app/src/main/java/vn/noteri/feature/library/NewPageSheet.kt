@@ -39,7 +39,7 @@ import vn.noteri.core.design.Space
 import vn.noteri.core.model.Doc
 import vn.noteri.core.model.Paper
 
-/** "Trang vở": the notebook as it will be, its name on it, and one button. Starts with the paper used last. */
+/** "Trang": the notebook as it will be, its name on it, and one button. Starts with the paper used last. */
 @Composable
 fun NewPageSheet(start: Paper, onCreate: (Paper, String) -> Unit, onDismiss: () -> Unit) =
     NoteriSheet(onDismiss, roomy = true) { NewPageBody(start, onCreate) }

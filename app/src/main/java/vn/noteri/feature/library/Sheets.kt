@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -50,7 +51,7 @@ import vn.noteri.core.model.Folder
  * looks the desk behind it, so white paper stands out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = false, content: @Composable () -> Unit) {
+fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = false, pad: Dp = Space.screen, content: @Composable () -> Unit) {
     val c = NoteriTheme.colors
     LaunchedEffect(Unit) { UiSound.Sheet.play() }
     // Open fully (no half stop) and scroll when the window is short (P32, QA §I.1/§I.5.3); short windows get a wider
@@ -63,7 +64,7 @@ fun NoteriSheet(onDismiss: () -> Unit, title: String? = null, roomy: Boolean = f
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().horizontalSafeArea()
-                .padding(horizontal = Space.screen).padding(bottom = Space.l),
+                .padding(horizontal = pad).padding(bottom = Space.l),
         ) {
             if (title != null) {
                 Text(title, style = NoteriTheme.type.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,

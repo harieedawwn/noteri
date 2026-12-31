@@ -1,4 +1,4 @@
-Chạm giấy note, chữ hay nhánh sơ đồ là gõ ngay trên trang, vẫn nhìn được mọi thứ xung quanh.
-Màu, cỡ chữ và in đậm nằm gọn trên bàn phím; trang tự nhích lên để không bị che.
-Chạm con trỏ để thu gọn thanh công cụ, chạm lần nữa để mở ra; kéo con trỏ để dời.
-Thư viện không còn lộ mép trang Lịch ở bên phải.
+Menu Tạo mới có giao diện mới: bảy ô màu với hình nổi.
+Chạm Trang để chọn giấy, giấy lần trước đã chọn sẵn.
+Chữ trong toàn ứng dụng được viết lại cho rõ và thống nhất.
+Ghi nhanh và Giấy note nay gọi chung là Note.

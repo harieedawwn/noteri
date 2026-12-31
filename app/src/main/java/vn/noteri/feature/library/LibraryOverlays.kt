@@ -102,7 +102,7 @@ fun LibraryOverlays(
     ) { uri -> val id = exportFolderId; exportFolderId = null; if (uri != null && id != null) backup.exportFolder(uri, id) }
     when (ov) {
         null -> Unit
-        Overlay.Create -> NoteriSheet(state::close, stringResource(R.string.add_new)) {
+        Overlay.Create -> NoteriSheet(state::close, pad = vn.noteri.core.design.CreateDims.pad) {
             val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
             val container = remember { (appCtx as vn.noteri.App).container }
             val recState = container.recorder.state.collectAsState().value
@@ -110,7 +110,6 @@ fun LibraryOverlays(
             if (recState != vn.noteri.feature.audio.AudioRecorder.State.Idle) {
                 vn.noteri.feature.audio.HoldBar(hold.zone.value, Modifier.padding(bottom = Space.m))
             }
-            val lastPaper = vm.paperDefault.collectAsState().value
             CreateTiles(
                 audioPress = hold.modifier, audioRecording = recState != vn.noteri.feature.audio.AudioRecorder.State.Idle,
                 onPage = { state.open(Overlay.NewPage) },
@@ -120,7 +119,6 @@ fun LibraryOverlays(
                 onAudio = { state.open(Overlay.Record()) },
                 onFolder = { state.open(Overlay.NewFolder) },
                 onText = { state.open(Overlay.NewText) },
-                lastPaper = lastPaper, onRepeat = { state.close(); vm.createPage(lastPaper, parentId, onCreated = onOpen) },
             )
         }
         Overlay.NewText -> NoteriSheet(state::close, stringResource(R.string.create_text)) {

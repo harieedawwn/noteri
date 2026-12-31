@@ -602,7 +602,7 @@ class EditorViewModel(private val c: AppContainer, private val docId: String, st
         const val CURSOR_ID = "cursor"
         /** Width of a page in points (the height of an inserted one follows its paper). */
         private const val PAGE_PT = 595f
-        /** Giấy note types 1.5× larger (old behaviour). */
+        /** Note types 1.5× larger (old behaviour). */
         const val NOTE_TEXT_SCALE = 1.5f
 
         fun factory(c: AppContainer, docId: String, page: Int) =

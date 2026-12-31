@@ -6,7 +6,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-/** Quick Settings tile "Ghi nhanh": pulls the shade up and opens the capture card. */
+/** Quick Settings tile "Note": pulls the shade up and opens the capture card. */
 class QuickTileService : TileService() {
     override fun onStartListening() {
         qsTile?.apply { state = Tile.STATE_INACTIVE; updateTile() }

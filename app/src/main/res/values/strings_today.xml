@@ -2,11 +2,11 @@
 <!-- Hôm nay (P05). Separate file so it never conflicts with strings.xml edits from other phases. -->
 <resources>
     <string name="today_all_day">Cả ngày</string>
-    <string name="today_open_app_settings">Mở cài đặt để cấp quyền</string>
+    <string name="today_open_app_settings">Mở Cài đặt để cấp quyền</string>
     <string name="today_add_event">Thêm sự kiện</string>
     <string name="today_event_title_hint">Tên sự kiện</string>
     <string name="today_event_calendar">Lịch</string>
-    <string name="today_event_no_calendar">Chưa có lịch nào ghi được trên máy này.</string>
+    <string name="today_event_no_calendar">Không có lịch nào có thể ghi trên thiết bị này.</string>
     <string name="today_event_duration">Thời lượng</string>
     <string name="today_duration_30">30 phút</string>
     <string name="today_duration_60">1 giờ</string>
@@ -19,7 +19,7 @@
     <string name="today_day_color_none">Không màu</string>
     <string name="today_day_note">Ghi chú cho ngày</string>
     <string name="today_day_note_hint">Ví dụ: Hạn nộp đồ án</string>
-    <string name="today_task_no_time">Không giờ</string>
+    <string name="today_task_no_time">Không đặt giờ</string>
     <string name="today_reminder_none">Không nhắc</string>
     <string name="today_reminder_0">Đúng giờ</string>
     <string name="today_reminder_10">10 phút</string>
@@ -28,6 +28,6 @@
     <string name="today_pick_time">Chọn giờ</string>
     <string name="today_ok">Chọn</string>
     <string name="reminder_done">Xong</string>
-    <string name="reminder_snooze">Nhắc lại 10 phút</string>
+    <string name="reminder_snooze">Nhắc lại sau 10 phút</string>
     <string name="reminder_at">Lúc %1$s</string>
 </resources>

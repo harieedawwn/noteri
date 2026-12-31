@@ -11,7 +11,7 @@ import vn.noteri.core.model.PageInk
 import vn.noteri.core.model.PaperSize
 import vn.noteri.core.model.PaperStyle
 
-/** Saves a quick capture as a one-page notebook in the "Ghi nhanh" folder (created on first use). */
+/** Saves a quick capture as a one-page notebook in the "Note" folder (created on first use). */
 class CaptureStore(
     private val db: AppDatabase,
     private val library: LibraryRepository,
@@ -19,7 +19,10 @@ class CaptureStore(
     private val folderName: String,
 ) {
     suspend fun folderId(): String = folderLock.withLock {
-        db.folders().live().firstOrNull { it.parentId == null && it.name == folderName }?.id
+        val roots = db.folders().live().filter { it.parentId == null }
+        roots.firstOrNull { it.name == folderName }?.id
+            // A folder made under an earlier name keeps its notes and takes the new one.
+            ?: roots.firstOrNull { it.name in OLD_NAMES }?.also { library.renameFolder(it.id, folderName) }?.id
             ?: library.createFolder(folderName, null, colorIndex = 2).id
     }
 
@@ -32,8 +35,9 @@ class CaptureStore(
     }
 
     companion object {
-        /** Process-wide: two captures opened back to back must not both create the "Ghi nhanh" folder. */
+        /** Process-wide: two captures opened back to back must not both create the "Note" folder. */
         private val folderLock = Mutex()
+        private val OLD_NAMES = setOf("Ghi nhanh")
         val PAPER = Paper(PaperStyle.LINED, PaperSize.A5)
     }
 }

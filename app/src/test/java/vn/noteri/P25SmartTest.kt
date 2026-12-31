@@ -235,6 +235,12 @@ class P25SmartTest {
         assertEquals(2, library.docs.first().size)
     }
 
+    @Test fun captureFolderMadeUnderTheOldNameIsRenamedNotDoubled() = runBlocking {
+        val old = CaptureStore(db, library, pages, "Ghi nhanh").folderId()
+        assertEquals(old, CaptureStore(db, library, pages, "Note").folderId())
+        assertEquals(listOf("Note"), db.folders().live().map { it.name })
+    }
+
     // ---- migration ----
 
     @Test fun migration5To6AddsTheSearchTableAndKeepsDocs() {

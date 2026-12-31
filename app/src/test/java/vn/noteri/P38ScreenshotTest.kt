@@ -65,7 +65,7 @@ class P38ScreenshotTest {
     @Test fun popoverLeftDark() = shot("10_popover_left_dark", dark = true, h = at(-1)) { tap("Bút") }
     @Test fun more() = shot("11_more", h = P38Harness(P38Harness.ui(dock = ToolRegistry.defaultDock { BrushPref(-14342861, 2f) }.hide("text").hide("mind")))) { tap("Thêm công cụ") }
     @Test fun size() = shot("12_size") { rule.onNodeWithContentDescription("Bút").performTouchInput { down(center); repeat(4) { moveBy(Offset(0f, -40f), 30) } } }
-    @Test fun quickAim() = shot("13_aim") { tap("Bút"); rule.waitForIdle(); rule.onNodeWithText("Canh nhanh").performClick() }
+    @Test fun quickAim() = shot("13_aim") { tap("Bút"); rule.waitForIdle(); rule.onNodeWithText("Hiệu chỉnh nhanh").performClick() }
     @Test @Config(qualifiers = "w800dp-h360dp-land-xhdpi") fun landscapeLeft() = shot("14_land_left", h = at(-1)) { tap("Bút") }
     @Test @Config(qualifiers = "w800dp-h360dp-land-xhdpi") fun landscapeBottomDark() = shot("15_land_bottom_dark", dark = true, h = at(0)) { tap("Tẩy"); rule.waitForIdle(); tap("Tẩy") }
     @Test @Config(qualifiers = "w800dp-h360dp-land-xhdpi") fun landscapeFloat() = shot("16_land_float", h = at(DockPos.FLOAT, 0.4f, 0.5f))

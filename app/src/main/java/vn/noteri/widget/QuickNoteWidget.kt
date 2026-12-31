@@ -39,7 +39,7 @@ import vn.noteri.feature.capture.QuickCapture
 import vn.noteri.feature.notes.NoteBrief
 import vn.noteri.feature.notes.NoteLine
 
-/** "Ghi nhanh": one tap to write, record or add a to-do, and the words of the latest quick notes next to it. */
+/** "Note nhanh": one tap to write, record or add a to-do, and the words of the latest quick notes next to it. */
 class QuickNoteWidget : NoteriWidget<List<NoteBrief>>() {
     override suspend fun load(context: Context, wid: Int, style: WidgetStyle, box: DpSize): List<NoteBrief> =
         if (box.w < LIST_MIN_W && box.h < LIST_MIN_H) emptyList() else runCatching { context.container.notes.latest(MAX_NOTES) }.getOrDefault(emptyList())

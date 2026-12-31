@@ -43,7 +43,7 @@ import vn.noteri.feature.notes.NoteBrief
 /** A page as a bitmap, or the words of a typed quick note; both null = nothing picked. */
 data class PageData(val page: Bitmap? = null, val note: NoteBrief? = null)
 
-/** "Trang ghi chú" and "Giấy note": one page drawn for the exact box, or a quick note as real text whose boxes can be ticked. */
+/** "Trang ghi chú" and "Note": one page drawn for the exact box, or a quick note as real text whose boxes can be ticked. */
 open class PageWidget(private val sticky: Boolean = false) : NoteriWidget<PageData>() {
     override suspend fun load(context: Context, wid: Int, style: WidgetStyle, box: DpSize): PageData {
         val c = context.container; val id = style.contentId ?: return PageData()

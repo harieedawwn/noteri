@@ -108,7 +108,7 @@ class TypingOnPageTest {
         tap(h, 300f, 380f)
         assertEquals("Ôn chương 1", h.field!!.text.toString())
         type(h, " và 2"); type(h, "\nlàm đề")
-        rule.onNodeWithContentDescription("Chữ lớn lên").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Tăng cỡ chữ").performClick(); rule.waitForIdle()
         assertTrue("the caret stays", h.field!!.isFocused)
         rule.runOnIdle { h.text.end() }; rule.waitForIdle()
         val now = h.objects.single() as TextBox

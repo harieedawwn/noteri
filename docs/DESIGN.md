@@ -71,11 +71,12 @@ Curves/durations: Motion.kt. Reduced motion → crossfades only.
 
 ## Bans
 Eyebrow/ALL-CAPS section labels (the old "THƯ MỤC", "TỆP"), coloured pill badges on thumbnails ("Note"), folded corners,
-washi tape, rotated cards in the UI (tilt only for pages peeking from a folder), gradients except the widget/update
+washi tape, rotated cards in the UI (tilt only for pages peeking from a folder), gradients except the "Tạo mới" tiles (radial light on each tile,
+`core/design/CreateDims.kt`), the widget/update
 hero art and paper patterns, emoji, hint boxes, filler copy. Every extra button on a main screen needs a reason.
 
 ## Copy
-Thư viện · Hôm nay · Tạo mới · Trang mới · Nhập PDF · Giấy note · Thư mục mới · Ghi âm · Gần đây · Thư mục ·
+Thư viện · Hôm nay · Tạo mới · Trang mới · Nhập PDF · Note · Thư mục mới · Ghi âm · Gần đây · Thư mục ·
 Tìm trong ghi chú · Cài đặt · Có bản cập nhật · Cập nhật ngay · Để sau · Có gì mới · Hiệu chỉnh bút ·
-Kết nối Google Lịch · Ghi nhanh · Đếm ngược · Việc cần làm · Độ đục nền · Viền · Bo góc · Chạm để xem lớn.
+Kết nối Google Lịch · Đếm ngược · Việc cần làm · Độ đục nền · Viền · Bo góc · Chạm để xem lớn.
 Errors: what happened + what to do, no apology.

@@ -11,7 +11,7 @@ object PastelColors {
     )
 }
 
-/** "Giấy note": tap to put a sticky paper there and type on it. Size = text size in points. */
+/** "Note": tap to put a sticky paper there and type on it. Size = text size in points. */
 val StickyTool = ToolSpec(
     id = "sticky", label = R.string.tool_sticky, icon = ToolIcons.Sticky, kind = ToolKind.STICKY,
     sizes = listOf(12f, 14f, 16f, 20f, 26f), defaultSize = 2, colors = PastelColors.all, minSize = 8f, maxSize = 48f,

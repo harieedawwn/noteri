@@ -56,7 +56,7 @@ class P42CreateScreenshotTest {
     }
 
     private val lined = Paper(PaperStyle.MARGIN, colorIndex = 1)
-    @Composable private fun create() = NoteriSheet({}, "Tạo mới") { CreateTiles({}, {}, {}, {}, {}, {}, lastPaper = lined) }
+    @Composable private fun create() = NoteriSheet({}, "Tạo mới") { CreateTiles({}, {}, {}, {}, {}, {}) }
     @Composable private fun setup(p: Paper, name: String = "") = NoteriSheet({}, roomy = true) { NewPageBody(p, { _, _ -> }, name) }
 
     @Test fun createLight() = shot("01_create") { create() }

@@ -31,8 +31,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * "Ghi nhanh": a translucent card over whatever is on screen, typed (default) or drawn with the pen. Outside the app it runs in
- * its own task, so the full app is not launched, and notes land in the "Ghi nhanh" folder. It opens the way it was last used.
+ * "Note": a translucent card over whatever is on screen, typed (default) or drawn with the pen. Outside the app it runs in
+ * its own task, so the full app is not launched, and notes land in the "Note" folder. It opens the way it was last used.
  */
 class QuickCaptureActivity : ComponentActivity() {
     private lateinit var ink: CaptureSession

@@ -22,6 +22,8 @@ class App : Application() {
         container = AppContainer(this)
         registerActivityLifecycleCallbacks(vn.noteri.widget.AppVisible)
         NotificationChannels.create(this)
+        // The "Tạo mới" renders are ready before its sheet can open.
+        container.appScope.launch(vn.noteri.feature.library.thumbs.ThumbCache.decoders) { vn.noteri.feature.library.CreateIcons.load(this@App) }
         container.alarms.rescheduleAll()
         // Background schedules only need to exist, not to exist before the first frame.
         container.appScope.launch {

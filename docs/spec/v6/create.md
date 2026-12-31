@@ -1,11 +1,13 @@
 # Creating things, choosing paper, joined pages
 
-## "Tạo mới" (`feature/library/CreateSheet.kt`, `CreateArt.kt`)
-- Tiles are neutral; the colour comes from the covers on them. `CreateArt` draws the library's own covers (`DocCover`, `NoteCover`,
-  `AudioCard`, `FolderPocket`) at 150 dp and shrinks them with `Modifier.mini`, so a change to a cover shows here by itself.
-- "Trang vở" is first and largest, drawn on the paper used last. "Viết ngay" makes another one in one tap; the rest of the tile and
-  "Chọn giấy" open the setup. Then by use: Ghi nhanh, Ghi âm, PDF, Ảnh, Văn bản, Thư mục (`CreateKind` order).
-- The recording tile takes the hold-to-record gesture instead of a click. Phone landscape: notebook left, the other six right.
+## "Tạo mới" (`feature/library/CreateSheet.kt`, `CreateKind.kt`, `CreateIcons.kt`)
+Picture: `docs/ref/v6-create-menu.jpg`. Numbers and colours: `core/design/CreateDims.kt`.
+- Seven tiles of equal rank, names only: Trang, Note / Ghi âm, PDF (wide) / Ảnh, Văn bản, Thư mục (standing). Phone landscape: all standing and low, four then three.
+- Each tile: radial light in its own colour, a rendered 3D object (`drawable-nodpi/create3d_*`, source `assets-src/create3d/`) over a soft shadow.
+  `CreateIcons` decodes them and blurs the shadows once, at app start, off the main thread.
+- On narrow phones or large font the four wide icons shrink together so every name keeps 10 dp clear.
+- The icon sinks under a finger; icons rise one after another when the sheet opens (off with "Giảm chuyển động").
+- "Trang" opens the setup with the last paper chosen. The recording tile takes the hold-to-record gesture instead of a click.
 
 ## Choosing a paper (`PaperStudio.kt`)
 One composable for the new notebook (`NewPageSheet`), "Đổi giấy" (`ChangePaperSheet`, no page choice) and the default paper in

@@ -19,7 +19,7 @@ data class TextBox(
     val bold: Boolean = false,
     override val locked: Boolean = false,
     override val meta: ObjMeta = ObjMeta(),
-    /** Sticky note ("Giấy note"): non-zero = a square paper of this colour under the text. */
+    /** Sticky note ("Note"): non-zero = a square paper of this colour under the text. */
     val paper: Int = 0,
 ) : PageObject() {
     override fun bounds(out: FloatArray) = frame.bounds(out)

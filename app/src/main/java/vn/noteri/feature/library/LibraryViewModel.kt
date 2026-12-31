@@ -48,7 +48,7 @@ class LibraryViewModel(private val repo: LibraryRepository, private val prefs: L
     fun setFilter(f: DocFilter) { filter.value = f }
     fun setColumns(n: Int) = viewModelScope.launch { prefs.setColumns(n) }
 
-    /** "Trang vở" on this paper; it becomes the paper the next one starts with. */
+    /** "Trang" on this paper; it becomes the paper the next one starts with. */
     fun createPage(paper: Paper, folderId: String?, title: String = "", onCreated: (String) -> Unit) = viewModelScope.launch {
         prefs.setPaper(paper)
         onCreated(repo.createDoc(DocKind.NOTEBOOK, title.trim(), paper, folderId).id)

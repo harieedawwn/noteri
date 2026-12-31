@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-31T03:05Z
+Status: DONE
 Needs: P40
 Touches: feature/library/Create*, core/design/CreateDims.kt, res/values/strings*.xml
 Model: Sonnet 5.6 · medium — picture is locked, wording is a merge, tests prove it
@@ -40,12 +40,18 @@ He called the current create menu tidy but without any style. Rebuild it to the 
 - If the words are longer than their place, fix the wording, not the type size.
 
 ## Done when
-- [ ] Contact sheet beside the reference: menu in Sáng, Dịu, Tối, landscape, tablet, font 1.3
-- [ ] Script check: every key still exists and placeholders match the old text
-- [ ] No "Trang vở", "Ghi nhanh", "Giấy note" left in `res/values`; captions of the menu and other unused strings removed
+- [x] Contact sheet beside the reference: menu in Sáng, Dịu, Tối, landscape, tablet, font 1.3
+- [x] Script check: every key still exists and placeholders match the old text
+- [x] No "Trang vở", "Ghi nhanh", "Giấy note" left in `res/values`; captions of the menu and other unused strings removed
 - [ ] CI green, `release/notes.md` rewritten
 
 ## Not now
 - New features
 
 ## Log
+- Đã làm: menu 7 ô theo ảnh chốt (`CreateSheet.kt`, `CreateKind.kt`, `CreateIcons.kt`; bỏ `CreateArt.kt`), 109 chữ từ `words.txt`, bỏ 14 chuỗi thừa,
+  thư mục "Ghi nhanh" cũ được đổi tên thành "Note" (không tạo thư mục thứ hai).
+- Đã kiểm tra: ảnh `p41_*` (Sáng, Dịu, Tối, ngang, tablet, font 1.3, máy hẹp) cạnh ảnh mẫu; script khóa và placeholder (không lệch); unit test.
+- Giả định: tờ menu bỏ tiêu đề như ảnh mẫu; máy ngang xếp 4 + 3 ô đứng thấp; máy hẹp / chữ to thì 4 hình lớn cùng thu nhỏ.
+  Khóa `text_hint` trong `words.txt` không còn trong app nên bỏ qua. Không dòng nào mất placeholder.
+- Chưa thử trên máy thật: chuyển động nhấn / nổi lên, giữ Ghi âm.

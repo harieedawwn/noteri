@@ -288,7 +288,7 @@ class P37CalendarTest {
         EditableCalendarProvider.events += FakeEvent(1, "Họp nhóm", millis(today, 10), millis(today, 11))
         val vm = show(p37ViewModel(CalMode.DAY))
         rule.onNodeWithText("Họp nhóm").performClick(); settle()
-        rule.onNodeWithText("Xoá").performClick()
+        rule.onNodeWithText("Xóa").performClick()
         rule.waitForIdle()
         assertEquals(1, EditableCalendarProvider.events.size)
         assertTrue(vm.events.value.values.all { it.isEmpty() })
